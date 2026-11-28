@@ -520,6 +520,49 @@ describe('Tenant & Bed Allocation Foundation (Task 4.1)', () => {
         TenantService.updateTenant = originalUpdate;
       }
     });
+
+    it('Owner updates tenant move-in and expected move-out dates with HTTP 200', async () => {
+      const ownerCtx = createOwnerContext();
+      const app = createTestApp({ userId: ownerClerkId, userContext: ownerCtx });
+
+      const moveIn = '2026-12-01T00:00:00.000Z';
+      const expectedMoveOut = '2027-05-31T00:00:00.000Z';
+
+      const originalUpdate = TenantService.updateTenant;
+      TenantService.updateTenant = async (tId, dto, ctx) => {
+        assert.strictEqual(tId, validTenantId);
+        assert.strictEqual(dto.moveInDate, moveIn);
+        assert.strictEqual(dto.expectedMoveOutDate, expectedMoveOut);
+        return {
+          ...sampleTenant,
+          moveInDate: new Date(moveIn),
+          expectedMoveOutDate: new Date(expectedMoveOut),
+        };
+      };
+
+      const server = app.listen(0);
+      await new Promise((resolve) => server.once('listening', resolve));
+      const port = (server.address() as any).port;
+
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/api/v1/tenants/${validTenantId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            moveInDate: moveIn,
+            expectedMoveOutDate: expectedMoveOut,
+          }),
+        });
+
+        assert.strictEqual(res.status, 200);
+        const body = (await res.json()) as any;
+        assert.strictEqual(body.success, true);
+        assert.ok(body.data.tenant.moveInDate);
+      } finally {
+        server.close();
+        TenantService.updateTenant = originalUpdate;
+      }
+    });
   });
 
   // =========================================================================

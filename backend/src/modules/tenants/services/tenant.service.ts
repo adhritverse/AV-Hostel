@@ -79,6 +79,9 @@ export class TenantService {
             phone: tenant.emergencyContact.phone,
           }
         : undefined,
+      moveInDate: tenant.moveInDate,
+      expectedMoveOutDate: tenant.expectedMoveOutDate,
+      actualMoveOutDate: tenant.actualMoveOutDate,
       status: tenant.status,
       property: property
         ? {
@@ -219,6 +222,9 @@ export class TenantService {
         idProofNumber: dto.profileSnapshot.idProofNumber,
       },
       emergencyContact: dto.emergencyContact,
+      moveInDate: dto.moveInDate ? new Date(dto.moveInDate) : undefined,
+      expectedMoveOutDate: dto.expectedMoveOutDate ? new Date(dto.expectedMoveOutDate) : undefined,
+      actualMoveOutDate: dto.actualMoveOutDate ? new Date(dto.actualMoveOutDate) : undefined,
       status: dto.status || 'active',
       isDeleted: false,
     });
@@ -519,6 +525,18 @@ export class TenantService {
 
     if (dto.status && userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT) {
       tenant.status = dto.status;
+    }
+
+    if (dto.moveInDate !== undefined && userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT) {
+      tenant.moveInDate = dto.moveInDate ? new Date(dto.moveInDate) : undefined;
+    }
+
+    if (dto.expectedMoveOutDate !== undefined && userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT) {
+      tenant.expectedMoveOutDate = dto.expectedMoveOutDate ? new Date(dto.expectedMoveOutDate) : undefined;
+    }
+
+    if (dto.actualMoveOutDate !== undefined && userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT) {
+      tenant.actualMoveOutDate = dto.actualMoveOutDate ? new Date(dto.actualMoveOutDate) : undefined;
     }
 
     await tenant.save();

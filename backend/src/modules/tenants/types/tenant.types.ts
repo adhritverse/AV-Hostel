@@ -17,6 +17,9 @@ export interface SanitizedTenant {
   bookingId?: string;
   profileSnapshot: ITenantProfileSnapshot;
   emergencyContact?: ITenantEmergencyContact;
+  moveInDate?: Date;
+  expectedMoveOutDate?: Date;
+  actualMoveOutDate?: Date;
   status: TenantStatus;
   property?: SanitizedTenantProperty;
   activeAllocation?: SanitizedAllocation;

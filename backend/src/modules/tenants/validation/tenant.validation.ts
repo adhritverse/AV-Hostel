@@ -50,6 +50,9 @@ export const createTenantSchema = z
       })
       .strict()
       .optional(),
+    moveInDate: z.string().datetime({ message: 'moveInDate must be a valid ISO 8601 string.' }).optional(),
+    expectedMoveOutDate: z.string().datetime({ message: 'expectedMoveOutDate must be a valid ISO 8601 string.' }).optional(),
+    actualMoveOutDate: z.string().datetime({ message: 'actualMoveOutDate must be a valid ISO 8601 string.' }).optional(),
     status: z.enum(['active', 'inactive', 'pending', 'moved_out']).default('active').optional(),
   })
   .strict();
@@ -76,6 +79,9 @@ export const updateTenantSchema = z
       })
       .strict()
       .optional(),
+    moveInDate: z.string().datetime({ message: 'moveInDate must be a valid ISO 8601 string.' }).optional(),
+    expectedMoveOutDate: z.string().datetime({ message: 'expectedMoveOutDate must be a valid ISO 8601 string.' }).optional(),
+    actualMoveOutDate: z.string().datetime({ message: 'actualMoveOutDate must be a valid ISO 8601 string.' }).optional(),
     status: z.enum(['active', 'inactive', 'pending', 'moved_out']).optional(),
   })
   .strict();

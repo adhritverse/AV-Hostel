@@ -37,6 +37,9 @@ export interface SanitizedTenant {
   bookingId?: string;
   profileSnapshot: TenantProfileSnapshot;
   emergencyContact?: TenantEmergencyContact;
+  moveInDate?: string | Date;
+  expectedMoveOutDate?: string | Date;
+  actualMoveOutDate?: string | Date;
   status: TenantStatus;
   property?: SanitizedTenantProperty;
   activeAllocation?: SanitizedAllocation;
@@ -72,6 +75,9 @@ export interface CreateTenantPayload {
     relationship?: string;
     phone?: string;
   };
+  moveInDate?: string;
+  expectedMoveOutDate?: string;
+  actualMoveOutDate?: string;
   status?: TenantStatus;
 }
 
@@ -88,6 +94,9 @@ export interface UpdateTenantPayload {
     relationship?: string;
     phone?: string;
   };
+  moveInDate?: string;
+  expectedMoveOutDate?: string;
+  actualMoveOutDate?: string;
   status?: TenantStatus;
 }
 

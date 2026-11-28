@@ -27,6 +27,9 @@ export interface ITenant extends Document {
   bookingId?: Types.ObjectId;
   profileSnapshot: ITenantProfileSnapshot;
   emergencyContact?: ITenantEmergencyContact;
+  moveInDate?: Date;
+  expectedMoveOutDate?: Date;
+  actualMoveOutDate?: Date;
   status: TenantStatus;
   isDeleted: boolean;
   createdAt: Date;
@@ -107,6 +110,16 @@ const tenantSchema = new Schema<ITenant>(
       enum: ['active', 'inactive', 'pending', 'moved_out'],
       default: 'active',
       index: true,
+    },
+    moveInDate: {
+      type: Date,
+      index: true,
+    },
+    expectedMoveOutDate: {
+      type: Date,
+    },
+    actualMoveOutDate: {
+      type: Date,
     },
     isDeleted: {
       type: Boolean,
