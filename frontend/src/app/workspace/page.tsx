@@ -7,6 +7,8 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { Card } from '../../design-system/Card';
 import { Badge } from '../../design-system/Badge';
 import { Button } from '../../design-system/Button';
+import { SuperAdminDashboardSection } from '../../components/dashboard/SuperAdminDashboardSection';
+import { PlatformManagerDashboardSection } from '../../components/dashboard/PlatformManagerDashboardSection';
 
 export default function WorkspacePage() {
   const { user, activeWorkspace, availableRoles, switchWorkspace, isSwitching } =
@@ -166,6 +168,12 @@ export default function WorkspacePage() {
             </div>
           </Card>
         </div>
+
+        {/* Super Admin Dashboard View (SRS §4.2, §6.2, §7.3) */}
+        {isSuperAdmin && <SuperAdminDashboardSection />}
+
+        {/* Platform Manager Dashboard View (SRS §4.3, §7.3) */}
+        {isPlatformManager && <PlatformManagerDashboardSection />}
 
         {/* Role-Specific Functional Panels (Permission-Aware UI Foundation) */}
         <div id="quick-actions" className="space-y-4">

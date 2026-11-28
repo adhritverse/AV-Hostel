@@ -48,15 +48,36 @@ export class UserService {
       const normalizedEmail = email.toLowerCase().trim();
 
       // Check if user record already exists by email (e.g. pre-assigned Super Admin or invited staff)
+      // SECURITY GUARD (Part 1.2 Review):
+      // 1. Email reconciliation requires verified email status from Clerk claims (`email_verified` === true)
+      //    to prevent unverified or attacker-controlled email claims from claiming privileged accounts.
+      // 2. Pre-provisioned user must be in a 'pending_clerk_' placeholder state. If existingByEmail already has
+      //    a non-placeholder clerkUserId, an identity conflict exists; reject takeover.
+      // 3. User status is strictly preserved (suspended accounts remain suspended).
+      const isEmailVerified = claims?.email_verified === true;
       const existingByEmail = await UserModel.findOne({ email: normalizedEmail });
+
       if (existingByEmail) {
-        existingByEmail.clerkUserId = clerkUserId;
-        existingByEmail.lastSeenAt = new Date();
-        if (claims?.name || claims?.given_name) {
-          existingByEmail.displayName = (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
+        const isPlaceholder = existingByEmail.clerkUserId.startsWith('pending_clerk_');
+
+        if (!isEmailVerified) {
+          console.warn(
+            `[SECURITY] Rejected email-based account linking for ${normalizedEmail} with clerkUserId ${clerkUserId}: Email is not verified by identity provider.`
+          );
+        } else if (!isPlaceholder && existingByEmail.clerkUserId !== clerkUserId) {
+          console.error(
+            `[SECURITY] Identity conflict detected for ${normalizedEmail}: Existing clerkUserId (${existingByEmail.clerkUserId}) cannot be overwritten by ${clerkUserId}.`
+          );
+        } else {
+          existingByEmail.clerkUserId = clerkUserId;
+          existingByEmail.lastSeenAt = new Date();
+          if (claims?.name || claims?.given_name) {
+            existingByEmail.displayName =
+              (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
+          }
+          await existingByEmail.save();
+          return existingByEmail;
         }
-        await existingByEmail.save();
-        return existingByEmail;
       }
 
       const displayName =

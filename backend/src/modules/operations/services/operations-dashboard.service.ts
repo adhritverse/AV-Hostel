@@ -7,6 +7,7 @@ import { ComplaintModel } from '../../../database/models/operations/Complaint';
 import { MaintenanceTaskModel } from '../../../database/models/operations/MaintenanceTask';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import { OperationsDashboardData } from '../types/dashboard.types';
+import { buildCitiesRegex } from '../../../shared/city-scope.utils';
 
 export class OperationsDashboardService {
   /**
@@ -23,7 +24,12 @@ export class OperationsDashboardService {
       propertyFilter.ownerId = new Types.ObjectId(userContext.internalUserId);
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      propertyFilter.city = { $in: assignedCities };
+      const cityRegex = buildCitiesRegex(assignedCities);
+      if (cityRegex) {
+        propertyFilter.city = cityRegex;
+      } else {
+        propertyFilter.city = { $in: assignedCities };
+      }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
       const assignedPropIds = (userContext.activeRoleAssignment.scopeIds || []).map(
         (id) => new Types.ObjectId(id)

@@ -1102,10 +1102,18 @@ describe('Admin User, Platform Manager & Dashboard APIs (Tasks 1.4 & 1.5)', () =
       }
     });
 
-    it('Service Aggregation Logic: accurately computes metrics from UserModel and UserRoleAssignmentModel aggregations', async () => {
+    it('Service Aggregation Logic: accurately computes metrics from UserModel, UserRoleAssignmentModel, PropertyModel, BedModel, BookingModel aggregations', async () => {
       const originalUserAggregate = UserModel.aggregate;
       const originalRoleFind = RoleModel.find;
       const originalAssignmentAggregate = UserRoleAssignmentModel.aggregate;
+      const { PropertyModel } = await import('../src/database/models/properties/Property');
+      const { BedModel } = await import('../src/database/models/inventory/Bed');
+      const { BookingModel } = await import('../src/database/models/bookings/Booking');
+      const { OwnerProfileModel } = await import('../src/database/models/owners/OwnerProfile');
+      const originalPropAggregate = PropertyModel.aggregate;
+      const originalBedAggregate = BedModel.aggregate;
+      const originalBookingAggregate = BookingModel.aggregate;
+      const originalOwnerProfileAggregate = OwnerProfileModel.aggregate;
 
       try {
         // Mock UserModel.aggregate returning status counts
@@ -1137,6 +1145,39 @@ describe('Admin User, Platform Manager & Dashboard APIs (Tasks 1.4 & 1.5)', () =
           ];
         }) as any;
 
+        // Mock PropertyModel.aggregate
+        PropertyModel.aggregate = (async () => {
+          return [
+            { _id: 'verified', count: 5 },
+            { _id: 'submitted', count: 2 },
+            { _id: 'unverified', count: 3 },
+          ];
+        }) as any;
+
+        // Mock BedModel.aggregate
+        BedModel.aggregate = (async () => {
+          return [
+            { _id: 'occupied', count: 20 },
+            { _id: 'available', count: 30 },
+          ];
+        }) as any;
+
+        // Mock BookingModel.aggregate
+        BookingModel.aggregate = (async () => {
+          return [
+            { _id: 'requested', count: 4 },
+            { _id: 'confirmed', count: 10 },
+          ];
+        }) as any;
+
+        // Mock OwnerProfileModel.aggregate
+        OwnerProfileModel.aggregate = (async () => {
+          return [
+            { _id: 'pending', count: 2 },
+            { _id: 'verified', count: 6 },
+          ];
+        }) as any;
+
         const result = await AdminDashboardService.getDashboardData();
 
         // Users
@@ -1153,13 +1194,31 @@ describe('Admin User, Platform Manager & Dashboard APIs (Tasks 1.4 & 1.5)', () =
         assert.strictEqual(result.kpis.platformManagers.total, 2);
         assert.strictEqual(result.kpis.platformManagers.active, 2);
 
+        // Properties
+        assert.strictEqual(result.kpis.properties.total, 10);
+        assert.strictEqual(result.kpis.properties.verified, 5);
+
+        // Beds
+        assert.strictEqual(result.kpis.beds.total, 50);
+        assert.strictEqual(result.kpis.beds.occupied, 20);
+        assert.strictEqual(result.kpis.beds.available, 30);
+
+        // Bookings
+        assert.strictEqual(result.kpis.bookings.total, 14);
+
         // Pending Queues
         assert.strictEqual(result.pendingQueues.pendingUsers.count, 1);
-        assert.strictEqual(result.pendingQueues.propertyVerifications.count, null);
+        assert.strictEqual(result.pendingQueues.propertyVerifications.count, 2);
+        assert.strictEqual(result.pendingQueues.ownerOnboarding.count, 2);
+        assert.strictEqual(result.pendingQueues.bookingRequests.count, 4);
       } finally {
         UserModel.aggregate = originalUserAggregate;
         RoleModel.find = originalRoleFind;
         UserRoleAssignmentModel.aggregate = originalAssignmentAggregate;
+        PropertyModel.aggregate = originalPropAggregate;
+        BedModel.aggregate = originalBedAggregate;
+        BookingModel.aggregate = originalBookingAggregate;
+        OwnerProfileModel.aggregate = originalOwnerProfileAggregate;
       }
     });
 

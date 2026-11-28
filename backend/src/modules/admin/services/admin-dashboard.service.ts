@@ -4,6 +4,10 @@ import {
   UserRoleAssignmentModel,
   IRole,
 } from '../../../database/models/access-control';
+import { PropertyModel } from '../../../database/models/properties/Property';
+import { BedModel } from '../../../database/models/inventory/Bed';
+import { BookingModel } from '../../../database/models/bookings/Booking';
+import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
 import { ROLE_KEYS } from '../../../authorization/types';
 import { SuperAdminDashboardData } from '../types';
 
@@ -12,11 +16,18 @@ export class AdminDashboardService {
    * Retrieves authoritative platform KPIs and pending queue statistics for the Super Admin dashboard (SRS §4.2, §6.2, §7.3).
    *
    * Utilizes database-level aggregation to prevent loading entire collections into memory.
-   * Transparently reports unimplemented future-phase domains as 'unavailable' with clean API contracts.
+   * Reports live, authoritative metrics across users, owners, platform managers, properties, beds, and bookings.
    */
   public static async getDashboardData(): Promise<SuperAdminDashboardData> {
-    // 1. Concurrently execute database aggregations for users and role assignments
-    const [userStatusAggregation, roleDocs] = await Promise.all([
+    // 1. Concurrently execute database aggregations for users, roles, properties, beds, bookings, and onboarding
+    const [
+      userStatusAggregation,
+      roleDocs,
+      propertyAggregation,
+      bedAggregation,
+      bookingAggregation,
+      ownerKycAggregation,
+    ] = await Promise.all([
       UserModel.aggregate<{ _id: string; count: number }>([
         {
           $group: {
@@ -28,6 +39,41 @@ export class AdminDashboardService {
       RoleModel.find({
         key: { $in: [ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.PLATFORM_MANAGER] },
       }).select('_id key'),
+      PropertyModel.aggregate<{ _id: string; count: number }>([
+        { $match: { isDeleted: { $ne: true } } },
+        {
+          $group: {
+            _id: '$verificationStatus',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      BedModel.aggregate<{ _id: string; count: number }>([
+        { $match: { isDeleted: { $ne: true } } },
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      BookingModel.aggregate<{ _id: string; count: number }>([
+        { $match: { isDeleted: { $ne: true } } },
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      OwnerProfileModel.aggregate<{ _id: string; count: number }>([
+        {
+          $group: {
+            _id: '$verificationStatus',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
     ]);
 
     // 2. Parse User status metrics
@@ -102,7 +148,54 @@ export class AdminDashboardService {
       }
     }
 
-    // 4. Assemble authoritative dashboard payload
+    // 4. Parse Property metrics & queues
+    let totalProperties = 0;
+    let verifiedProperties = 0;
+    let pendingVerificationProperties = 0;
+
+    for (const item of propertyAggregation) {
+      totalProperties += item.count;
+      if (item._id === 'verified') {
+        verifiedProperties += item.count;
+      } else if (item._id === 'submitted' || item._id === 'under_review') {
+        pendingVerificationProperties += item.count;
+      }
+    }
+
+    // 5. Parse Bed metrics
+    let totalBeds = 0;
+    let occupiedBeds = 0;
+    let availableBeds = 0;
+
+    for (const item of bedAggregation) {
+      totalBeds += item.count;
+      if (item._id === 'occupied') {
+        occupiedBeds += item.count;
+      } else if (item._id === 'available') {
+        availableBeds += item.count;
+      }
+    }
+
+    // 6. Parse Booking metrics & queues
+    let totalBookings = 0;
+    let pendingBookingRequests = 0;
+
+    for (const item of bookingAggregation) {
+      totalBookings += item.count;
+      if (item._id === 'requested') {
+        pendingBookingRequests += item.count;
+      }
+    }
+
+    // 7. Parse Owner KYC verification queue
+    let pendingOwnerKyc = 0;
+    for (const item of ownerKycAggregation) {
+      if (item._id === 'pending') {
+        pendingOwnerKyc += item.count;
+      }
+    }
+
+    // 8. Assemble authoritative dashboard payload
     return {
       kpis: {
         users: {
@@ -123,25 +216,19 @@ export class AdminDashboardService {
           status: 'available',
         },
         properties: {
-          total: null,
-          verified: null,
-          status: 'unavailable',
-          message:
-            'Property domain models and verification workflows are scheduled for Phase 2 implementation.',
+          total: totalProperties,
+          verified: verifiedProperties,
+          status: 'available',
         },
         beds: {
-          total: null,
-          occupied: null,
-          available: null,
-          status: 'unavailable',
-          message:
-            'Inventory and bed allocation domain models are scheduled for Phase 2 implementation.',
+          total: totalBeds,
+          occupied: occupiedBeds,
+          available: availableBeds,
+          status: 'available',
         },
         bookings: {
-          total: null,
-          status: 'unavailable',
-          message:
-            'Booking request workflow and data models are scheduled for Phase 3 implementation.',
+          total: totalBookings,
+          status: 'available',
         },
       },
       pendingQueues: {
@@ -150,22 +237,16 @@ export class AdminDashboardService {
           status: 'available',
         },
         propertyVerifications: {
-          count: null,
-          status: 'unavailable',
-          message:
-            'Property verification queue workflow is scheduled for Phase 2 implementation.',
+          count: pendingVerificationProperties,
+          status: 'available',
         },
         ownerOnboarding: {
-          count: null,
-          status: 'unavailable',
-          message:
-            'Owner onboarding verification queue is scheduled for Phase 2 implementation.',
+          count: pendingOwnerKyc,
+          status: 'available',
         },
         bookingRequests: {
-          count: null,
-          status: 'unavailable',
-          message:
-            'Booking request workflow is scheduled for Phase 3 implementation.',
+          count: pendingBookingRequests,
+          status: 'available',
         },
       },
       generatedAt: new Date().toISOString(),

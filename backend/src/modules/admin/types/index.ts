@@ -70,28 +70,28 @@ export interface PlatformManagersKpiSummary {
 }
 
 export interface PropertiesKpiSummary {
-  total: null;
-  verified: null;
-  status: 'unavailable';
-  message: string;
+  total: number;
+  verified: number;
+  status: 'available';
+  message?: string;
 }
 
 export interface BedsKpiSummary {
-  total: null;
-  occupied: null;
-  available: null;
-  status: 'unavailable';
-  message: string;
+  total: number;
+  occupied: number;
+  available: number;
+  status: 'available';
+  message?: string;
 }
 
 export interface BookingsKpiSummary {
-  total: null;
-  status: 'unavailable';
-  message: string;
+  total: number;
+  status: 'available';
+  message?: string;
 }
 
 export interface PendingQueueItem<T = number> {
-  count: T | null;
+  count: T;
   status: DataAvailabilityStatus;
   message?: string;
 }
@@ -107,9 +107,9 @@ export interface SuperAdminDashboardKpis {
 
 export interface SuperAdminDashboardPendingQueues {
   pendingUsers: PendingQueueItem<number>;
-  propertyVerifications: PendingQueueItem<null>;
-  ownerOnboarding: PendingQueueItem<null>;
-  bookingRequests: PendingQueueItem<null>;
+  propertyVerifications: PendingQueueItem<number>;
+  ownerOnboarding: PendingQueueItem<number>;
+  bookingRequests: PendingQueueItem<number>;
 }
 
 export interface SuperAdminDashboardData {

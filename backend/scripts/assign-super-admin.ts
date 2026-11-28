@@ -33,7 +33,9 @@ export async function assignSuperAdmin(emailAddress: string, displayName = 'Supe
     });
     console.log(`Provisioned pre-registered User record for ${targetEmail} (ID: ${user._id})`);
   } else {
-    if (user.status !== 'active') {
+    if (user.status === 'suspended') {
+      console.warn(`[SAFEGUARD] User account for ${targetEmail} is suspended. Preserving suspended status to prevent accidental reactivation.`);
+    } else if (user.status !== 'active') {
       user.status = 'active';
       await user.save();
       console.log(`Reactivated user account for ${targetEmail}`);
@@ -68,13 +70,15 @@ export async function assignSuperAdmin(emailAddress: string, displayName = 'Supe
   }
 }
 
-const target = process.argv[2] || 'tanayagrawal.av@gmail.com';
-assignSuperAdmin(target)
-  .then(() => {
-    console.log(`\nSuper Admin assignment verified for: ${target}`);
-    process.exit(0);
-  })
-  .catch((err) => {
-    console.error('Super Admin assignment failed:', err);
-    process.exit(1);
-  });
+if (require.main === module) {
+  const target = process.argv[2] || 'tanayagrawal.av@gmail.com';
+  assignSuperAdmin(target)
+    .then(() => {
+      console.log(`\nSuper Admin assignment verified for: ${target}`);
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error('Super Admin assignment failed:', err);
+      process.exit(1);
+    });
+}
