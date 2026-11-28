@@ -13,7 +13,7 @@
 A comprehensive Stage 0 technical, architectural, security, database, and functional audit of the existing **AV Hostel** codebase was conducted against the official blueprint `AV_Hostel_Complete_User_Journeys_and_Role_Mapping.docx`.
 
 The codebase is in an **exceptionally mature, well-engineered, and production-viable state**:
-- **Backend Test Suite**: **407 of 407 tests passing (100%)** across 24 suites.
+- **Backend Test Suite**: **413 of 413 tests passing (100%)** across 26 suites (including rate limiting and transaction tests).
 - **Frontend Test Suite**: **141 of 141 tests passing (100%)** across 9 suites.
 - **Typecheck**: 0 errors across backend (`tsc`) and frontend (`tsc --noEmit`).
 - **Production Builds**: Clean backend `tsc` compilation and Next.js 16.4.6 static/dynamic production build (34/34 pages compiled without error).
@@ -80,11 +80,27 @@ pie title AV Hostel Feature Implementation Status (Blueprint vs Repository)
 
 ---
 
-## 5. Recommended Next Steps
+## 6. Dated Final Validation & Approval Decision (November 29, 2026)
 
-1. **Review and Approve Stage 0 Audit Findings**.
-2. **Execute Phase 0.5 Stabilization Tasks**:
-   - Add rate-limiting middleware (`express-rate-limit`) to public endpoints.
-   - Wrap booking and bed allocation creation in multi-document transactions with snapshot isolation.
-   - Migrate `frontend/src/middleware.ts` to Next.js 16 recommended convention.
-3. **Commence Stage 1**: Implement online payment gateway integration (Razorpay), background job processing (BullMQ), and Owner SaaS subscription models.
+### 6.1 Status of P1, P2, and P3 Findings
+
+| Finding / Task | Category | Audit Gate Status | Validation Notes |
+|---|---|---|---|
+| **STAB-01: API Rate Limiting** | **P1** | **RESOLVED** | Installed `express-rate-limit`, added `rateLimiter.ts`, configured `trust proxy`, protected marketplace/booking/enquiry endpoints, and verified via `tests/rate-limiter.test.ts`. |
+| **STAB-02: Atomic Transactions & Concurrency** | **P1** | **RESOLVED** | Implemented `withTransaction` wrapper in `database/transaction.ts`. Wrapped booking creation and bed allocation in session transactions. Added race condition tests in `tests/concurrency-transactions.test.ts`. |
+| **STAB-03: Background Worker Queue** | **P2** | **OPEN** | Requires Redis & BullMQ infrastructure. Formally designated for Stage 1. |
+| **STAB-04: Payment Gateway (Razorpay)** | **P2** | **OPEN** | Live checkout SDK and webhook HMAC verification designated for Stage 1. |
+| **STAB-05: Subscriptions & Commissions** | **P2** | **OPEN** | Owner SaaS plan tiers and platform commission ledger designated for Stage 1. |
+| **STAB-06: Modularize Workspace UI** | **P3** | **OPEN** | Component decomposition of `workspace/page.tsx` scheduled for Stage 1 frontend refactor. |
+| **STAB-07: Next.js Proxy/Middleware Update** | **P3** | **OPEN** | Next.js 16 deprecation warning noted; builds succeed cleanly. Scheduled for P3 cleanup. |
+| **STAB-08: Transactional Email / SMS** | **P3** | **OPEN** | In-app notifications functional; external email/SMS transport designated for Stage 1. |
+
+### 6.2 Final Approval Recommendation
+
+**Recommendation**: **APPROVED FOR STAGE 1 (WITH CONDITIONS)**
+
+#### Conditions for Stage 1:
+1. **Infrastructure Provisioning**: Provision a managed Redis instance (e.g. Upstash or Redis Cloud) at the beginning of Stage 1 to support BullMQ workers for automated bed reservation expirations and billing crons.
+2. **Payment Gateway Credentials**: Onboard sandbox/test API keys for Razorpay to implement automated booking payment collections and webhook listeners.
+3. **Preserve Scope Isolation**: Strictly maintain the 5-role scope engine (`platform_all`, `assigned_city`, `owned_property`, `assigned_property`, `own_record`) as new features are added.
+

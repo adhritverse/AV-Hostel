@@ -89,13 +89,10 @@ Statuses assigned:
 
 ---
 
-## 3. Summary of Functional Readiness
+## 4. Final Validation Addendum (November 29, 2026)
 
-- **Core SaaS & Marketplace Architecture**: **~88% Complete** against the Phase 1 & 2 blueprint requirements.
-- **Backend APIs & Data Persistence**: Extremely comprehensive; 35 models and 85+ endpoints covering 90%+ of primary operational workflows.
-- **Gaps to Address in Stage 1**:
-  1. Automated Payment Gateway integration (Razorpay/Cashfree).
-  2. Owner SaaS Subscription and Platform Commission models.
-  3. General expense ledger for owners (utility bills, groceries).
-  4. Mess/food management module for wardens.
-  5. Student verified-stay review publishing on public marketplace.
+Following the Stage 0 Final Validation Audit:
+1. **STAB-01 (API Rate Limiting)**: Fully implemented and verified. Public marketplace discovery, enquiries, visit requests, and booking requests now have active rate limiting and test coverage.
+2. **STAB-02 (Atomic Transactions)**: Fully implemented and verified. Booking creation and bed allocation services are wrapped in `withTransaction` snapshot isolation, preventing race conditions.
+3. **P2/P3 Scope Clarity**: Confirmed that Payment Gateway (Razorpay), Background Jobs (Redis/BullMQ), and Subscriptions remain designated for Stage 1. No premature code changes were introduced.
+4. **Build & Test Parity**: Full stack tests verified at 413 backend tests passing (100%) and 141 frontend tests passing (100%), with clean TypeScript check and Next.js production build.

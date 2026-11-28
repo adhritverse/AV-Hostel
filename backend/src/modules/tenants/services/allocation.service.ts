@@ -4,6 +4,7 @@ import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { RoomModel } from '../../../database/models/inventory/Room';
+import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   SanitizedAllocation,
@@ -171,52 +172,58 @@ export class AllocationService {
       throw new BedUnavailableError(`Selected bed is currently ${bed.status} and cannot be allocated.`);
     }
 
-    // 4. Single active allocation per bed check (SRS §9.1: "One bed can have multiple historical allocations but only one active allocation at a time.")
-    const activeBedAlloc = await AllocationModel.findOne({
-      bedId: bedObjId,
-      status: 'active',
-      isDeleted: { $ne: true },
-    }).lean();
+    return await withTransaction(async (session) => {
+      // 4. Single active allocation per bed check (SRS §9.1)
+      const activeBedAlloc = await AllocationModel.findOne({
+        bedId: bedObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
-    if (activeBedAlloc) {
-      throw new BedAlreadyAllocatedError('Selected bed is already actively allocated to another tenant.');
-    }
+      if (activeBedAlloc) {
+        throw new BedAlreadyAllocatedError('Selected bed is already actively allocated to another tenant.');
+      }
 
-    // 5. Single active allocation per tenant check
-    const activeTenantAlloc = await AllocationModel.findOne({
-      tenantId: tenantObjId,
-      status: 'active',
-      isDeleted: { $ne: true },
-    }).lean();
+      // 5. Single active allocation per tenant check
+      const activeTenantAlloc = await AllocationModel.findOne({
+        tenantId: tenantObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
-    if (activeTenantAlloc) {
-      throw new TenantAlreadyAllocatedError('Tenant already has an active bed allocation. Use transfer API to reassign beds.');
-    }
+      if (activeTenantAlloc) {
+        throw new TenantAlreadyAllocatedError('Tenant already has an active bed allocation. Use transfer API to reassign beds.');
+      }
 
-    // 6. Create Allocation
-    const allocation = new AllocationModel({
-      tenantId: tenantObjId,
-      propertyId: tenant.propertyId,
-      bedId: bedObjId,
-      startDate: new Date(dto.startDate),
-      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
-      status: 'active',
-      checkInAt: dto.checkInAt ? new Date(dto.checkInAt) : new Date(),
-      notes: dto.notes,
-      isDeleted: false,
+      // 6. Create Allocation
+      const allocation = new AllocationModel({
+        tenantId: tenantObjId,
+        propertyId: tenant.propertyId,
+        bedId: bedObjId,
+        startDate: new Date(dto.startDate),
+        endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+        status: 'active',
+        checkInAt: dto.checkInAt ? new Date(dto.checkInAt) : new Date(),
+        notes: dto.notes,
+        isDeleted: false,
+      });
+
+      await allocation.save({ session });
+
+      // 7. Synchronize Bed status to 'occupied' (SRS Table 10)
+      await BedModel.findByIdAndUpdate(bedObjId, { status: 'occupied' }, { session });
+
+      // 8. If tenant was 'pending', activate tenant
+      if (tenant.status === 'pending') {
+        await TenantModel.findByIdAndUpdate(tenantObjId, { status: 'active' }, { session });
+      }
+
+      return this.sanitizeAllocation(allocation, bed, tenant);
     });
-
-    await allocation.save();
-
-    // 7. Synchronize Bed status to 'occupied' (SRS Table 10)
-    await BedModel.findByIdAndUpdate(bedObjId, { status: 'occupied' });
-
-    // 8. If tenant was 'pending', activate tenant
-    if (tenant.status === 'pending') {
-      await TenantModel.findByIdAndUpdate(tenantObjId, { status: 'active' });
-    }
-
-    return this.sanitizeAllocation(allocation, bed, tenant);
   }
 
   /**
