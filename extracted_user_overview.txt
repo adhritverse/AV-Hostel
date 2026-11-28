@@ -1,0 +1,869 @@
+--- PAGE 1 ---
+1
+AV HOSTEL
+Complete User Journeys& Role Mapping
+Functional Product Blueprint • Version 1.0
+Prepared for product planning, UI/UX design and software development
+Document Control
+Field Details
+Document AV Hostel — Complete User Journeys & Role Mapping
+Version 1.0
+Status Functional blueprint / baseline for SRS
+Primary
+journeys
+A: Super Admin; B: Platform Manager; C: Hostel Owner; D: Student/Tenant; E: Property Manager/Warden
+Intended
+audience
+Founder, product team, UI/UX designers, frontend/backend developers, QA and operations
+Scope Role hierarchy, journeys, dashboards, permissions, workflows, business rules, data entities, notifications,
+KPIs and development phases
+How to Use This Document
+This document defines the recommended functional structure of AV Hostel. It is intended to be the baseline for screen
+design and a detailed Software Requirements Specification (SRS). It describes what each role should be able to do, how
+the roles interact, and which rules the platform must enforce.
+The five journeys are the only primary user journeys. Operational staff differences are represented through configurable
+permission profiles rather than additional top-level journeys.
+--- PAGE 2 ---
+2
+Contents
+1. Product Overview and Design Principles
+2. Final Role Hierarchy
+3. Shared Authentication and Workspace Routing
+4. Journey A — AV Platform Super Admin
+5. Journey B — Platform Manager / Sub-Super Admin
+6. Journey C — Hostel Owner
+7. Journey D — Student / Tenant
+8. Journey E — Property Manager / Warden
+9. Consolidated Role-to-Module Permission Matrix
+10. Cross-Role Business Workflows
+11. Dashboard and Screen Information Architecture
+12. System-Wide Business Rules and Exception Handling
+13. Data Model and Entity Relationships
+14. Notifications and Communication
+15. Reports and KPIs
+16. Security, Privacy and Audit Requirements
+17. Development Roadmap
+--- PAGE 3 ---
+3
+18. Acceptance Criteria and Open Decisions
+1. Product Overview and Design Principles
+AV Hostel is designed as an integrated hostel/PG operating system with a connected discovery and booking
+marketplace. It serves property owners and their teams on the management side, and students/tenants on the
+accommodation discovery and resident-experience side.
+1.1 Product layers
+Layer Primary users Purpose
+Hostel Management
+SaaS
+Hostel Owner; Property
+Manager/Warden
+Manage properties, inventory, bookings, tenants, rent, expenses,
+complaints and daily operations.
+Discovery & Booking
+Marketplace
+Student/Tenant Discover properties, compare options, enquire, schedule visits,
+book beds, pay and manage stays.
+Platform Administration Super Admin; Platform
+Manager
+Manage users, onboarding, verification, platform operations,
+subscriptions, support, governance and analytics.
+1.2 Product principles
+One shared platform and source of truth; role-specific dashboards and permissions.
+Bed-level inventory is mandatory. Room-level-only availability is insufficient.
+Owner and student views must use the same inventory records and availability logic.
+Property owners control their own properties; platform administrators control platform-wide rules.
+Platform Managers receive delegated, scoped authority and are not unrestricted Super Admins.
+Property Manager/Warden is one primary journey with configurable operational permission profiles.
+Student and Tenant are one journey: marketplace features before check-in and resident features after check-in.
+Financial, booking, verification and tenancy records must be traceable and auditable.
+1.3 Out of scope for this baseline
+This blueprint does not prescribe final visual styling, exact legal/KYC document requirements, tax treatment, payment-
+gateway contract details, final subscription prices, or city-specific compliance rules. Those items require business, legal
+and implementation decisions before production release.
+--- PAGE 4 ---
+4
+2. Final Role Hierarchy
+Journey Role Authority / scope Primary responsibility
+A AV Platform Super
+Admin
+Platform-wide Owns platform governance, configuration, security,
+users, escalations and business oversight.
+B Platform Manager /
+Sub-Super Admin
+Delegated
+platform/city/team scope
+Runs assigned onboarding, verification, support and
+marketplace operations.
+C Hostel Owner Own/authorised properties Controls property setup, inventory, staff, tenants,
+finances and property performance.
+D Student / Tenant Own account and stay Discovers accommodation, enquires, books, pays and
+manages their stay.
+E Property Manager /
+Warden
+Assigned property and
+assigned tasks
+Runs daily property operations, tenant support,
+allocations, visitors, incidents and maintenance.
+2.1 Authority hierarchy
+A — Super Admin has the highest platform authority.
+B — Platform Manager works under delegated permissions from A.
+C — Hostel Owner controls their own property or authorised organisation.
+E — Property Manager/Warden operates under C for assigned properties.
+D — Student/Tenant controls their own account, bookings and stay-related requests.
+Journey E is a property-level role, not a platform-administration role. The Owner may assign a Property Manager,
+Warden or custom staff permission profile within Journey E.
+2.2 Multi-role users
+A single user may hold more than one role. The system should support explicit workspace switching, such as Owner
+workspace and Property Manager workspace. Permissions must not be silently combined; each action must be
+authorised against the active role and scope.
+3. Shared Authentication and Workspace Routing
+Step System behaviour
+1. Open platform User visits the AV Hostel website or app.
+2. Login/register Authenticate using supported phone/email, OTP and/or password flow.
+3. Verify Complete OTP, account verification and configured security checks.
+4. Resolve roles Load assigned roles, property assignments and permission scopes.
+5. Select workspace If multiple roles/properties exist, let the user select the appropriate workspace.
+6. Load dashboard Show role-specific navigation, data and permitted actions.
+7. Authorise every action Backend checks role, permission, scope, record ownership and current workflow state.
+--- PAGE 5 ---
+5
+Role Default landing destination
+A — Super Admin Platform Control Centre
+B — Platform Manager Platform Operations Dashboard
+C — Hostel Owner Owner Dashboard / property selector
+D — Student/Tenant Marketplace home or Student Dashboard
+E — Property Manager/Warden Assigned Property Operations Dashboard
+Security requirement: hiding a button in the frontend is not sufficient. Every protected API operation must independently
+enforce authorisation.
+4. Journey A — AV Platform Super Admin
+Objective: Control the complete AV Hostel ecosystem, manage platform operations and enforce security, quality and
+business governance.
+4.1 End-to-end journey
+Secure login: authenticate, complete MFA/OTP and validate session/device according to security policy.
+Platform overview: view total users, owners, properties, verified properties, active beds, bookings, revenue,
+commissions, subscriptions and pending approvals.
+Platform user management: create, view, edit, suspend or reactivate Platform Managers; assign permissions and review
+access history.
+Property ecosystem: view all properties, owners, managers, inventory, listing status, verification history and
+performance.
+Verification and quality: review escalated KYC/property cases, approve/reject/request documents, suspend listings and
+manage verification standards.
+Bookings and transactions: monitor bookings, payment status, refunds, disputes, failed transactions and commission
+records.
+Plans and revenue: configure subscription plans, commissions, trials, renewals, featured listings and platform charges.
+Complaints and support: monitor unresolved cases, assign escalations, review disputes and track SLAs.
+Analytics and governance: generate city-wise, revenue, user-growth, occupancy and conversion reports.
+System configuration: configure global settings, integrations, notification templates, security rules, categories and
+platform policies.
+4.2 Dashboard modules
+Overview
+Platform Managers
+Users & Access
+Owners & Properties
+Verification Centre
+Bookings
+Payments & Refunds
+Subscriptions & Plans
+Commissions
+Complaints & Disputes
+--- PAGE 6 ---
+6
+Marketplace & Listings
+Analytics & Reports
+Notifications
+Integrations & Settings
+Audit Logs
+4.3 Permission mapping
+Module Super Admin authority
+Platform configuration Full control
+Platform Managers Create / edit / suspend / assign permissions
+User management Full platform control
+Properties View / approve / suspend / manage
+Verification Approve / reject / override with audit
+Bookings View / manage / escalate
+Payments View / reconcile / manage within financial controls
+Refunds Approve/reject under configured policy and approval controls
+Subscription plans Create / edit / disable
+Reports View / export global reports
+Audit logs View / export global logs
+Security settings Full control
+Sensitive actions—including refunds, account suspension, verification overrides, commission changes and permission
+changes—must record actor, timestamp, reason and before/after values.
+5. Journey B — Platform Manager / Sub-Super Admin
+Objective: Run day-to-day platform operations without unrestricted control over the entire system.
+5.1 End-to-end journey
+Login and access validation: authenticate and load only permissions assigned by Super Admin.
+Operations dashboard: view assigned cities, owner registrations, verification queue, bookings, support tickets and team
+performance.
+Owner onboarding: review registrations, guide owners through KYC, track incomplete profiles and coordinate property
+setup.
+Property verification: review submitted documents, address proof, photographs, property details and inspection reports;
+approve/reject only when delegated.
+Team management: manage assigned operational executives, verification staff and support personnel when permitted.
+Marketplace operations: monitor listing quality, incorrect information, duplicate listings and availability issues.
+Booking and payment support: investigate booking complaints, payment mismatches, cancellations and refund cases;
+escalate restricted decisions.
+Support and escalation: assign tickets, monitor SLAs and communicate with owners/students.
+Reporting: generate assigned-city, team, onboarding, verification and support reports.
+--- PAGE 7 ---
+7
+5.2 Dashboard modules
+Overview
+Owner Onboarding
+Property Verification
+Property Management
+Booking Operations
+Support & Complaints
+Assigned Team
+City Operations
+Reports
+My Tasks
+Profile & Security
+5.3 Super Admin vs Platform Manager
+Function Super Admin Platform Manager
+View platform data All platform data Assigned scope only
+Create Platform Managers Yes No
+Manage assigned staff Yes If permitted
+Owner onboarding Yes Yes
+Property verification Full authority Delegated authority only
+Suspend property Yes Only if permitted
+Manage subscription plans Yes No
+Change commission Yes No
+Approve refunds Under policy Only if explicitly delegated
+Global settings Yes No
+Reports Global Assigned scope
+Audit logs Global Relevant operational logs
+Recommended permission representation: module + action + scope. Example: property.verification.approve +
+assigned_city. A manager assigned to one city must not access another city's records unless separately authorised.
+6. Journey C — Hostel Owner
+Objective: Digitise hostel operations, maintain occupancy, manage tenants, collect rent, control expenses and monitor
+profitability.
+6.1 End-to-end journey
+Registration: register using phone/email, verify account and complete owner profile and business/property details.
+KYC and verification: submit required identity and ownership/authorisation documents, property information and
+supporting evidence.
+--- PAGE 8 ---
+8
+Create property: add hostel name, address, map location, property type, gender category, description, rules, facilities,
+photographs and contact details.
+Configure inventory: create buildings (if applicable), floors, rooms and beds; configure sharing type, capacity, amenities,
+rent, deposit and availability.
+Publish property: preview listing, submit for approval, resolve requested changes and publish after approval.
+Monitor business dashboard: view occupancy, available beds, expected move-outs, rent collected, outstanding dues,
+expenses and complaints.
+Manage enquiries and bookings: receive enquiries, respond, schedule visits, review requests, accept/reject and track
+payment/confirmation.
+Manage tenants: view tenant profile, KYC, allocated bed, joining date, rent cycle, agreement, emergency contact and
+stay history.
+Manage finances: generate invoices, track payments, record expenses, manage deposits, issue receipts and review
+financial reports.
+Manage operations: assign staff, monitor complaints, maintenance, food services, visitors, notices and housekeeping.
+Move-out and settlement: receive notice, calculate dues, inspect room/bed, settle deposit, close tenancy and release
+bed after permitted checkout.
+6.2 Owner dashboard modules
+Overview
+My Properties
+Buildings / Floors / Rooms / Beds
+Enquiries
+Bookings
+Tenants
+Rent & Invoices
+Payments
+Security Deposits
+Expenses
+Complaints
+Maintenance
+Staff & Permissions
+Food & Services
+Visitors & Notices
+Reports
+Subscription & Billing
+Settings
+--- PAGE 9 ---
+9
+6.3 Owner dashboard KPIs
+Metric Meaning
+Occupancy Occupied beds divided by active total beds, for the selected property and date.
+Available beds Beds eligible for new booking.
+Rent collected Payments successfully received and reconciled for selected billing period.
+Outstanding rent Unpaid or partially unpaid issued invoices.
+Upcoming move-outs Tenants with an active notice or scheduled departure.
+Open complaints Tickets not yet closed.
+Maintenance requests Open tasks, grouped by priority/status.
+Expenses Recorded property expenses for selected period.
+6.4 Property and inventory hierarchy
+Owner Account → Property/Hostel → Building (optional) → Floor → Room → Bed. Each bed has a unique identifier within
+the system and an independent availability/occupancy history.
+Bed status Meaning
+Available Eligible for booking.
+Reserved Temporarily held for a booking.
+Booked Confirmed future booking.
+Occupied Tenant has checked in.
+Notice Period Tenant has submitted move-out notice.
+Maintenance Temporarily unavailable for repair.
+Blocked Owner has manually disabled availability.
+6.5 Owner controls and restrictions
+Can manage only owned or authorised properties.
+Can invite staff and assign property-specific permissions.
+Can view financial information for their properties.
+Cannot modify platform verification rules or global subscription plans.
+Cannot change platform commission or global payment settings.
+Cannot silently delete completed financial transactions or historical tenant records.
+Can request property suspension or deletion, subject to active booking and tenancy checks.
+7. Journey D — Student / Tenant
+Objective: Discover safe, affordable accommodation, book transparently and manage the complete stay.
+7.1 End-to-end journey
+Discover: open website/app and browse without login; search by city, locality, college or workplace.
+--- PAGE 10 ---
+10
+Search and filter: filter by budget, gender category, room sharing, amenities, food, distance, availability and verification
+status.
+Compare hostels: view photos, videos, location, facilities, reviews, pricing, rules, deposit and included/excluded
+charges.
+View property details: select hostel, view room types and available beds, and review terms and availability.
+Enquire or schedule visit: contact owner/platform, request information and schedule an in-person or virtual visit.
+Register/login: create account, verify phone/email and complete student/tenant profile.
+Select bed and book: select eligible room/bed or request a room type; enter joining date and stay duration; submit
+booking.
+KYC and payment: submit required documents, review pricing/cancellation terms and pay applicable booking amount.
+Booking confirmation: receive confirmation, booking ID, payment receipt and check-in instructions.
+Check-in: property verifies identity/booking, confirms room and bed allocation and records check-in.
+Manage stay: view rent, invoices, payments, agreement, notices, meal plans, complaints and support.
+Move-out: submit notice, view outstanding dues, complete inspection/settlement and receive deposit statement.
+Feedback: submit eligible verified-stay review and optionally refer another student.
+7.2 Student dashboard modules
+Home / Discover Hostels
+Search & Filters
+Saved Properties
+My Enquiries
+My Visits
+My Bookings
+My Stay
+Rent & Payments
+Receipts & Agreements
+Complaints & Requests
+Food & Services
+Notices
+Move-out Request
+Reviews & Referrals
+Help & Support
+Profile & KYC
+7.3 Property listing information
+Hostel name and verification status.
+Location and map.
+Actual property photographs and videos.
+Room types and bed availability.
+Monthly rent and billing terms.
+Security deposit and refund conditions.
+Food and other service charges.
+Amenities and facilities.
+--- PAGE 11 ---
+11
+Hostel rules and entry timings.
+Reviews from eligible residents.
+Owner/platform contact or enquiry option.
+Visit scheduling and booking actions.
+Student experience rule: never display a bed as available if it is reserved, booked, occupied, blocked or under
+maintenance. Availability must come from the same inventory records used by the Owner dashboard.
+8. Journey E — Property Manager / Warden
+Objective: Manage daily hostel operations on behalf of the owner, support residents and maintain accurate property
+records.
+8.1 End-to-end journey
+Invitation and access: owner invites manager/warden; user activates account and receives assigned property and
+permissions.
+Daily dashboard: view occupancy, arrivals, departures, pending check-ins, vacant beds, authorised rent alerts,
+complaints and maintenance tasks.
+Tenant management: view resident details, room allocation, emergency contact, KYC status and stay information
+according to permissions.
+Room and bed allocation: allocate available beds, process authorised transfers, update occupancy and report
+discrepancies.
+Check-in/check-out: verify booking, record arrival, complete check-in checklist, inspect room at departure and update
+status.
+Attendance and visitor management: record entry/exit where enabled, log visitors, capture host approval and maintain
+incident records.
+Complaints and maintenance: receive complaints, categorise, assign staff, update progress, verify resolution and
+close/escalate.
+Daily operations: coordinate housekeeping, cleaning schedules, food services, notices, common-area inspections and
+maintenance.
+Reports and handover: submit daily occupancy, incident, maintenance and operational reports to owner.
+8.2 Dashboard modules
+Overview
+Tenant Directory
+Room & Bed Allocation
+Check-in / Check-out
+Attendance & Entry/Exit
+Visitors
+Complaints
+Maintenance
+Housekeeping
+Food & Services
+Notices
+Incident Reports
+Daily Reports
+--- PAGE 12 ---
+12
+Profile
+8.3 Property Manager vs Warden permission profiles
+Capability Property Manager Warden
+View assigned property dashboard Yes Operational view
+View tenant records Yes Limited
+Allocate beds If authorised If authorised
+Check-in/check-out Yes Yes
+Attendance and entry/exit Yes Yes
+Visitor management Yes Yes
+Complaints Manage and assign Record and update
+Maintenance Coordinate/approve within limits Raise and track
+Housekeeping Assign and monitor Coordinate
+Food/meal operations If enabled If enabled
+Rent collection Only if explicitly granted Normally no
+Refund/deposit settlement No by default No
+Expenses/financial reports Owner-authorised only No by default
+Staff permissions Limited if granted No by default
+Property configuration Limited No
+Recommended permission templates: Property Manager, Warden and Custom Staff. These are profiles within Journey E,
+not additional primary journeys.
+9. Consolidated Role-to-Module Permission Matrix
+The matrix below describes default access. 'Assigned' means access is limited to explicitly assigned properties, cities,
+tasks or records. Final effective access is determined by RBAC configuration.
+--- PAGE 13 ---
+13
+Module A Super
+Admin
+B Platform Mgr C Owner D Student/Tenant E Manager/Warden
+Platform
+dashboard
+Full Assigned — — —
+User
+management
+Full Assigned Own staff Own profile Own profile
+Owner
+onboarding
+Full Manage Self — —
+Property
+management
+Full Assigned Own properties View listings Assigned property
+Property
+verification
+Full Delegated Submit/track View badge —
+Rooms and beds Full
+oversight
+Assigned oversight Full View/select Manage if granted
+Marketplace
+listings
+Full Manage assigned Own listing Browse —
+Enquiries Full
+oversight
+Support Manage own Create/view own Assigned
+Bookings Full
+oversight
+Support/escalate Manage own Manage own Operational updates
+Tenant records Full
+oversight
+Limited support Full for own
+property
+Own records Assigned records
+Check-in/check-
+out
+Oversight Support Full Request/view Manage
+Rent invoices Oversight Support Full View/pay own View if granted
+Payments Platform
+oversight
+Assigned support Own property
+records
+Own payments Normally no
+Security
+deposits
+Oversight Escalations Manage own View/request No by default
+Expenses Platform-
+level only
+No by default Full — Limited if granted
+Complaints Full
+oversight
+Manage assigned
+tickets
+Manage own Create/track own Manage assigned
+Maintenance Oversight Support Manage Raise/track Assign/update
+Staff
+management
+Platform
+staff
+Assigned team Own staff — Limited if granted
+Attendance Oversight — View/manage Own records if
+exposed
+Manage
+Visitors Oversight — View/manage Request/record as
+configured
+Manage
+Food/services Oversight — Manage View/select Operational
+management
+Subscription
+plans
+Full View assigned Subscribe/manage
+own
+— —
+--- PAGE 14 ---
+14
+Module A Super
+Admin
+B Platform Mgr C Owner D Student/Tenant E Manager/Warden
+Reports Global Assigned Own property Own statements Operational
+Audit logs Global Relevant scope Own-property
+actions
+Own account
+activity
+Assigned activity
+Global settings Full — — Preferences Preferences
+9.1 Permission actions
+Permission Definition
+View Read information.
+Create Add records.
+Edit Modify records.
+Delete Remove records only where permitted.
+Approve Approve requests/workflows.
+Reject Reject requests/workflows.
+Assign Assign staff, tasks or tickets.
+Export Download authorised reports/data.
+Manage Perform an authorised set of actions.
+Configure Change settings.
+Escalate Forward to higher authority.
+9.2 Permission scopes
+Scope Meaning
+platform All platform data and functions within the granted action.
+city Records in assigned city/cities.
+property Records for assigned property/properties.
+own User's own records only.
+assigned Only cases/tasks explicitly assigned to the user.
+Example: complaint.assign:property allows a manager to assign complaints within their assigned property, not across
+the platform.
+10. Cross-Role Business Workflows
+10.1 Owner onboarding and property publishing
+B: Platform Manager receives/creates owner lead and guides registration.
+C: Owner registers, completes profile and submits KYC/property details.
+B: Manager checks documents and inspection details within delegated authority.
+A: Super Admin handles escalations or restricted verification decisions.
+--- PAGE 15 ---
+15
+C: Owner creates rooms, beds, pricing and listing content.
+Platform publishes the listing once approval requirements are met.
+D: Student can discover the approved property.
+Property status: Draft → Submitted → Under Review → Changes Requested → Approved → Published → Suspended /
+Rejected / Archived.
+10.2 Student enquiry to confirmed booking
+D searches and views available properties.
+D creates enquiry or schedules a visit.
+C/E responds, schedules and records the visit.
+D selects eligible room/bed and submits booking request.
+Platform temporarily reserves inventory according to reservation rules.
+C accepts/rejects if owner approval is required by policy.
+D completes payment and required KYC.
+Platform confirms booking after all required conditions are satisfied.
+E verifies arrival and checks tenant in.
+Booking status: Draft → Requested → Pending Owner Approval (if applicable) → Awaiting Payment → Confirmed →
+Checked In → Completed. Alternative statuses: Rejected, Expired, Cancelled, Refund Pending, Refunded and No-show.
+10.3 Monthly rent and payment
+C sets rent cycle, due date, charges and applicable late-fee rules.
+Platform generates invoices for active tenants.
+D receives notification and views invoice.
+D pays using enabled payment methods or submits an offline payment record if allowed.
+C payment is verified or reconciled.
+Platform updates invoice status and generates receipt.
+E can view rent status only if owner grants permission.
+C reviews collection and outstanding reports.
+Invoice status: Draft → Issued → Partially Paid / Paid → Overdue → Cancelled / Written-off (authorised only). Security
+deposits must be tracked separately from rental revenue.
+10.4 Complaint and maintenance
+D creates complaint with category, description, location and optional image.
+Platform creates ticket ID and priority.
+E reviews and assigns the task.
+Assigned staff updates status and work details.
+E verifies completion.
+D confirms satisfaction or reopens complaint.
+C monitors resolution time and escalations.
+B/A handles platform-level disputes or escalated cases.
+Ticket status: New → Assigned → In Progress → Waiting for Resident / Parts → Resolved → Closed / Reopened /
+Escalated.
+--- PAGE 16 ---
+16
+10.5 Move-out and bed release
+D submits move-out notice.
+C/E checks notice period and planned departure.
+Platform calculates outstanding invoices and expected settlement.
+E completes room inspection and records damage, if any.
+C approves final dues and deposit deductions with supporting evidence.
+D reviews settlement statement and raises dispute if needed.
+C completes authorised refund/settlement.
+Platform closes allocation and releases bed after check-out.
+D can submit a verified-stay review.
+The bed must not become available while the previous tenant still has an active allocation or unresolved occupancy.
+10.6 Subscription and platform access
+C selects a plan or starts an available trial.
+Platform activates subscription entitlements.
+C uses features permitted by the plan.
+Platform sends renewal and expiry reminders.
+C renews, upgrades or downgrades according to policy.
+Platform applies grace-period and expiry restrictions.
+A/B handles plan-related support and authorised overrides.
+Subscription expiry must not erase tenant records, historical payments, bookings or legal/financial records.
+11. Dashboard and Screen Information Architecture
+Journey Main screens
+A — Super Admin Login; Overview; Platform Users; Managers; Properties; Verification; Bookings; Payments; Plans;
+Complaints; Reports; Settings; Audit Logs.
+B — Platform
+Manager
+Login; Overview; Owner Onboarding; Verification Queue; Property Operations; Booking Support;
+Tickets; Team; City Reports; My Tasks.
+C — Hostel Owner Login; Overview; Property Setup; Inventory; Listings; Enquiries; Bookings; Tenants; Rent; Payments;
+Deposits; Expenses; Complaints; Maintenance; Staff; Reports; Subscription.
+D —
+Student/Tenant
+Discover; Search Results; Property Details; Compare; Saved; Enquiry; Visit; Booking; KYC; Payment;
+Confirmation; My Stay; Rent; Complaints; Notices; Move-out; Profile.
+E —
+Manager/Warden
+Login; Overview; Tenants; Inventory; Allocation; Check-in/out; Attendance; Visitors; Complaints;
+Maintenance; Housekeeping; Food; Notices; Incidents; Daily Reports.
+--- PAGE 17 ---
+17
+11.1 Screen actions
+Screen Primary actions
+Login Sign in, OTP verification, account recovery.
+Dashboard View KPIs, open pending tasks, filter by property/date.
+Property list Add, view, edit, submit, suspend or request changes.
+Inventory Add building/floor/room/bed, update status, view history.
+Enquiries View, respond, schedule visit, mark outcome.
+Bookings Approve/reject if authorised, confirm, cancel, view timeline.
+Tenant directory Add/view tenant, update permitted details, view allocation.
+Rent Generate invoice, record payment, send reminder, issue receipt.
+Complaints Create, assign, update, escalate, resolve and reopen.
+Maintenance Create task, assign, add cost and upload completion proof.
+Visitors Register, request approval, approve/deny and record exit.
+Reports Filter, generate and export.
+Staff Invite, assign role, assign property and deactivate.
+Verification Review documents, request changes, approve/reject.
+Settings Manage profile, notifications, permissions and preferences.
+UI rule: show only actions the current user can perform. Hide unavailable actions or show a clearly disabled state with
+the reason.
+--- PAGE 18 ---
+18
+12. System-Wide Business Rules and Exception Handling
+Area Required rule
+Authentication Secure sessions, OTP verification and account recovery.
+RBAC Check permission, role and data scope for every protected operation.
+Property access Owner and staff access restricted to authorised properties.
+Verification Unapproved properties cannot be published.
+Inventory One bed cannot have overlapping active reservations or allocations.
+Booking Use atomic reservation/confirmation logic to prevent double booking.
+Payment Use unique transaction references and gateway reconciliation.
+Refund Trace refund to original payment and maintain status history.
+Deposits Separate refundable deposits from revenue.
+Rent Maintain invoice/payment history; do not silently overwrite.
+Tenant Preserve historical stay and allocation records.
+Move-out Release inventory only after occupancy/check-out rules are met.
+Complaints Maintain status, assignment, timestamps and escalation history.
+Reviews Only eligible residents with genuine completed stays can review.
+Subscription Enforce plan entitlements without deleting customer data.
+Security Log sensitive changes and staff access.
+Privacy Restrict access to KYC, identity and financial information.
+12.1 Exception handling
+Concurrent booking: only one reservation for the same bed and overlapping dates can succeed.
+Payment callback failure: reconcile payment status before releasing or confirming inventory.
+Owner rejects booking: notify student and apply configured cancellation/refund policy.
+No-show: use a documented, configurable no-show workflow.
+Bed transfer: close old allocation and create a new allocation while preserving history.
+Rent change: apply from a future effective date; do not rewrite previous invoices or agreements.
+Property suspension: prevent new bookings while handling active residents and commitments safely.
+Owner suspension: preserve existing tenancy records and escalate active property operations.
+Staff offboarding: revoke access immediately without deleting historical actions.
+Refund failure: retain a pending/failed state and create a follow-up task.
+Deposit dispute: preserve inspection evidence, deductions and communication history.
+Subscription expiry: restrict entitled features according to policy but preserve data.
+13. Data Model and Entity Relationships
+Recommended starting point: PostgreSQL as the primary relational source of truth. The entities below are a functional
+inventory; exact columns, constraints and foreign keys should be finalised in the technical ERD.
+--- PAGE 19 ---
+19
+Domain Main entities
+Identity & access Users, Roles, Permissions, UserRoles, RolePermissions, UserPropertyAssignments, Sessions.
+Platform operations PlatformTeams, ManagerAssignments, Tasks, AuditLogs.
+Ownership OwnerProfiles, Organisations, Properties, PropertyUsers.
+Property inventory Buildings, Floors, Rooms, Beds, Amenities, Photos, PropertyRules.
+Verification KYCRecords, OwnerDocuments, PropertyDocuments, Inspections, VerificationHistory.
+Marketplace Listings, SearchFilters, SavedProperties, Reviews.
+Student StudentProfiles, Guardians, EmergencyContacts.
+Booking Enquiries, Visits, Reservations, Bookings, BookingEvents, Cancellations.
+Stay management Tenants, Allocations, Agreements, CheckIns, CheckOuts, MoveOutRequests.
+Finance Invoices, InvoiceItems, Payments, Refunds, Deposits, Expenses, Receipts.
+Operations Complaints, MaintenanceTasks, HousekeepingTasks, Visitors, Attendance, Incidents, Notices.
+Services MealPlans, Menus, FoodOrders, LaundryServices.
+Platform billing SubscriptionPlans, Subscriptions, SubscriptionPayments, Commissions.
+Communication Notifications, NotificationPreferences, SupportTickets, Messages.
+13.1 Core relationships
+One owner can own/manage multiple properties.
+A property can have multiple assigned managers and wardens.
+A property contains multiple buildings/floors/rooms/beds.
+A bed can have multiple historical allocations but only one active allocation at a time.
+A student can have multiple bookings over time.
+A booking references the property and selected inventory.
+A tenant can have multiple invoices and payments.
+A payment may be allocated to one or more invoice items, according to the finance model.
+A complaint can have multiple assignments and status events.
+Every sensitive operation should reference its acting user and audit event.
+13.2 Multi-tenancy and isolation
+Every property-scoped record should carry a property identifier, or a reliable parent relationship that enforces the same
+scope. Platform-wide records should be separated from property-owned records. Backend queries must enforce scope
+to prevent cross-owner data access.
+--- PAGE 20 ---
+20
+14. Notifications and Communication
+Event Recipient(s)
+Owner registration Platform Manager
+KYC submitted Verification team / assigned manager
+Property approved/rejected Owner
+New enquiry Owner / assigned staff
+Visit scheduled Student and property team
+Booking requested Owner
+Booking accepted/rejected Student
+Payment success/failure Student and relevant owner
+Rent invoice generated Tenant
+Rent overdue Tenant and authorised owner
+Complaint created Assigned property team
+Complaint escalated Owner / Platform Manager as applicable
+Maintenance assigned Assigned staff
+Move-out submitted Owner / Manager
+Deposit settlement Tenant and owner
+Subscription renewal/expiry Owner
+Suspicious/restricted activity Relevant security/admin team
+Supported channel options may include in-app notifications, email, SMS, WhatsApp and push notifications. Essential
+transactional and safety messages must be distinct from promotional communications. Notification preferences should
+not disable legally or operationally essential notices.
+15. Reports and KPIs
+Role Key reports and metrics
+Super Admin Active users, properties, verified beds, bookings, GMV, commission, subscriptions, city growth,
+conversion and disputes.
+Platform Manager Owner onboarding, verification turnaround, city performance, team activity, unresolved tickets and
+support SLA.
+Owner Occupancy, vacant beds, rent collection, outstanding dues, expenses, expected move-outs, revenue
+per available bed and complaint resolution.
+Student/Tenant Booking history, payments, invoices, receipts, stay dates, complaint status and deposit settlement.
+Property
+Manager/Warden
+Daily occupancy, arrivals, departures, visitors, incidents, open complaints, maintenance tasks and
+housekeeping completion.
+--- PAGE 21 ---
+21
+15.1 Suggested metric definitions
+Metric Suggested calculation / interpretation
+Occupancy rate Occupied beds ÷ active rentable beds × 100; define treatment of maintenance/blocked beds
+consistently.
+Booking conversion Confirmed bookings ÷ qualified booking enquiries, using a clearly defined reporting cohort.
+Enquiry-to-visit Completed visits ÷ qualified enquiries.
+Visit-to-booking Confirmed bookings ÷ completed visits.
+Rent collection rate Rent collected for period ÷ rent due for period; specify treatment of partial payments.
+Revenue per available
+bed
+Recognised accommodation revenue ÷ available bed-nights or an explicitly selected monthly
+equivalent.
+Complaint resolution
+time
+Time from ticket creation to resolved/closed state, with paused states defined.
+Verification turnaround Time from complete submission to decision; exclude time waiting for owner documents if reporting
+policy requires.
+Metric definitions must be consistent across dashboards and reports. Do not mix bed count, bed-nights and room count
+in the same occupancy calculation.
+16. Security, Privacy and Audit Requirements
+Use secure authentication, session expiry and account recovery controls.
+Apply least-privilege access by default.
+Enforce role, action and scope checks in backend APIs.
+Restrict KYC documents, identity information, bank details and payment data to authorised users.
+Use encrypted transport and appropriate encryption/storage controls for sensitive data.
+Maintain audit logs for role changes, permission changes, verification decisions, refunds, deposit deductions, financial
+edits, suspensions and exports.
+Record actor, timestamp, affected entity, action, reason and relevant before/after values.
+Use soft deletion or archival for records that must be retained; apply retention rules only after legal and business review.
+Provide staff offboarding that revokes active sessions and access.
+Protect against duplicate payment callbacks and replayed booking requests.
+Use rate limits and abuse monitoring for authentication, enquiries and public endpoints.
+Define incident response and backup/restore procedures before production.
+--- PAGE 22 ---
+22
+17. Development Roadmap
+Phase Scope Priority
+Phase 1 — Core
+foundation
+Authentication and RBAC; Super Admin and Platform Manager dashboards; owner
+registration/KYC; property creation/verification; buildings/floors/rooms/beds; student
+discovery/listings; enquiries/visits/bookings; payment integration; notifications.
+MVP
+Phase 2 — Hostel
+operations
+Tenant management; check-in/check-out; rent invoices/payment tracking; deposits; Property
+Manager/Warden dashboard; complaints and maintenance; staff assignments; notices.
+High
+Phase 3 —
+Complete
+management
+Expenses and financial reports; visitors and attendance; housekeeping and food; move-
+out/settlement; multi-property owner dashboard; subscriptions/commissions; advanced
+analytics and exports.
+Next
+Phase 4 —
+Advanced platform
+WhatsApp automation; AI support assistant; occupancy forecasting; pricing
+recommendations; predictive maintenance; BI; multi-city expansion.
+Later
+17.1 Recommended implementation approach
+Start with a modular monolith rather than microservices. Keep clear domain boundaries so modules can be separated
+later if scale and operational needs justify it.
+Layer Suggested options
+Frontend Next.js + TypeScript; responsive web portals; Tailwind CSS.
+Backend Node.js with NestJS or Express; REST APIs initially.
+Database PostgreSQL with Prisma or an equivalent ORM.
+Caching/jobs Redis and a background job queue such as BullMQ.
+Authentication Secure managed authentication or a well-maintained in-house implementation.
+File storage S3-compatible object storage for property images and documents.
+Payments Razorpay or another supported payment gateway, subject to business onboarding.
+Maps Google Maps or Mapbox.
+Notifications Email/SMS/WhatsApp/push providers with delivery logs.
+Monitoring Centralised application logs, error tracking, metrics and audit trails.
+These are implementation recommendations, not mandatory vendor selections. Final choices should account for team
+capability, pricing, data residency, reliability and integration constraints.
+18. Acceptance Criteria and Open Decisions
+18.1 Baseline acceptance criteria
+A user can authenticate and is routed to the correct workspace based on assigned roles.
+A Platform Manager cannot access platform-wide controls unless explicitly granted.
+An Owner can create a property and configure building/floor/room/bed inventory.
+An unapproved property cannot be published.
+A Student can search and view approved listings and submit an enquiry.
+A booking reservation prevents another user from reserving the same bed for overlapping dates.
+Payment status is reconciled before final booking confirmation or inventory release.
+--- PAGE 23 ---
+23
+An Owner can manage tenants, invoices and property operations within their scope.
+A Property Manager/Warden can perform only assigned property operations.
+A Student/Tenant can view their own booking, stay, invoices and complaint information.
+Move-out and bed release preserve the complete tenancy and allocation history.
+Refunds, deposit deductions and sensitive changes create audit records.
+Subscription expiry does not delete property, tenant, booking or financial history.
+Reports respect role and property/city scope.
+18.2 Decisions to confirm before detailed SRS
+Decision area Questions to finalise
+Booking model Instant booking or owner approval? Is a visit optional or mandatory?
+Reservation expiry How long is a bed held while payment is pending?
+Payment model Full first payment, token/advance, offline payment support and gateway settlement process?
+Commission Commission basis, payer, calculation time, refunds and taxes?
+Subscriptions Plans, trials, limits, grace period and feature entitlements?
+Verification Required owner/property documents, inspection method, renewal and badge meaning?
+KYC/privacy Required student documents, access rules, retention and deletion process?
+Rent model Invoice frequency, proration, late fees, partial payments and offline reconciliation?
+Deposits Deduction policy, evidence, dispute and refund timeline?
+Move-out Notice period, no-show, early exit and final settlement rules?
+Property categories Hostel, PG, co-living, dormitory, gender-specific and mixed categories?
+Services Food, laundry, visitor, attendance and other optional modules for MVP?
+Staff permissions Which actions can Property Managers and Wardens perform by default?
+Launch geography Pilot city/localities, language requirements and field verification coverage?
+Conclusion
+This blueprint establishes five primary journeys—A: AV Platform Super Admin, B: Platform Manager/Sub-Super Admin, C:
+Hostel Owner, D: Student/Tenant and E: Property Manager/Warden. It defines their responsibilities, dashboard modules,
+permission scopes, shared workflows, system rules, data domains, notifications, KPIs and implementation phases.
+The next engineering document should be a detailed SRS derived from this baseline. It should specify each screen's
+fields, buttons, validations, state transitions, API contracts, database constraints, error states and testable acceptance
+criteria. Business decisions listed in Section 18.2 should be confirmed before those requirements are frozen.
