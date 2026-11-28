@@ -1,13 +1,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Attempt to load .env file if it exists in the backend directory
-const envPath = path.resolve(process.cwd(), '.env');
-if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
-  try {
-    process.loadEnvFile(envPath);
-  } catch {
-    // Fall back to process.env
+// Attempt to load .env file if it exists in the backend or current working directory
+const candidateEnvPaths = [
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(process.cwd(), 'backend', '.env'),
+  path.resolve(__dirname, '../../.env'),
+  path.resolve(__dirname, '../.env'),
+];
+
+for (const candidatePath of candidateEnvPaths) {
+  if (fs.existsSync(candidatePath) && typeof process.loadEnvFile === 'function') {
+    try {
+      process.loadEnvFile(candidatePath);
+      break;
+    } catch {
+      // Fall back to next candidate or process.env
+    }
   }
 }
 
