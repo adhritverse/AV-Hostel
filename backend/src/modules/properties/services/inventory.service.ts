@@ -135,6 +135,11 @@ export class InventoryService {
       if (!assignedCities.includes(property.city)) {
         throw new InventoryNotFoundError('Property not found.');
       }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
+        throw new InventoryNotFoundError('Property not found.');
+      }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // platform_all scope allowed
     } else {
