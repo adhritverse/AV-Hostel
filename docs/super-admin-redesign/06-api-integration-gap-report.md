@@ -66,7 +66,7 @@ This report analyzes technical gaps, incomplete endpoints, and security consider
 - **Backend Inspection**: Verified in `backend/src/modules/finance/routes/monetization.routes.ts`.
 - **Verdict**: Monetization models are partially implemented:
   - Supported: Creation of fixed plans, assignment of subscriptions, and commission calculation.
-  - Unsupported: Automated payment gateway reconciliation and automated owner bank payouts. Commission status updates (`invoiced`, `paid`, `waived`) are manual staff operations. The redesign UI must represent these as manual settlement records.
+  - Unsupported: Automated payment gateway reconciliation and automated owner bank payouts. Commission status updates (`pending`, `payable`, `paid`, `reversed`) are staff operations executed by Super Admin via `PATCH /api/v1/monetization/commissions/:id/status`. The redesign UI must represent these as manual settlement records.
 
 ### Question 8: Do Proposed Platform Settings Have Real Read/Write APIs?
 - **Backend Inspection**: A grep across `backend/src/` confirms there are **zero** CRUD endpoints for global application config (e.g., fee percentages, feature flags, maintenance mode).
@@ -83,3 +83,18 @@ This report analyzes technical gaps, incomplete endpoints, and security consider
 | **Platform-Wide Notifications** | Notifications are strictly 1:1 user inbox items | Do not build a fake "broadcast" UI | Medium |
 | **Automated Payouts** | Manual commission status updates only | Surface explicit manual status dropdowns with audit logging | Low |
 | **City-Scoped Presentation Filter** | Backend enforces `platform_all` for Super Admin | Implement client-side presentation filter without altering server scope | Low |
+
+---
+
+## 4. Phase 2 API Contract Corrections & Validated Schema Reference
+
+The following table summarizes the verified schema and endpoint contracts verified during Phase 2 audit:
+
+| Domain | Parameter / Action | Documented vs. Verified Schema | Authority & Enforcement Rule |
+| :--- | :--- | :--- | :--- |
+| **Analytics Export** | Endpoint & Report Types | Mounted at `GET /api/v1/analytics/export` (also aliased at `/api/v1/reports/export`). Requires `reports.metric.view`.<br>Valid `reportType`: `occupancy_inventory`, `tenants_allocations`, `rent_collection`, `expenses_operating`, `deposits_settlements`, `visitors_attendance`, `service_operations`, `subscriptions_commissions`.<br>Valid formats: `csv`, `json`. Limit max 5000 (default 1000). Max date span: 366 days. | Enforced by `exportReportQuerySchema` zod refinement in `analytics.validation.ts`. |
+| **Bookings** | Status Values & Cancellation | Query status enum: `requested`, `accepted`, `rejected`, `confirmed`, `cancelled`, `checked_in`, `completed`.<br>Cancel mutation: `POST /api/v1/bookings/:id/cancel` with `{ reason: string }` (3-1000 chars).<br>State transition: only non-terminal states (`requested`, `accepted`, `confirmed`) may be cancelled. | Scoped in `BookingService`: Super Admin has global cancellation authority with mandatory audit log. |
+| **Platform Monetization** | Commission Status & Plan Update | Commission status enum: `pending`, `payable`, `paid`, `reversed`.<br>Update mutation: `PATCH /api/v1/monetization/commissions/:id/status` with `{ status, payoutRef?, reversalReason? }`.<br>Subscription plan update: `PATCH /api/v1/monetization/plans/:id` with optional `{ name, description, priceMinor, maxProperties, maxBeds, features, isActive }`. | Enforced by `updateCommissionStatusSchema` and `updateSubscriptionPlanSchema`. Only Super Admin can mutate commission status. |
+| **Support & Disputes** | Status, Priority & Assignment | Query & update status enum: `open`, `in_progress`, `resolved`, `closed`, `cancelled`.<br>Category enum: `booking`, `payment`, `onboarding`, `verification`, `technical`, `general`.<br>Priority enum: `low`, `medium`, `high`, `urgent`.<br>Update mutation: `PATCH /api/v1/support-tickets/:id` with `{ status?, priority?, assignedTo?: ObjectId, resolutionNotes?, internalNotes? }`. | Super Admin and Platform Manager can update status, reassign `assignedTo`, and add internal/resolution notes. |
+| **Health Probe** | Payload Structure | `GET /api/v1/health` returns `{ appName, environment, status: 'operational' \| 'degraded', uptimeSeconds, timestamp, services: { process: { status: 'up' }, database: { status, readyState } } }`. | DB and process health only; no mock stats for unconfigured Redis/queues. |
+| **System Settings** | Mutation API Absence | No backend routes or DB models exist for mutating platform runtime configuration. | `/workspace/settings` is strictly read-only diagnostics. |

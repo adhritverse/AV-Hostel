@@ -1,0 +1,151 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@clerk/nextjs';
+import { useWorkspace } from '../../hooks/useWorkspace';
+import { notificationApi } from '../../lib/notification-api';
+import { AdminSidebar } from './AdminSidebar';
+import { AdminHeader } from './AdminHeader';
+import { AdminMobileNavigation } from './AdminMobileNavigation';
+
+interface AdminShellProps {
+  children: React.ReactNode;
+}
+
+const SIDEBAR_COLLAPSED_KEY = 'av_admin_sidebar_collapsed';
+
+export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
+  const { getToken, isSignedIn } = useAuth();
+  const { activeRoleKey, isLoading, error, clearError } = useWorkspace();
+
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  // Restore collapsed state from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      if (stored !== null) {
+        setCollapsed(stored === 'true');
+      }
+    } catch {
+      // Local storage unbacked in test / SSR
+    }
+  }, []);
+
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  };
+
+  // Global keyboard shortcut for collapsing sidebar: ⌘+B (Mac) or Ctrl+B (Windows/Linux)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleCollapse();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Poll / fetch unread notifications count using existing notification API
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchUnread() {
+      if (!isSignedIn) return;
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const res = await notificationApi.getUnreadCount(token, activeRoleKey || undefined);
+        if (isMounted && res && typeof res.unreadCount === 'number') {
+          setUnreadCount(res.unreadCount);
+        }
+      } catch {
+        // Silently catch background polling errors
+      }
+    }
+    fetchUnread();
+    return () => {
+      isMounted = false;
+    };
+  }, [getToken, isSignedIn, activeRoleKey]);
+
+  return (
+    <div className="min-h-screen flex bg-slate-50 text-slate-800 antialiased">
+      {/* Desktop & Tablet Sidebar */}
+      <AdminSidebar
+        collapsed={collapsed}
+        onToggleCollapse={toggleCollapse}
+        className="hidden lg:flex"
+      />
+
+      {/* Mobile Drawer */}
+      <AdminMobileNavigation
+        isOpen={isMobileNavOpen}
+        onClose={() => setIsMobileNavOpen(false)}
+      />
+
+      {/* Main Layout Area */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Header */}
+        <AdminHeader
+          unreadNotificationsCount={unreadCount}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapse}
+        />
+
+        {/* Global Error Banner */}
+        {error && (
+          <div className="bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-2.5 text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
+              <svg className="w-4 h-4 shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <span>{error}</span>
+            </div>
+            <button
+              onClick={clearError}
+              aria-label="Dismiss error"
+              className="text-rose-700 hover:text-rose-900 font-bold px-2 py-0.5 text-sm"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* Content Body: pure white canvas with subtle border */}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {isLoading ? (
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-8 h-8 border-3 border-[#1769AA]/20 border-t-[#1769AA] rounded-full animate-spin" />
+                <span className="text-xs font-semibold text-[#0B1F3A] tracking-wide">
+                  Syncing Super Admin Command Center...
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-4 sm:p-6 lg:p-8">
+              {children}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};

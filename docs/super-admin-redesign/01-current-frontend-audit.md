@@ -85,7 +85,7 @@ All frontend API client wrappers live in `frontend/src/lib/` and consume `api-cl
 | `property-api.ts` | `propertyApi` | `types/property.ts` | `/properties`, `/properties/:id`, `/properties/:id/verification-submit` |
 | `booking-api.ts` | `bookingApi` | `types/booking.ts` | `/bookings`, `/bookings/:id`, `/bookings/:id/decision`, `/bookings/:id/cancel` |
 | `monetization-api.ts` | `monetizationApi` | `types/monetization.ts` | `/monetization/plans`, `/monetization/subscriptions`, `/monetization/commissions` |
-| `analytics-api.ts` | `analyticsApi` | `types/analytics.ts` | `/analytics/overview`, `/analytics/catalog`, `/reports/export` |
+| `analytics-api.ts` | `analyticsApi` | `types/analytics.ts` | `/analytics/overview`, `/analytics/catalog`, `/analytics/export` (aliased at `/reports/export`) |
 | `audit-api.ts` | `auditApi` | `types/audit.ts` | `/audit-logs`, `/audit-logs/:id` |
 | `support-api.ts` | `supportApi` | `types/support.ts` | `/support-tickets`, `/support-tickets/:id` |
 | `notification-api.ts` | `notificationApi` | `types/notification.ts` | `/notifications`, `/notifications/unread-count`, `/notifications/:id/read` |

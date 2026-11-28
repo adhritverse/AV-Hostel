@@ -160,14 +160,14 @@ Super Admin Command Center
 - **Tabs**:
   1. *Subscription Plans*: Plan name, monthly cost, listing quota, priority ranking.
   2. *Owner Subscriptions*: Active owner subscriptions, renewal dates, auto-billing status.
-  3. *Commission Ledger*: Booking commissions, fee rate, settlement status (`pending`, `invoiced`, `paid`, `waived`).
+  3. *Commission Ledger*: Booking commissions, fee rate, settlement status (`pending`, `payable`, `paid`, `reversed`).
 
 ### Section 8: Analytics & Reports
 - **Sidebar Label**: Analytics & BI
 - **Icon**: Chart Bar (`M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z`)
 - **Route**: `/workspace/metrics`
-- **Data Source**: `GET /api/v1/analytics/overview`, `GET /api/v1/reports/export`
-- **Exports**: Financial Summary (CSV), Occupancy Report (CSV), Verification Turnaround Audit (CSV).
+- **Data Source**: `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/export` (also aliased at `/api/v1/reports/export`)
+- **Exports**: Supported backend report types: `occupancy_inventory`, `tenants_allocations`, `rent_collection`, `expenses_operating`, `deposits_settlements`, `visitors_attendance`, `service_operations`, `subscriptions_commissions` (formats: `csv`, `json`). Triggered via `analyticsApi.downloadReport`.
 
 ### Section 9: Audit & Activity
 - **Sidebar Label**: Audit Logs

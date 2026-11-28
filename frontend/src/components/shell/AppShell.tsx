@@ -11,6 +11,7 @@ import { RoleBadge } from './RoleBadge';
 import { RoleSelectorModal } from './RoleSelectorModal';
 import { ROLE_KEYS, RoleKey } from '../../types/auth';
 import { notificationApi } from '../../lib/notification-api';
+import { AdminShell } from './AdminShell';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -259,6 +260,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         ];
     }
   };
+
+  // If active role is SUPER_ADMIN, route dynamically into the dedicated AdminShell console
+  if (mounted && activeRoleKey === ROLE_KEYS.SUPER_ADMIN) {
+    return <AdminShell>{children}</AdminShell>;
+  }
 
   const navEntries = mounted ? getNavEntries(activeRoleKey) : [];
 

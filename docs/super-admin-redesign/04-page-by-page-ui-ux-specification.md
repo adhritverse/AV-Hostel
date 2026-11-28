@@ -131,8 +131,8 @@
   - Table of enrolled hostel owners, active plan, billing period, status (`active`, `past_due`, `cancelled`).
 - **Tab 3: Commission Settlement Ledger**:
   - Ledger of platform commissions generated from booking transactions.
-  - Columns: Booking Ref, Hostel Name, Booking Value, Commission Rate, Fee Amount, Status (`pending`, `invoiced`, `paid`, `waived`).
-  - Action: Mark commission status as `invoiced` or `paid`.
+  - Columns: Booking Ref, Hostel Name, Booking Value, Commission Rate, Fee Amount, Status (`pending`, `payable`, `paid`, `reversed`).
+  - Action: Update commission status (`pending` -> `payable` -> `paid` or `reversed` with optional payoutRef / reversalReason).
 
 ### Page 9: Analytics & Reporting Center (`/workspace/metrics`)
 - **Header**: "Executive Business Intelligence & Reporting"
