@@ -10,6 +10,8 @@ import { Button } from '../../design-system/Button';
 import { SuperAdminDashboardSection } from '../../components/dashboard/SuperAdminDashboardSection';
 import { PlatformManagerDashboardSection } from '../../components/dashboard/PlatformManagerDashboardSection';
 import { OwnerDashboardSection } from '../../components/dashboard/OwnerDashboardSection';
+import { WardenDashboardSection } from '../../components/dashboard/WardenDashboardSection';
+import { StudentDashboardSection } from '../../components/dashboard/StudentDashboardSection';
 
 export default function WorkspacePage() {
   const { user, activeWorkspace, availableRoles, switchWorkspace, isSwitching } =
@@ -178,6 +180,12 @@ export default function WorkspacePage() {
 
         {/* Owner Dashboard View (SRS §4.4, §7.4) */}
         {isOwner && <OwnerDashboardSection />}
+
+        {/* Property Manager / Warden Dashboard View (SRS §4.6, §7.5) */}
+        {isWarden && <WardenDashboardSection />}
+
+        {/* Student / Tenant Dashboard View (SRS §4.5, §7.6) */}
+        {isStudent && <StudentDashboardSection />}
 
         {/* Role-Specific Functional Panels (Permission-Aware UI Foundation) */}
         <div id="quick-actions" className="space-y-4">

@@ -6,9 +6,10 @@ import { ownerApi } from '../../lib/owner-api';
 import { propertyApi } from '../../lib/property-api';
 import { OnboardingStateSummary, SanitizedOwnerProfile } from '../../types/owner';
 import { Property } from '../../types/property';
-import { Card } from '../../design-system/Card';
+import { DashboardStatCard } from '../../design-system/DashboardStatCard';
 import { Badge } from '../../design-system/Badge';
 import { Button } from '../../design-system/Button';
+import { Card } from '../../design-system/Card';
 
 export function OwnerDashboardSection() {
   const { getToken } = useAuth();
@@ -47,16 +48,32 @@ export function OwnerDashboardSection() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h2 className="text-lg font-bold text-[#0B1F3A]">Hostel Owner Command Overview</h2>
-          <span className="text-xs text-slate-500">Loading portfolio metrics...</span>
+        <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+          <h2 className="text-lg font-bold text-slate-900">Hostel Owner Command Overview</h2>
+          <span className="text-xs text-slate-500 font-medium">Loading portfolio metrics...</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-slate-100 rounded-xl border border-slate-200" />
+            <div key={i} className="h-28 bg-slate-100 rounded-xl border border-slate-200/80" />
           ))}
         </div>
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card variant="base" padding="md" rounded="card" className="border-rose-200 bg-rose-50/50">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-rose-900">Telemetry Error</h3>
+            <p className="text-xs text-rose-700">{error}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={fetchOwnerData}>
+            Retry
+          </Button>
+        </div>
+      </Card>
     );
   }
 
@@ -70,21 +87,25 @@ export function OwnerDashboardSection() {
   ).length;
 
   const isKycComplete = onboarding?.hasDocuments && onboarding?.profileComplete;
-  const kycStatus = onboarding?.verificationStatus || profile?.verificationStatus || 'uninitialized';
+  const kycStatus =
+    onboarding?.verificationStatus || profile?.verificationStatus || 'uninitialized';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/80 pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1.5">
             <Badge variant={kycStatus === 'verified' ? 'lime' : 'neutral'} dot>
               KYC Status: {kycStatus.toUpperCase()}
             </Badge>
-            <span className="text-xs text-slate-500 font-mono">
-              Business Entity: {profile?.businessName || 'Profile Setup Incomplete'}
+            <span className="text-xs text-slate-600 font-mono bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+              Entity: {profile?.businessName || 'Setup Incomplete'}
             </span>
           </div>
-          <h2 className="text-xl font-bold text-[#0B1F3A]">Hostel Portfolio & Onboarding Hub</h2>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            Hostel Portfolio & Onboarding Hub
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Real-time compliance status, hostel verification queues, and publication readiness.
           </p>
@@ -101,96 +122,104 @@ export function OwnerDashboardSection() {
 
       {/* Onboarding Checklist Banner if incomplete */}
       {(!isKycComplete || kycStatus !== 'verified') && (
-        <Card variant="base" padding="md" rounded="card" className="border-amber-200 bg-amber-50/40">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-amber-900">Commercial Onboarding Checklist</h3>
-              <p className="text-xs text-amber-800">
-                {!onboarding?.profileComplete
-                  ? 'Step 1: Complete your business name and commercial contact address.'
-                  : !onboarding?.hasDocuments
-                  ? 'Step 2: Upload mandatory ownership deed / lease contract or business registration certificate.'
-                  : kycStatus === 'pending'
-                  ? 'Step 3: Your KYC documents have been submitted and are pending municipal review.'
-                  : 'Action Required: Your KYC review requires resubmission or update.'}
-              </p>
-            </div>
-            <Button href="/workspace/owner/profile" variant="secondary" size="sm" arrowIcon>
-              Complete Verification
-            </Button>
+        <div className="bg-amber-50/70 border border-amber-200/90 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-amber-900">Commercial Onboarding Checklist</h3>
+            <p className="text-xs text-amber-800">
+              {!onboarding?.profileComplete
+                ? 'Step 1: Complete your business name and commercial contact address.'
+                : !onboarding?.hasDocuments
+                ? 'Step 2: Upload mandatory ownership deed / lease contract or business registration certificate.'
+                : kycStatus === 'pending'
+                ? 'Step 3: Your KYC documents have been submitted and are pending municipal review.'
+                : 'Action Required: Your KYC review requires resubmission or update.'}
+            </p>
           </div>
-        </Card>
+          <Button href="/workspace/owner/profile" variant="secondary" size="sm" arrowIcon>
+            Complete Verification
+          </Button>
+        </div>
       )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Properties */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Hostels</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{totalProps}</span>
-            <span className="text-xs text-emerald-600 font-semibold">{verifiedProps} Verified</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Published Active:</span>
-            <span className="font-semibold text-slate-800">
-              {properties.filter((p) => p.status === 'active').length}
-            </span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Total Hostels"
+          value={totalProps}
+          subValue={`${verifiedProps} Verified`}
+          badge={{ text: 'Portfolio', variant: 'blue' }}
+          footerLabel="Published Active:"
+          footerValue={properties.filter((p) => p.status === 'active').length}
+          footerHighlight="text-emerald-700"
+        />
 
-        {/* Verification Pipeline */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Under Review</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{submittedProps}</span>
-            <span className="text-xs text-slate-500">Submitted</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Unsubmitted Drafts:</span>
-            <span className="font-semibold text-slate-800">{draftProps}</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Under Review"
+          value={submittedProps}
+          subValue="Submitted"
+          badge={{ text: 'Pipeline', variant: 'amber' }}
+          footerLabel="Unsubmitted Drafts:"
+          footerValue={draftProps}
+          footerHighlight="text-slate-800"
+        />
 
-        {/* Action Required */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Action Required</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{rejectedProps}</span>
-            <span className="text-xs text-rose-600 font-semibold">Changes / Rejected</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Corrections:</span>
-            <span className="font-semibold text-blue-700">Resubmission allowed</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Action Required"
+          value={rejectedProps}
+          subValue="Attention Needed"
+          badge={{ text: 'Compliance', variant: 'rose' }}
+          footerLabel="Corrections:"
+          footerValue="Resubmission allowed"
+          footerHighlight="text-[#1769AA]"
+        />
 
-        {/* KYC Compliance */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">KYC Compliance</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+        <DashboardStatCard
+          label="KYC Compliance"
+          value={kycStatus.toUpperCase()}
+          subValue={`${profile?.documentRefs?.length || 0} docs`}
+          badge={{ text: 'Identity', variant: kycStatus === 'verified' ? 'emerald' : 'slate' }}
+          footerLabel="Next Step:"
+          footerValue={kycStatus === 'verified' ? 'Fully Compliant' : 'Awaiting Audit'}
+          footerHighlight={kycStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}
+        />
+      </div>
+
+      {/* Workflow Navigation */}
+      <div className="space-y-3">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+          Portfolio Workflows
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700">Inventory & Beds</span>
+              <span className="text-xl font-extrabold text-slate-900 mt-0.5 block">Hierarchy</span>
+            </div>
+            <Button href="/workspace/properties" variant="secondary" size="sm" arrowIcon>
+              Manage
+            </Button>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-base font-black text-[#0B1F3A] uppercase tracking-tight">{kycStatus}</span>
-            <span className="text-xs text-slate-500">{profile?.documentRefs?.length || 0} docs attached</span>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700">Inbound Bookings</span>
+              <span className="text-xl font-extrabold text-slate-900 mt-0.5 block">Pipeline</span>
+            </div>
+            <Button href="/workspace/bookings" variant="secondary" size="sm" arrowIcon>
+              Bookings
+            </Button>
           </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Next Step:</span>
-            <span className="font-semibold text-emerald-700">
-              {kycStatus === 'verified' ? 'Fully Compliant' : 'Awaiting Audit'}
-            </span>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700">Tenants & Allocations</span>
+              <span className="text-xl font-extrabold text-slate-900 mt-0.5 block">Residents</span>
+            </div>
+            <Button href="/workspace/tenants" variant="secondary" size="sm" arrowIcon>
+              Tenants
+            </Button>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

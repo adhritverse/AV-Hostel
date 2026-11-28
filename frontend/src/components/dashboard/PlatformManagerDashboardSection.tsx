@@ -4,9 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { operationsApi } from '../../lib/operations-api';
 import { useWorkspace } from '../../hooks/useWorkspace';
-import { Card } from '../../design-system/Card';
+import { DashboardStatCard } from '../../design-system/DashboardStatCard';
 import { Badge } from '../../design-system/Badge';
 import { Button } from '../../design-system/Button';
+import { Card } from '../../design-system/Card';
 
 export function PlatformManagerDashboardSection() {
   const { getToken } = useAuth();
@@ -17,14 +18,15 @@ export function PlatformManagerDashboardSection() {
   const [error, setError] = useState<string | null>(null);
 
   const assignedCities = activeWorkspace?.scopeIds || [];
-  const assignedCityDisplay = assignedCities.length > 0 ? assignedCities.join(', ') : 'Unassigned City';
+  const assignedCityDisplay =
+    assignedCities.length > 0 ? assignedCities.join(', ') : 'Unassigned City';
 
   const fetchDashboard = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const token = (await getToken()) || '';
-      
+
       const [metricsRes, verificationsRes] = await Promise.all([
         operationsApi.dashboard.getDashboard(token, undefined, 'platform_manager'),
         operationsApi.verifications.getQueue(token, { status: 'submitted' }, 'platform_manager'),
@@ -46,13 +48,13 @@ export function PlatformManagerDashboardSection() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h2 className="text-lg font-bold text-[#0B1F3A]">Municipal Operations Command</h2>
-          <span className="text-xs text-slate-500">Loading city telemetry...</span>
+        <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+          <h2 className="text-lg font-bold text-slate-900">Municipal Operations Command</h2>
+          <span className="text-xs text-slate-500 font-medium">Loading city telemetry...</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-slate-100 rounded-xl border border-slate-200" />
+            <div key={i} className="h-28 bg-slate-100 rounded-xl border border-slate-200/80" />
           ))}
         </div>
       </div>
@@ -61,11 +63,11 @@ export function PlatformManagerDashboardSection() {
 
   if (error) {
     return (
-      <Card variant="base" padding="md" rounded="card" className="border-red-200 bg-red-50/50">
+      <Card variant="base" padding="md" rounded="card" className="border-rose-200 bg-rose-50/50">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-red-900">City Telemetry Error</h3>
-            <p className="text-xs text-red-700">{error}</p>
+            <h3 className="text-sm font-bold text-rose-900">City Telemetry Error</h3>
+            <p className="text-xs text-rose-700">{error}</p>
           </div>
           <Button variant="secondary" size="sm" onClick={fetchDashboard}>
             Retry
@@ -91,17 +93,20 @@ export function PlatformManagerDashboardSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+      {/* Header & Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/80 pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1.5">
             <Badge variant="lime" dot>
               Assigned City Scope
             </Badge>
-            <span className="text-xs font-mono font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+            <span className="text-xs font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
               Jurisdiction: {assignedCityDisplay}
             </span>
           </div>
-          <h2 className="text-xl font-bold text-[#0B1F3A]">Platform Manager City Operations</h2>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            Platform Manager City Operations
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Real-time municipal hostel monitoring, verification review queue, and localized resident support.
           </p>
@@ -116,106 +121,86 @@ export function PlatformManagerDashboardSection() {
         </div>
       </div>
 
-      {/* City KPI Cards */}
+      {/* City KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* City Properties */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">City Hostels</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{propertyCount}</span>
-            <span className="text-xs text-slate-500">Scoped in {assignedCityDisplay}</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Pending Review:</span>
-            <span className="font-semibold text-amber-700">{queueCount} submitted</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="City Hostels"
+          value={propertyCount}
+          subValue="Registered"
+          badge={{ text: 'Jurisdiction', variant: 'blue' }}
+          footerLabel="Pending Verification:"
+          footerValue={`${queueCount} submitted`}
+          footerHighlight="text-amber-700"
+        />
 
-        {/* Occupancy & Beds */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Beds & Occupancy</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{metrics.totalBeds}</span>
-            <span className="text-xs text-emerald-600 font-semibold">{metrics.occupancyRatePercentage}% Occupied</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Vacant Beds:</span>
-            <span className="font-semibold text-slate-700">{metrics.vacantBeds}</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Beds & Occupancy"
+          value={metrics.totalBeds}
+          subValue={`${metrics.occupancyRatePercentage}% Occ`}
+          badge={{ text: 'Capacity', variant: 'emerald' }}
+          footerLabel="Vacant Beds:"
+          footerValue={metrics.vacantBeds}
+          footerHighlight="text-emerald-700"
+        />
 
-        {/* Active Residents & Inflows */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Tenants</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{metrics.activeTenants}</span>
-            <span className="text-xs text-slate-500">Residents</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Today Arrivals / Departures:</span>
-            <span className="font-semibold text-blue-700">+{metrics.todayArrivals} / -{metrics.todayDepartures}</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Active Residents"
+          value={metrics.activeTenants}
+          subValue="Tenants"
+          badge={{ text: 'Occupants', variant: 'blue' }}
+          footerLabel="Today Arrivals / Departures:"
+          footerValue={`+${metrics.todayArrivals} / -${metrics.todayDepartures}`}
+          footerHighlight="text-[#1769AA]"
+        />
 
-        {/* Operational Triage */}
-        <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Operational Issues</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{metrics.openComplaints}</span>
-            <span className="text-xs text-rose-600 font-semibold">Open Complaints</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Maintenance Tasks:</span>
-            <span className="font-semibold text-slate-700">{metrics.pendingMaintenanceTasks} pending</span>
-          </div>
-        </Card>
+        <DashboardStatCard
+          label="Operational Triage"
+          value={metrics.openComplaints}
+          subValue="Open Issues"
+          badge={{ text: 'Support', variant: 'rose' }}
+          footerLabel="Maintenance Tasks:"
+          footerValue={`${metrics.pendingMaintenanceTasks} pending`}
+          footerHighlight="text-slate-700"
+        />
       </div>
 
-      {/* City Action Queues */}
+      {/* Municipal Action Queues */}
       <div className="space-y-3">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700">Municipal Action Queues</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+          Municipal Action Queues
+        </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card variant="base" padding="md" rounded="card" className="border-amber-200/80 bg-amber-50/30 flex items-center justify-between">
+          <div className="bg-white p-5 rounded-xl border border-amber-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
             <div>
               <span className="block text-xs font-semibold text-amber-800">Hostel Verifications</span>
-              <span className="text-xl font-black text-amber-950 mt-0.5 block">{queueCount} pending</span>
+              <span className="text-xl font-extrabold text-amber-950 mt-0.5 block">
+                {queueCount} pending
+              </span>
             </div>
             <Button href="/workspace/verifications" variant="secondary" size="sm" arrowIcon>
-              Audit
+              Audit Queue
             </Button>
-          </Card>
+          </div>
 
-          <Card variant="base" padding="md" rounded="card" className="border-blue-200/80 bg-blue-50/30 flex items-center justify-between">
+          <div className="bg-white p-5 rounded-xl border border-blue-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
             <div>
-              <span className="block text-xs font-semibold text-blue-800">Owner Onboarding & KYC</span>
-              <span className="text-xl font-black text-blue-950 mt-0.5 block">City Review</span>
+              <span className="block text-xs font-semibold text-blue-800">Owner KYC Approvals</span>
+              <span className="text-xl font-extrabold text-blue-950 mt-0.5 block">City Review</span>
             </div>
             <Button href="/workspace/owner-kyc" variant="secondary" size="sm" arrowIcon>
               Review
             </Button>
-          </Card>
+          </div>
 
-          <Card variant="base" padding="md" rounded="card" className="border-slate-200 bg-slate-50/50 flex items-center justify-between">
+          <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
             <div>
               <span className="block text-xs font-semibold text-slate-700">Marketplace Metrics</span>
-              <span className="text-xl font-black text-slate-900 mt-0.5 block">Telemetry</span>
+              <span className="text-xl font-extrabold text-slate-900 mt-0.5 block">Telemetry</span>
             </div>
             <Button href="/workspace/metrics" variant="secondary" size="sm" arrowIcon>
               Inspect
             </Button>
-          </Card>
+          </div>
         </div>
       </div>
     </div>
