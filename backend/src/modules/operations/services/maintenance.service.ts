@@ -6,6 +6,7 @@ import {
 } from '../../../database/models/operations/MaintenanceTask';
 import { ComplaintModel } from '../../../database/models/operations/Complaint';
 import { PropertyModel } from '../../../database/models/properties/Property';
+import { BedModel } from '../../../database/models/inventory/Bed';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedMaintenanceTask,
@@ -184,6 +185,15 @@ export class MaintenanceService {
       createdBy: new Types.ObjectId(userContext.internalUserId),
       isDeleted: false,
     });
+
+    // If task is associated with a bed, mark bed status as 'maintenance' to lock allocation
+    if (dto.bedId) {
+      try {
+        await BedModel.findByIdAndUpdate(dto.bedId, { status: 'maintenance' });
+      } catch {
+        // Non-fatal
+      }
+    }
 
     return this.sanitizeTask(task.toObject() as IMaintenanceTask, property);
   }
@@ -430,11 +440,33 @@ export class MaintenanceService {
         task.status = 'completed';
         task.completedAt = new Date();
         task.completedBy = actorId;
+        // Restore bed status to 'available' if bed is currently in maintenance
+        if (task.bedId) {
+          try {
+            await BedModel.findOneAndUpdate(
+              { _id: task.bedId, status: 'maintenance' },
+              { status: 'available' }
+            );
+          } catch {
+            // Non-fatal
+          }
+        }
       } else if (nextStatus === 'cancelled') {
         task.status = 'cancelled';
         task.cancelledAt = new Date();
         task.cancelledBy = actorId;
         task.cancellationReason = dto.cancellationReason;
+        // Restore bed status to 'available' if cancelled
+        if (task.bedId) {
+          try {
+            await BedModel.findOneAndUpdate(
+              { _id: task.bedId, status: 'maintenance' },
+              { status: 'available' }
+            );
+          } catch {
+            // Non-fatal
+          }
+        }
       } else {
         task.status = nextStatus;
       }
