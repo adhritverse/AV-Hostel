@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'hero-cta';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'hero-cta' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   href?: string;
   icon?: React.ReactNode;
@@ -56,6 +56,11 @@ export const Button: React.FC<ButtonProps> = ({
       // Editorial Primary CTA
       variantClasses =
         'bg-[#1769AA] hover:bg-[#13568C] text-white shadow-sm border border-transparent font-semibold active:bg-[#0E426D]';
+      break;
+
+    case 'danger':
+      variantClasses =
+        'bg-red-600 hover:bg-red-700 text-white shadow-xs focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 active:bg-red-800';
       break;
   }
 

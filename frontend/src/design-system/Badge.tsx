@@ -2,7 +2,7 @@ import React from 'react';
 
 export interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'brand' | 'navy' | 'neutral' | 'outline' | 'lime' | 'forest';
+  variant?: 'brand' | 'navy' | 'neutral' | 'outline' | 'lime' | 'forest' | 'success' | 'warning' | 'danger';
   size?: 'sm' | 'md';
   dot?: boolean;
 }
@@ -24,9 +24,12 @@ export const Badge: React.FC<BadgeProps> = ({
     navy: 'bg-[#0B1F3A] text-white font-medium',
     neutral: 'bg-[#F5F9FD] text-[#20344D] border border-[#D8E3EF] font-medium',
     outline: 'border border-[#D8E3EF] text-[#20344D] bg-white font-medium',
-    // Backward-compat aliases:
+    // Backward-compat aliases & status semantics:
     lime: 'bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF] font-semibold',
     forest: 'bg-[#0B1F3A] text-white font-medium',
+    success: 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium',
+    warning: 'bg-amber-50 text-amber-700 border border-amber-200 font-medium',
+    danger: 'bg-red-50 text-red-700 border border-red-200 font-medium',
   };
 
   return (

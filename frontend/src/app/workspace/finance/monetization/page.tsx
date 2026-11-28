@@ -2,18 +2,18 @@
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { useWorkspace } from '../../../context/WorkspaceContext';
-import { monetizationApi } from '../../../lib/monetization-api';
+import { useWorkspace } from '../../../../context/WorkspaceContext';
+import { monetizationApi } from '../../../../lib/monetization-api';
 import {
   SubscriptionPlan,
   Subscription,
   Commission,
-} from '../../../types/monetization';
-import { Card } from '../../../design-system/Card';
-import { Badge } from '../../../design-system/Badge';
-import { Button } from '../../../design-system/Button';
-import { ROLE_KEYS } from '../../../types/auth';
-import { formatMinorUnitsToInr, formatDate } from '../../../lib/format';
+} from '../../../../types/monetization';
+import { Card } from '../../../../design-system/Card';
+import { Badge } from '../../../../design-system/Badge';
+import { Button } from '../../../../design-system/Button';
+import { ROLE_KEYS } from '../../../../types/auth';
+import { formatMinorUnitsToInr, formatDate } from '../../../../lib/format';
 
 type MonetizationTab = 'plans' | 'subscriptions' | 'commissions';
 

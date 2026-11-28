@@ -1,4 +1,4 @@
-import { apiFetch } from './api-client';
+import { apiFetch, apiFetchEnvelope } from './api-client';
 import {
   SanitizedHousekeepingTask,
   PropertyFoodConfig,
@@ -16,15 +16,12 @@ export const servicesApi = {
       '/api/v1/services/housekeeping',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.task;
+    return res.task;
   },
 
   async listHousekeepingTasks(
@@ -40,13 +37,13 @@ export const servicesApi = {
     if (params.limit) query.set('limit', params.limit.toString());
 
     const qs = query.toString();
-    const res = await apiFetch<SanitizedHousekeepingTask[]>(
+    const res = await apiFetchEnvelope<SanitizedHousekeepingTask[]>(
       `/api/v1/services/housekeeping${qs ? `?${qs}` : ''}`,
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
     return { tasks: res.data || [], pagination: res.meta?.pagination };
   },
@@ -61,15 +58,12 @@ export const servicesApi = {
       `/api/v1/services/housekeeping/${id}`,
       {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.task;
+    return res.task;
   },
 
   // Food Config
@@ -82,11 +76,11 @@ export const servicesApi = {
       `/api/v1/services/food-config/${propertyId}`,
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
-    return res.data.config;
+    return res.config;
   },
 
   async updateFoodConfig(
@@ -99,15 +93,12 @@ export const servicesApi = {
       `/api/v1/services/food-config/${propertyId}`,
       {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.config;
+    return res.config;
   },
 
   // Laundry
@@ -120,15 +111,12 @@ export const servicesApi = {
       '/api/v1/services/laundry',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.request;
+    return res.request;
   },
 
   async listLaundryRequests(
@@ -144,13 +132,13 @@ export const servicesApi = {
     if (params.limit) query.set('limit', params.limit.toString());
 
     const qs = query.toString();
-    const res = await apiFetch<SanitizedLaundryRequest[]>(
+    const res = await apiFetchEnvelope<SanitizedLaundryRequest[]>(
       `/api/v1/services/laundry${qs ? `?${qs}` : ''}`,
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
     return { requests: res.data || [], pagination: res.meta?.pagination };
   },
@@ -162,17 +150,14 @@ export const servicesApi = {
     activeRole?: string | null
   ): Promise<SanitizedLaundryRequest> {
     const res = await apiFetch<{ request: SanitizedLaundryRequest }>(
-      `/api/v1/services/laundry/${id}`,
+      `/api/v1/services/laundry/${id}/status`,
       {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.request;
+    return res.request;
   },
 };

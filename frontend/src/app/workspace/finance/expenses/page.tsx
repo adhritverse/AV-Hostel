@@ -85,11 +85,12 @@ function ExpensesContent() {
     setError(null);
     try {
       const token = await getToken();
+      if (!token) return;
 
       // Load properties
-      const propRes = await propertyApi.listProperties({}, token, activeRoleKey);
-      setProperties(propRes.properties || []);
-      const activePropId = selectedPropertyId || (propRes.properties?.[0]?.id ?? '');
+      const props = await propertyApi.listProperties(token, undefined, activeRoleKey || undefined);
+      setProperties(props || []);
+      const activePropId = selectedPropertyId || (props?.[0]?.id ?? '');
       if (!selectedPropertyId && activePropId) {
         setSelectedPropertyId(activePropId);
         setFormPropertyId(activePropId);

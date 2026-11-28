@@ -55,7 +55,7 @@ servicesRouter.get(
 
 servicesRouter.put(
   '/food-config/:propertyId',
-  requirePermission(SYSTEM_PERMISSIONS.PROPERTY_PROFILE_MANAGE),
+  requirePermission(SYSTEM_PERMISSIONS.PROPERTY_PROFILE_UPDATE),
   validate({ params: propertyIdParamSchema, body: updateFoodConfigSchema }),
   ServicesController.updateFoodConfig
 );

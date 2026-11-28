@@ -1,4 +1,4 @@
-import { apiFetch } from './api-client';
+import { apiFetch, apiFetchEnvelope } from './api-client';
 import {
   SubscriptionPlan,
   Subscription,
@@ -12,11 +12,11 @@ export const monetizationApi = {
       '/api/v1/monetization/plans',
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
-    return res.data.plans;
+    return res.plans;
   },
 
   async createPlan(payload: any, token?: string | null, activeRole?: string | null): Promise<SubscriptionPlan> {
@@ -24,15 +24,12 @@ export const monetizationApi = {
       '/api/v1/monetization/plans',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.plan;
+    return res.plan;
   },
 
   // Subscriptions
@@ -48,13 +45,13 @@ export const monetizationApi = {
     if (params.limit) query.set('limit', params.limit.toString());
 
     const qs = query.toString();
-    const res = await apiFetch<Subscription[]>(
+    const res = await apiFetchEnvelope<Subscription[]>(
       `/api/v1/monetization/subscriptions${qs ? `?${qs}` : ''}`,
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
     return { subscriptions: res.data || [], pagination: res.meta?.pagination };
   },
@@ -64,15 +61,12 @@ export const monetizationApi = {
       '/api/v1/monetization/subscriptions',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.subscription;
+    return res.subscription;
   },
 
   async changeSubscriptionPlan(
@@ -84,16 +78,13 @@ export const monetizationApi = {
     const res = await apiFetch<{ subscription: Subscription }>(
       `/api/v1/monetization/subscriptions/${id}/plan`,
       {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        method: 'PUT',
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.subscription;
+    return res.subscription;
   },
 
   // Commissions
@@ -110,13 +101,13 @@ export const monetizationApi = {
     if (params.limit) query.set('limit', params.limit.toString());
 
     const qs = query.toString();
-    const res = await apiFetch<Commission[]>(
+    const res = await apiFetchEnvelope<Commission[]>(
       `/api/v1/monetization/commissions${qs ? `?${qs}` : ''}`,
       {
         method: 'GET',
-        headers: { ...(activeRole ? { 'X-Active-Role': activeRole } : {}) },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
     return { commissions: res.data || [], pagination: res.meta?.pagination };
   },
@@ -126,15 +117,12 @@ export const monetizationApi = {
       '/api/v1/monetization/commissions/calculate',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.commission;
+    return res.commission;
   },
 
   async updateCommissionStatus(
@@ -147,14 +135,11 @@ export const monetizationApi = {
       `/api/v1/monetization/commissions/${id}/status`,
       {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.commission;
+    return res.commission;
   },
 };

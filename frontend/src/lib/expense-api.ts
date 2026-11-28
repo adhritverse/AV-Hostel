@@ -1,4 +1,4 @@
-import { apiFetch } from './api-client';
+import { apiFetch, apiFetchEnvelope } from './api-client';
 import {
   SanitizedExpense,
   RecordExpensePayload,
@@ -20,15 +20,12 @@ export const expenseApi = {
       '/api/v1/expenses',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.expense;
+    return res.expense;
   },
 
   /**
@@ -60,15 +57,13 @@ export const expenseApi = {
     const qs = query.toString();
     const endpoint = `/api/v1/expenses${qs ? `?${qs}` : ''}`;
 
-    const res = await apiFetch<SanitizedExpense[]>(
+    const res = await apiFetchEnvelope<SanitizedExpense[]>(
       endpoint,
       {
         method: 'GET',
-        headers: {
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
 
     return {
@@ -89,13 +84,11 @@ export const expenseApi = {
       `/api/v1/expenses/${expenseId}`,
       {
         method: 'GET',
-        headers: {
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
-    return res.data.expense;
+    return res.expense;
   },
 
   /**
@@ -111,15 +104,12 @@ export const expenseApi = {
       `/api/v1/expenses/${expenseId}/verify`,
       {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.expense;
+    return res.expense;
   },
 
   /**
@@ -135,15 +125,12 @@ export const expenseApi = {
       `/api/v1/expenses/${expenseId}/reverse`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
+        token,
+        activeRole,
         body: JSON.stringify(payload),
-      },
-      token
+      }
     );
-    return res.data.expense;
+    return res.expense;
   },
 
   /**
@@ -162,12 +149,10 @@ export const expenseApi = {
       `/api/v1/expenses/summary?${query.toString()}`,
       {
         method: 'GET',
-        headers: {
-          ...(activeRole ? { 'X-Active-Role': activeRole } : {}),
-        },
-      },
-      token
+        token,
+        activeRole,
+      }
     );
-    return res.data.summary;
+    return res.summary;
   },
 };

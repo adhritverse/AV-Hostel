@@ -2,20 +2,20 @@
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { useWorkspace } from '../../../context/WorkspaceContext';
-import { servicesApi } from '../../../lib/services-api';
-import { propertyApi } from '../../../lib/property-api';
+import { useWorkspace } from '../../../../context/WorkspaceContext';
+import { servicesApi } from '../../../../lib/services-api';
+import { propertyApi } from '../../../../lib/property-api';
 import {
   SanitizedHousekeepingTask,
   PropertyFoodConfig,
   SanitizedLaundryRequest,
-} from '../../../types/property-services';
-import { Property } from '../../../types/property';
-import { Card } from '../../../design-system/Card';
-import { Badge } from '../../../design-system/Badge';
-import { Button } from '../../../design-system/Button';
-import { ROLE_KEYS } from '../../../types/auth';
-import { formatDate } from '../../../lib/format';
+} from '../../../../types/property-services';
+import { Property } from '../../../../types/property';
+import { Card } from '../../../../design-system/Card';
+import { Badge } from '../../../../design-system/Badge';
+import { Button } from '../../../../design-system/Button';
+import { ROLE_KEYS } from '../../../../types/auth';
+import { formatDate } from '../../../../lib/format';
 
 type ServicesTab = 'housekeeping' | 'food' | 'laundry';
 
@@ -63,9 +63,10 @@ function ServicesContent() {
     setError(null);
     try {
       const token = await getToken();
-      const propRes = await propertyApi.listProperties({}, token, activeRoleKey);
-      setProperties(propRes.properties || []);
-      const activePropId = selectedPropertyId || propRes.properties?.[0]?.id || '';
+      if (!token) return;
+      const props = await propertyApi.listProperties(token, undefined, activeRoleKey || undefined);
+      setProperties(props || []);
+      const activePropId = selectedPropertyId || props?.[0]?.id || '';
       if (!selectedPropertyId && activePropId) {
         setSelectedPropertyId(activePropId);
       }

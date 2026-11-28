@@ -5,6 +5,7 @@ import {
 } from '../../../database/models/finance/Subscription';
 import { CommissionModel } from '../../../database/models/finance/Commission';
 import { BookingModel } from '../../../database/models/bookings/Booking';
+import { BedModel } from '../../../database/models/inventory/Bed';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { UserModel } from '../../../database/models/users/User';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
@@ -204,7 +205,7 @@ export class MonetizationService {
       throw new MonetizationError('Commission record already generated for this booking.', 409);
     }
 
-    // 2. Fetch booking
+    // 2. Fetch booking and associated Bed to determine amount in paise
     const booking = await BookingModel.findById(dto.bookingId).lean();
     if (!booking) {
       throw new MonetizationError('Booking not found.', 404);
@@ -215,8 +216,14 @@ export class MonetizationService {
       throw new MonetizationError('Property not found for booking.', 404);
     }
 
-    // Calculate integer paise: (bookingAmountMinor * commissionRateBasisPoints) / 10000
-    const bookingAmountMinor = booking.totalAmountMinor || 0;
+    // Determine booking amount from Bed rent or default to 0
+    let bookingAmountMinor = 0;
+    if (booking.bedId) {
+      const bed = await BedModel.findById(booking.bedId).lean();
+      if (bed && typeof bed.rentAmountMinor === 'number') {
+        bookingAmountMinor = bed.rentAmountMinor;
+      }
+    }
     const rateBps = dto.commissionRateBasisPoints;
     const commissionAmountMinor = Math.round((bookingAmountMinor * rateBps) / 10000);
 

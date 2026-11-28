@@ -61,7 +61,7 @@ export class ServicesController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const id = req.params.id;
+      const id = String(req.params.id);
       const dto = (req.validated?.body || req.body) as UpdateHousekeepingTaskDto;
       const task = await ServicesService.updateHousekeepingTask(userContext, id, dto);
       sendSuccess(res, { message: 'Task updated.', task }, 200);
@@ -82,7 +82,7 @@ export class ServicesController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const propertyId = req.params.propertyId;
+      const propertyId = String(req.params.propertyId);
       const config = await ServicesService.getFoodConfig(userContext, propertyId);
       sendSuccess(res, { config }, 200);
     } catch (err: any) {
@@ -101,7 +101,7 @@ export class ServicesController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const propertyId = req.params.propertyId;
+      const propertyId = String(req.params.propertyId);
       const dto = (req.validated?.body || req.body) as UpdateFoodConfigDto;
       const config = await ServicesService.updateFoodConfig(userContext, propertyId, dto);
       sendSuccess(res, { message: 'Food service configuration updated.', config }, 200);
@@ -160,7 +160,7 @@ export class ServicesController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const id = req.params.id;
+      const id = String(req.params.id);
       const dto = (req.validated?.body || req.body) as UpdateLaundryStatusDto;
       const request = await ServicesService.updateLaundryStatus(userContext, id, dto);
       sendSuccess(res, { message: 'Laundry status updated.', request }, 200);

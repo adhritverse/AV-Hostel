@@ -71,7 +71,7 @@ export class MonetizationController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const id = req.params.id;
+      const id = String(req.params.id);
       const dto = (req.validated?.body || req.body) as ChangeSubscriptionPlanDto;
       const subscription = await MonetizationService.changePlan(userContext, id, dto);
       sendSuccess(res, { message: 'Subscription plan updated.', subscription }, 200);
@@ -130,7 +130,7 @@ export class MonetizationController {
         sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
         return;
       }
-      const id = req.params.id;
+      const id = String(req.params.id);
       const dto = (req.validated?.body || req.body) as UpdateCommissionStatusDto;
       const commission = await MonetizationService.updateCommissionStatus(userContext, id, dto);
       sendSuccess(res, { message: 'Commission status updated.', commission }, 200);
