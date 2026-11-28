@@ -28,6 +28,7 @@ import { servicesRouter } from '../modules/operations/routes/services.routes';
 import { notificationRouter } from '../modules/notifications/routes/notification.routes';
 import { supportRouter } from '../modules/support/routes/support.routes';
 import { auditRouter } from '../modules/audit/routes/audit.routes';
+import { analyticsRouter } from '../modules/analytics/routes/analytics.routes';
 import { requireAuth } from '../middleware/auth';
 import { sendSuccess } from '../shared/response';
 
@@ -100,6 +101,10 @@ apiRouter.use('/services', servicesRouter);
 apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/support-tickets', supportRouter);
 apiRouter.use('/audit-logs', auditRouter);
+
+// Analytics, Reporting & Business Intelligence routes (Stage 4 Part 4.1)
+apiRouter.use('/analytics', analyticsRouter);
+apiRouter.use('/reports', analyticsRouter);
 
 // Authentication verification endpoint (Task 0.8)
 apiRouter.get('/auth/protected', requireAuth, (req: Request, res: Response) => {

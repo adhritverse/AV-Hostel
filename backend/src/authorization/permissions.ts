@@ -625,6 +625,7 @@ export const ROLE_BASELINE_PERMISSIONS: Record<RoleKey, ReadonlySet<string>> = {
     SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE,
     SYSTEM_PERMISSIONS.MAINTENANCE_VIEW,
     SYSTEM_PERMISSIONS.MAINTENANCE_MANAGE,
+    SYSTEM_PERMISSIONS.REPORTS_VIEW,
   ]),
 
   // Property Manager / Warden: Operational access on assigned properties (SRS §5.2)

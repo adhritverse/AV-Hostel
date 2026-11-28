@@ -4,236 +4,198 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { AppShell } from '@/components/shell/AppShell';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { Card } from '@/design-system/Card';
-import { Button } from '@/design-system/Button';
-import { operationsApi } from '@/lib/operations-api';
+import { analyticsApi } from '@/lib/analytics-api';
 import { ROLE_KEYS } from '@/types/auth';
+import {
+  SuperAdminAnalytics,
+  PlatformManagerAnalytics,
+  OwnerAnalytics,
+  WardenAnalytics,
+  StudentAnalytics,
+  ExportReportType,
+} from '@/types/analytics';
 
-export default function MarketplaceMetricsPage() {
+import { SuperAdminAnalyticsView } from '@/components/analytics/SuperAdminAnalyticsView';
+import { PlatformManagerAnalyticsView } from '@/components/analytics/PlatformManagerAnalyticsView';
+import { OwnerAnalyticsView } from '@/components/analytics/OwnerAnalyticsView';
+import { WardenAnalyticsView } from '@/components/analytics/WardenAnalyticsView';
+import { StudentAnalyticsView } from '@/components/analytics/StudentAnalyticsView';
+
+export default function WorkspaceAnalyticsPage() {
   const { getToken } = useAuth();
   const { activeRoleKey } = useWorkspace();
+
+  const [period, setPeriod] = useState<'today' | '7d' | '30d' | '90d' | 'all_time'>('30d');
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloadingReport, setDownloadingReport] = useState<string | null>(null);
 
-  const fetchMetrics = useCallback(async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const token = (await getToken()) || '';
-      const dashboardData = await operationsApi.dashboard.getDashboard(
+      const res = await analyticsApi.getOverview(
         token,
-        undefined,
+        { period },
         activeRoleKey || undefined
       );
-      setData(dashboardData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load marketplace operations metrics.');
+      setData(res);
+    } catch (err: any) {
+      setError(err instanceof Error ? err.message : 'Failed to aggregate business intelligence.');
     } finally {
       setLoading(false);
     }
-  }, [getToken, activeRoleKey]);
+  }, [getToken, activeRoleKey, period]);
 
   useEffect(() => {
-    fetchMetrics();
-  }, [fetchMetrics]);
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
-  const metrics = data?.metrics || {
-    totalBeds: 0,
-    occupiedBeds: 0,
-    vacantBeds: 0,
-    occupancyRatePercentage: 0,
-    activeTenants: 0,
-    openComplaints: 0,
-    pendingMaintenanceTasks: 0,
-    todayArrivals: 0,
-    todayDepartures: 0,
-  };
-
-  const scopeSummary = data?.scopeSummary || {
-    propertyCount: 0,
-    propertyIds: [],
+  const handleDownload = async (reportType: ExportReportType) => {
+    try {
+      setDownloadingReport(reportType);
+      const token = (await getToken()) || '';
+      await analyticsApi.downloadReport(token, reportType, { period }, activeRoleKey || undefined);
+    } catch (err: any) {
+      alert(`Report download error: ${err.message || 'Unknown error'}`);
+    } finally {
+      setDownloadingReport(null);
+    }
   };
 
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
-        {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#D8E3EF] pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#0B1F3A] text-white">
-              Telemetry & Analytics
-            </span>
-            <span className="text-xs text-[#5A7184] font-mono">Scope: Municipal Marketplace Operations</span>
-          </div>
-          <h1 className="text-3xl font-black text-[#0B1F3A] tracking-tight">
-            Marketplace Metrics & City Telemetry
-          </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
-            Real-time occupancy rates, student housing inventory, resident inflows, and operational task volume.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchMetrics}
-            disabled={loading}
-          >
-            🔄 Refresh Metrics
-          </Button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between">
-          <span>⚠️ {error}</span>
-          <button onClick={() => setError(null)} className="text-rose-600 font-bold hover:underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card variant="base" padding="md" rounded="card" className="border border-[#D8E3EF]">
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-            Properties in Scope
-          </span>
-          <div className="text-3xl font-black text-[#0B1F3A] mt-2">
-            {loading ? '...' : scopeSummary.propertyCount}
-          </div>
-          <p className="text-xs text-[#5A7184] mt-1">
-            Hostel facilities registered in municipal authority
-          </p>
-        </Card>
-
-        <Card variant="base" padding="md" rounded="card" className="border border-[#D8E3EF]">
-          <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
-            Bed Inventory & Occupancy
-          </span>
-          <div className="text-3xl font-black text-[#0B1F3A] mt-2">
-            {loading ? '...' : `${metrics.occupancyRatePercentage}%`}
-          </div>
-          <p className="text-xs text-[#5A7184] mt-1">
-            {metrics.occupiedBeds} occupied / {metrics.totalBeds} total beds ({metrics.vacantBeds} vacant)
-          </p>
-        </Card>
-
-        <Card variant="base" padding="md" rounded="card" className="border border-[#D8E3EF]">
-          <span className="text-xs font-bold text-sky-600 uppercase tracking-wider">
-            Active Residents
-          </span>
-          <div className="text-3xl font-black text-[#0B1F3A] mt-2">
-            {loading ? '...' : metrics.activeTenants}
-          </div>
-          <p className="text-xs text-[#5A7184] mt-1">
-            Verified students residing across hostels
-          </p>
-        </Card>
-
-        <Card variant="base" padding="md" rounded="card" className="border border-[#D8E3EF]">
-          <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-            Operational Workload
-          </span>
-          <div className="text-3xl font-black text-[#0B1F3A] mt-2">
-            {loading ? '...' : metrics.openComplaints + metrics.pendingMaintenanceTasks}
-          </div>
-          <p className="text-xs text-[#5A7184] mt-1">
-            {metrics.openComplaints} open complaints • {metrics.pendingMaintenanceTasks} maintenance tasks
-          </p>
-        </Card>
-      </div>
-
-      {/* Daily Movements & Occupancy Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card variant="base" padding="lg" rounded="card" className="border border-[#D8E3EF] space-y-4">
-          <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-            <h3 className="font-bold text-base text-[#0B1F3A]">Today&apos;s Resident Movements</h3>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-[#5A7184]">
-              Daily Roll Call
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-100">
-              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                Arrivals / Move-Ins Today
+      <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
+        {/* Header Band */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 pb-5">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[11px] font-mono tracking-wider uppercase px-2 py-0.5 rounded bg-slate-900 text-white font-semibold">
+                BI & Analytics
               </span>
-              <div className="text-2xl font-black text-emerald-950 mt-1">
-                {loading ? '...' : metrics.todayArrivals}
-              </div>
-              <p className="text-[11px] text-emerald-700 mt-1">Confirmed student check-ins scheduled</p>
-            </div>
-
-            <div className="p-4 rounded-lg bg-rose-50 border border-rose-100">
-              <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">
-                Departures / Move-Outs Today
+              <span className="text-xs text-slate-500 font-mono">
+                Scope: {activeRoleKey ? activeRoleKey.replace(/_/g, ' ').toUpperCase() : 'RESOLVING'}
               </span>
-              <div className="text-2xl font-black text-rose-950 mt-1">
-                {loading ? '...' : metrics.todayDepartures}
-              </div>
-              <p className="text-[11px] text-rose-700 mt-1">Scheduled room inspection & check-outs</p>
             </div>
-          </div>
-        </Card>
-
-        <Card variant="base" padding="lg" rounded="card" className="border border-[#D8E3EF] space-y-4">
-          <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-            <h3 className="font-bold text-base text-[#0B1F3A]">Occupancy Ratio</h3>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sky-50 text-[#1769AA]">
-              Capacity Meter
-            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Analytics & Reporting Foundation
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Authoritative telemetry, occupancy status, collection reconciliations, and verified operational intelligence.
+            </p>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <div className="flex justify-between text-xs font-semibold text-[#0B1F3A]">
-              <span>Occupied ({metrics.occupiedBeds} beds)</span>
-              <span>Vacant ({metrics.vacantBeds} beds)</span>
+          {/* Time Filter Controls & Export Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200/70">
+              {(['today', '7d', '30d', '90d', 'all_time'] as const).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPeriod(p)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-md transition ${
+                    period === p
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {p === 'all_time' ? 'All Time' : p.toUpperCase()}
+                </button>
+              ))}
             </div>
 
-            <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden flex border border-[#D8E3EF]">
-              <div
-                className="bg-[#1769AA] h-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, metrics.occupancyRatePercentage))}%` }}
-              />
-              <div
-                className="bg-emerald-400 h-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, 100 - metrics.occupancyRatePercentage))}%` }}
-              />
-            </div>
+            {/* Role-Specific Report Download Button */}
+            {activeRoleKey === ROLE_KEYS.SUPER_ADMIN && (
+              <button
+                onClick={() => handleDownload('subscriptions_commissions')}
+                disabled={!!downloadingReport}
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5"
+              >
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {downloadingReport ? 'Exporting...' : 'Export Platform CSV'}
+              </button>
+            )}
 
-            <div className="flex items-center justify-between text-xs text-[#5A7184] pt-1">
-              <span>Overall Utilization: {metrics.occupancyRatePercentage}%</span>
-              <span>Total Available Capacity: {metrics.totalBeds} Beds</span>
-            </div>
+            {(activeRoleKey === ROLE_KEYS.HOSTEL_OWNER || activeRoleKey === ROLE_KEYS.SUPER_ADMIN) && (
+              <button
+                onClick={() => handleDownload('rent_collection')}
+                disabled={!!downloadingReport}
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5"
+              >
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {downloadingReport ? 'Exporting...' : 'Export Collections CSV'}
+              </button>
+            )}
+
+            <button
+              onClick={() => handleDownload('occupancy_inventory')}
+              disabled={!!downloadingReport}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5"
+            >
+              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              {downloadingReport ? 'Exporting...' : 'Export Occupancy CSV'}
+            </button>
           </div>
-        </Card>
-      </div>
-
-      {/* Quick Navigation Hub */}
-      <Card variant="base" padding="lg" rounded="card" className="border border-[#D8E3EF] space-y-4">
-        <h3 className="font-bold text-base text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
-          Municipal Governance & Operational Hubs
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          <Button href="/workspace/verifications" variant="secondary" size="md" className="justify-center">
-            🏢 Property Verifications Queue
-          </Button>
-          <Button href="/workspace/owner-kyc" variant="secondary" size="md" className="justify-center">
-            🛡️ Owner KYC Compliance Audits
-          </Button>
-          <Button href="/workspace/support" variant="secondary" size="md" className="justify-center">
-            🎫 Municipal Support Desk
-          </Button>
-          <Button href="/workspace/audit" variant="secondary" size="md" className="justify-center">
-            📜 Immutable Audit Log Stream
-          </Button>
         </div>
-      </Card>
+
+        {/* Error Notification */}
+        {error && (
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>{error}</span>
+            </div>
+            <button onClick={() => setError(null)} className="text-rose-700 hover:underline font-bold">
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Loading State Skeleton */}
+        {loading && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-28 bg-slate-100 rounded-xl border border-slate-200/80" />
+              ))}
+            </div>
+            <div className="h-64 bg-slate-100 rounded-xl border border-slate-200/80 animate-pulse" />
+          </div>
+        )}
+
+        {/* Active Role Analytics View */}
+        {!loading && data && (
+          <>
+            {activeRoleKey === ROLE_KEYS.SUPER_ADMIN && (
+              <SuperAdminAnalyticsView data={data as SuperAdminAnalytics} />
+            )}
+
+            {activeRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
+              <PlatformManagerAnalyticsView data={data as PlatformManagerAnalytics} />
+            )}
+
+            {activeRoleKey === ROLE_KEYS.HOSTEL_OWNER && (
+              <OwnerAnalyticsView data={data as OwnerAnalytics} />
+            )}
+
+            {activeRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN && (
+              <WardenAnalyticsView data={data as WardenAnalytics} />
+            )}
+
+            {activeRoleKey === ROLE_KEYS.STUDENT_TENANT && (
+              <StudentAnalyticsView data={data as StudentAnalytics} />
+            )}
+          </>
+        )}
       </div>
     </AppShell>
   );
