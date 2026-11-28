@@ -370,6 +370,20 @@ export class InvoiceService {
       };
     }
 
+    // Automatically flag overdue invoices: if status in ['issued', 'partially_paid'] and dueDate < now
+    try {
+      await InvoiceModel.updateMany(
+        {
+          status: { $in: ['issued', 'partially_paid'] },
+          dueDate: { $lt: new Date() },
+          isDeleted: { $ne: true },
+        },
+        { status: 'overdue' }
+      );
+    } catch {
+      // Non-fatal if batch update fails
+    }
+
     const [docs, total] = await Promise.all([
       InvoiceModel.find(filter)
         .sort({ createdAt: -1 })
