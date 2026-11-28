@@ -45,6 +45,20 @@ export class UserService {
         (claims?.email as string) ||
         (claims?.sub as string) ||
         `${clerkUserId}@placeholder.local`;
+      const normalizedEmail = email.toLowerCase().trim();
+
+      // Check if user record already exists by email (e.g. pre-assigned Super Admin or invited staff)
+      const existingByEmail = await UserModel.findOne({ email: normalizedEmail });
+      if (existingByEmail) {
+        existingByEmail.clerkUserId = clerkUserId;
+        existingByEmail.lastSeenAt = new Date();
+        if (claims?.name || claims?.given_name) {
+          existingByEmail.displayName = (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
+        }
+        await existingByEmail.save();
+        return existingByEmail;
+      }
+
       const displayName =
         (claims?.name as string) ||
         (claims?.given_name as string) ||
@@ -53,7 +67,7 @@ export class UserService {
 
       user = await UserModel.create({
         clerkUserId,
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         displayName,
         status: 'active',
         lastSeenAt: new Date(),
