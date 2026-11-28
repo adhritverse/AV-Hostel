@@ -93,6 +93,9 @@ export const Footer: React.FC = () => {
         <div className="pt-8 border-t border-[#D8E3EF] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5A7184]">
           <p>© {currentYear} {APP_NAME}. All rights reserved.</p>
           <div className="flex items-center gap-6">
+            <Link href="/about" className="hover:text-[#0B1F3A] transition-colors">
+              About Us
+            </Link>
             <span className="hover:text-[#0B1F3A] cursor-pointer">Privacy Policy</span>
             <span className="hover:text-[#0B1F3A] cursor-pointer">Terms of Service</span>
             <span className="hover:text-[#0B1F3A] cursor-pointer">Security Standards</span>

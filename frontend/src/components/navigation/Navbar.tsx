@@ -16,7 +16,7 @@ export const Navbar: React.FC = () => {
     { label: 'Marketplace', href: '/marketplace' },
     { label: 'Featured Spaces', href: '/#properties' },
     { label: 'Services', href: '/#services' },
-    { label: 'About', href: '/#about' },
+    { label: 'About', href: '/about' },
   ];
 
   return (
