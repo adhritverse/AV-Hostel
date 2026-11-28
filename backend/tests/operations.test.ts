@@ -795,5 +795,88 @@ describe('Hostel Operations, Complaints & Maintenance (Phase 6)', () => {
 
       assert.equal(response.status, 403);
     });
+
+    it('should return metrics for authorized Warden within assigned property scope (HTTP 200)', async () => {
+      const wardenUserId = '609b1f77bcf86cd799439099';
+      const wardenClerkId = 'clerk_warden_ops_1';
+
+      function createWardenContext(): UserAuthorizationContext {
+        const grants = new Map<string, any>();
+        grants.set(SYSTEM_PERMISSIONS.COMPLAINTS_VIEW, { effect: 'allow' });
+        grants.set(SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE, { effect: 'allow' });
+        grants.set(SYSTEM_PERMISSIONS.MAINTENANCE_VIEW, { effect: 'allow' });
+        grants.set(SYSTEM_PERMISSIONS.MAINTENANCE_MANAGE, { effect: 'allow' });
+
+        return {
+          internalUserId: wardenUserId,
+          clerkUserId: wardenClerkId,
+          email: 'warden.ops@example.com',
+          displayName: 'Warden Ops User',
+          userStatus: 'active',
+          activeRole: ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+          activeRoleAssignment: {
+            assignmentId: 'assign_warden_ops',
+            roleKey: ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+            roleName: 'Property Manager / Warden',
+            scopeType: 'assigned_property',
+            scopeIds: [validPropertyId],
+          },
+          availableRoleAssignments: [
+            {
+              assignmentId: 'assign_warden_ops',
+              roleKey: ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+              roleName: 'Property Manager / Warden',
+              scopeType: 'assigned_property',
+              scopeIds: [validPropertyId],
+            },
+          ],
+          explicitGrants: grants,
+        };
+      }
+
+      const originalGet = OperationsDashboardService.getDashboardData;
+      OperationsDashboardService.getDashboardData = async (ctx) => {
+        assert.equal(ctx.activeRole, ROLE_KEYS.PROPERTY_MANAGER_WARDEN);
+        return {
+          scopeSummary: {
+            propertyCount: 1,
+            propertyIds: [validPropertyId],
+          },
+          metrics: {
+            totalBeds: 25,
+            occupiedBeds: 20,
+            vacantBeds: 5,
+            occupancyRatePercentage: 80,
+            activeTenants: 20,
+            openComplaints: 1,
+            pendingMaintenanceTasks: 1,
+            todayArrivals: 2,
+            todayDepartures: 1,
+          },
+          recentComplaints: [],
+          recentMaintenanceTasks: [],
+        };
+      };
+
+      try {
+        const app = createTestApp({
+          userId: wardenUserId,
+          userContext: createWardenContext(),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(`http://127.0.0.1:${port}/api/v1/operations/dashboard`);
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 200);
+        assert.equal(data.success, true);
+        assert.equal(data.data.metrics.totalBeds, 25);
+        assert.equal(data.data.metrics.occupancyRatePercentage, 80);
+      } finally {
+        OperationsDashboardService.getDashboardData = originalGet;
+      }
+    });
   });
 });
