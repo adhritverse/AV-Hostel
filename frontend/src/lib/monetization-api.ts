@@ -78,7 +78,7 @@ export const monetizationApi = {
     const res = await apiFetch<{ subscription: Subscription }>(
       `/api/v1/monetization/subscriptions/${id}/plan`,
       {
-        method: 'PUT',
+        method: 'PATCH',
         token,
         activeRole,
         body: JSON.stringify(payload),

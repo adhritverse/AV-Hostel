@@ -150,7 +150,7 @@ export const servicesApi = {
     activeRole?: string | null
   ): Promise<SanitizedLaundryRequest> {
     const res = await apiFetch<{ request: SanitizedLaundryRequest }>(
-      `/api/v1/services/laundry/${id}/status`,
+      `/api/v1/services/laundry/${id}`,
       {
         method: 'PATCH',
         token,
