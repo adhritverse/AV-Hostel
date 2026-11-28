@@ -528,8 +528,14 @@ function OperationsContent() {
               : 'border-transparent text-[#5A7184] hover:text-[#0B1F3A]'
           }`}
         >
-          🛠️ Maintenance Tasks ({maintenanceTotal})
+          Maintenance Tasks ({maintenanceTotal})
         </button>
+        <Link
+          href="/workspace/operations/services"
+          className="px-4 py-2.5 text-xs font-bold text-[#5A7184] hover:text-[#1769AA] transition-colors flex items-center gap-1.5"
+        >
+          <span>Housekeeping, Food & Laundry &rarr;</span>
+        </Link>
       </div>
 
       {/* TAB 1: OPERATIONS DASHBOARD */}

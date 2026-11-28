@@ -5,3 +5,6 @@ export * from './Notice';
 export * from './Visitor';
 export * from './Attendance';
 export * from './MoveOutRequest';
+export * from './HousekeepingTask';
+export * from './FoodConfig';
+export * from './LaundryRequest';

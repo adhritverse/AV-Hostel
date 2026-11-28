@@ -23,6 +23,7 @@ import { noticeRouter } from '../modules/operations/routes/notice.routes';
 import { visitorRouter } from '../modules/operations/routes/visitor.routes';
 import { attendanceRouter } from '../modules/operations/routes/attendance.routes';
 import { moveOutRouter } from '../modules/operations/routes/move-out.routes';
+import { servicesRouter } from '../modules/operations/routes/services.routes';
 import { notificationRouter } from '../modules/notifications/routes/notification.routes';
 import { supportRouter } from '../modules/support/routes/support.routes';
 import { auditRouter } from '../modules/audit/routes/audit.routes';
@@ -89,6 +90,9 @@ apiRouter.use('/notices', noticeRouter);
 apiRouter.use('/visitors', visitorRouter);
 apiRouter.use('/attendance', attendanceRouter);
 apiRouter.use('/move-out-requests', moveOutRouter);
+
+// Property Operations: Housekeeping, Food, Laundry (Stage 3 Part 3.3)
+apiRouter.use('/services', servicesRouter);
 
 // Notifications, Support & Audit routes (SRS §13, Table 14, Table 19, Table 20)
 apiRouter.use('/notifications', notificationRouter);
