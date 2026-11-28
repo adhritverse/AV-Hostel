@@ -213,6 +213,18 @@ export class PropertyService {
           mongoFilter.city = cityRegex;
         }
       }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      // Property Manager / Warden with assigned_property scope (SRS §2.1, §5.1, §7.4)
+      const assignedPropIds = (userContext.activeRoleAssignment?.scopeIds || [])
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      if (assignedPropIds.length === 0) {
+        return {
+          properties: [],
+          pagination: { page, limit, total: 0, totalPages: 0 },
+        };
+      }
+      mongoFilter._id = { $in: assignedPropIds };
     } else {
       // Other roles have no listing authority through this endpoint
       return {
@@ -315,6 +327,11 @@ export class PropertyService {
           userContext.activeRoleAssignment?.scopeType
         )
       ) {
+        throw new PropertyNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
         throw new PropertyNotFoundError();
       }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {

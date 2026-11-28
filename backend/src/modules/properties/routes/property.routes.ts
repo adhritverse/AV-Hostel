@@ -48,7 +48,12 @@ propertyRouter.post(
 // Property Listing: Visible based on caller's active role & scope isolation (SRS §5.3, §7.4)
 propertyRouter.get(
   '/',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ query: propertyQuerySchema }),
   PropertyController.listProperties
 );
@@ -56,7 +61,12 @@ propertyRouter.get(
 // Property Details: Enforces owner/scope isolation with ID-guessing mitigation (SRS §5.3, §7.4)
 propertyRouter.get(
   '/:propertyId',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: propertyIdParamSchema }),
   PropertyController.getProperty
 );
@@ -139,14 +149,24 @@ propertyRouter.post(
 
 propertyRouter.get(
   '/:propertyId/buildings',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: propertyIdParamSchema, query: inventoryQuerySchema }),
   InventoryController.listBuildings
 );
 
 propertyRouter.get(
   '/:propertyId/buildings/:buildingId',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: buildingIdParamSchema }),
   InventoryController.getBuilding
 );
@@ -175,14 +195,24 @@ propertyRouter.post(
 
 propertyRouter.get(
   '/:propertyId/floors',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: propertyIdParamSchema, query: inventoryQuerySchema }),
   InventoryController.listFloors
 );
 
 propertyRouter.get(
   '/:propertyId/floors/:floorId',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: floorIdParamSchema }),
   InventoryController.getFloor
 );
@@ -211,14 +241,24 @@ propertyRouter.post(
 
 propertyRouter.get(
   '/:propertyId/rooms',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: propertyIdParamSchema, query: inventoryQuerySchema }),
   InventoryController.listRooms
 );
 
 propertyRouter.get(
   '/:propertyId/rooms/:roomId',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: roomIdParamSchema }),
   InventoryController.getRoom
 );
@@ -247,14 +287,24 @@ propertyRouter.post(
 
 propertyRouter.get(
   '/:propertyId/beds',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: propertyIdParamSchema, query: inventoryQuerySchema }),
   InventoryController.listBeds
 );
 
 propertyRouter.get(
   '/:propertyId/beds/:bedId',
-  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN, ROLE_KEYS.PLATFORM_MANAGER]),
+  requireRole([
+    ROLE_KEYS.HOSTEL_OWNER,
+    ROLE_KEYS.SUPER_ADMIN,
+    ROLE_KEYS.PLATFORM_MANAGER,
+    ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+  ]),
   validate({ params: bedIdParamSchema }),
   InventoryController.getBed
 );
