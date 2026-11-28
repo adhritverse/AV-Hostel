@@ -123,7 +123,15 @@ export interface PropertyUploadAuthResult {
 // INVENTORY HIERARCHY TYPES (SRS §9)
 // ==========================================
 
-export type BedStatus = 'available' | 'held' | 'occupied' | 'maintenance' | 'blocked';
+export type BedStatus =
+  | 'available'
+  | 'held'
+  | 'reserved'
+  | 'booked'
+  | 'occupied'
+  | 'notice_period'
+  | 'maintenance'
+  | 'blocked';
 
 export interface Building {
   id: string;

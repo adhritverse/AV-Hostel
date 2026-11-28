@@ -1,6 +1,14 @@
 import { Schema, model, Document, Model, Types } from 'mongoose';
 
-export type BedStatus = 'available' | 'held' | 'occupied' | 'maintenance' | 'blocked';
+export type BedStatus =
+  | 'available'
+  | 'held'
+  | 'reserved'
+  | 'booked'
+  | 'occupied'
+  | 'notice_period'
+  | 'maintenance'
+  | 'blocked';
 
 export interface IBed extends Document {
   propertyId: Types.ObjectId;
@@ -38,7 +46,7 @@ const bedSchema = new Schema<IBed>(
     status: {
       type: String,
       required: true,
-      enum: ['available', 'held', 'occupied', 'maintenance', 'blocked'],
+      enum: ['available', 'held', 'reserved', 'booked', 'occupied', 'notice_period', 'maintenance', 'blocked'],
       default: 'available',
       index: true,
     },

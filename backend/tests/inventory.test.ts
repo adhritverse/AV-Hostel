@@ -517,7 +517,7 @@ describe('Property Inventory Structure Foundation (Task 2.5)', () => {
           body: JSON.stringify({
             roomId: validRoomId,
             bedCode: '101-C',
-            status: 'reserved', // Not a supported bed status enum!
+            status: 'unsupported_status_xyz', // Not a supported bed status enum!
             rentAmountMinor: 1000000,
             depositAmountMinor: 2000000,
           }),

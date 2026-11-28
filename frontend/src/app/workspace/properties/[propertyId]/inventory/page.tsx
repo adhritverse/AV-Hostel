@@ -355,10 +355,28 @@ export default function InventoryBuilderPage() {
         return <Badge variant="forest">Available</Badge>;
       case 'held':
         return <Badge variant="lime">Held</Badge>;
+      case 'reserved':
+        return (
+          <span className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold bg-amber-100 text-amber-800">
+            Reserved
+          </span>
+        );
+      case 'booked':
+        return (
+          <span className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold bg-purple-100 text-purple-800">
+            Booked
+          </span>
+        );
       case 'occupied':
         return (
           <span className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold bg-blue-100 text-blue-800">
             Occupied
+          </span>
+        );
+      case 'notice_period':
+        return (
+          <span className="text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold bg-orange-100 text-orange-800">
+            Notice Period
           </span>
         );
       case 'maintenance':
@@ -808,7 +826,10 @@ export default function InventoryBuilderPage() {
                           >
                             <option value="available">Available</option>
                             <option value="held">Held</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="booked">Booked</option>
                             <option value="occupied">Occupied</option>
+                            <option value="notice_period">Notice Period</option>
                             <option value="maintenance">Maintenance</option>
                             <option value="blocked">Blocked</option>
                           </select>
@@ -885,7 +906,10 @@ export default function InventoryBuilderPage() {
                           >
                             <option value="available">Available</option>
                             <option value="held">Held</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="booked">Booked</option>
                             <option value="occupied">Occupied</option>
+                            <option value="notice_period">Notice Period</option>
                             <option value="maintenance">Maintenance</option>
                             <option value="blocked">Blocked</option>
                           </select>

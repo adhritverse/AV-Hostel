@@ -205,6 +205,17 @@ export const updateRoomSchema = z
 
 export type UpdateRoomDto = z.infer<typeof updateRoomSchema>;
 
+export const BED_STATUS_ENUM = [
+  'available',
+  'held',
+  'reserved',
+  'booked',
+  'occupied',
+  'notice_period',
+  'maintenance',
+  'blocked',
+] as const;
+
 // Bed DTOs
 export const createBedSchema = z
   .object({
@@ -218,7 +229,7 @@ export const createBedSchema = z
       .min(1, 'Bed code must be at least 1 character')
       .max(50, 'Bed code cannot exceed 50 characters'),
     status: z
-      .enum(['available', 'held', 'occupied', 'maintenance', 'blocked'])
+      .enum(BED_STATUS_ENUM)
       .optional(),
     rentAmountMinor: z
       .number({ required_error: 'rentAmountMinor is required' })
@@ -242,7 +253,7 @@ export const updateBedSchema = z
       .max(50, 'Bed code cannot exceed 50 characters')
       .optional(),
     status: z
-      .enum(['available', 'held', 'occupied', 'maintenance', 'blocked'])
+      .enum(BED_STATUS_ENUM)
       .optional(),
     rentAmountMinor: z
       .number()
@@ -286,7 +297,7 @@ export const inventoryQuerySchema = z
     floorId: z.string().trim().regex(OBJECT_ID_REGEX, 'Invalid floor ID').optional(),
     roomId: z.string().trim().regex(OBJECT_ID_REGEX, 'Invalid room ID').optional(),
     status: z
-      .enum(['available', 'held', 'occupied', 'maintenance', 'blocked'])
+      .enum(BED_STATUS_ENUM)
       .optional(),
   })
   .strict();
