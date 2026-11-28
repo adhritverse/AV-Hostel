@@ -6,6 +6,7 @@ import { config } from './config';
 import { requestIdMiddleware } from './middleware/requestId';
 import { requestLogger } from './middleware/logger';
 import { errorHandler } from './middleware/errorHandler';
+import { standardApiRateLimiter } from './middleware/rateLimiter';
 import { getDatabaseHealth } from './database';
 import { sendSuccess, sendError } from './shared/response';
 import { apiRouter } from './routes';
@@ -51,6 +52,7 @@ app.use(
 );
 
 // Correlation ID and request logging (attached before all endpoints for full coverage)
+app.set('trust proxy', 1);
 app.use(requestIdMiddleware);
 app.use(requestLogger);
 
@@ -95,6 +97,9 @@ if (config.clerkSecretKey) {
     })
   );
 }
+
+// Standard API rate limiter applied to all application routes (SRS §7.2)
+app.use('/api', standardApiRateLimiter);
 
 // Centralized API v1 routes composition
 app.use('/api/v1', apiRouter);

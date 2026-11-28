@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../../middleware/auth';
 import { loadUserContextMiddleware, requireRole } from '../../../authorization/middleware';
 import { validate } from '../../../middleware/validate';
+import { leadSubmissionRateLimiter } from '../../../middleware/rateLimiter';
 import { ROLE_KEYS } from '../../../authorization/types';
 import { EnquiryController } from '../controllers/enquiry.controller';
 import {
@@ -20,6 +21,7 @@ enquiryRouter.use(loadUserContextMiddleware);
 // Create Enquiry: Strictly restricted to Student/Tenant role (SRS §4.5, Table 22)
 enquiryRouter.post(
   '/',
+  leadSubmissionRateLimiter,
   requireRole(ROLE_KEYS.STUDENT_TENANT),
   validate({ body: createEnquirySchema }),
   EnquiryController.createEnquiry

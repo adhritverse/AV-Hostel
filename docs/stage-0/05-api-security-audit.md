@@ -68,10 +68,10 @@ The backend exposes over 85 distinct REST API endpoints composed under the `/api
 
 | Finding ID | Title | Severity | Impact | Status / Evidence | Recommended Remediation |
 |---|---|---|---|---|---|
-| **SEC-01** | **Missing API Rate Limiting** | **Medium** | Brute force or API resource exhaustion on public endpoints (`/api/v1/marketplace`, `/api/v1/enquiries`, `/api/v1/bookings`). | Verified: No `express-rate-limit` or Redis rate-limiter middleware registered in `app.ts`. | Add `express-rate-limit` backed by Redis or in-memory store; apply 100 req/min for general routes and 10 req/min for booking/enquiry creation. |
-| **SEC-02** | **Potential Concurrency Race in Booking Creation** | **Medium** | Overlapping bookings could theoretically be created under high-concurrency burst before index is consulted. | Verified: Check-then-save pattern in `BookingService.createBooking` does not acquire a distributed lock or run inside a MongoDB replica-set transaction. | Wrap booking creation in a MongoDB multi-document transaction with read concern `majority` and write concern `majority`. |
-| **SEC-03** | **Webhook Signatures Not Implemented for Payments** | **Low** (MVP) | No payment gateway webhook endpoints exist yet. Manual payments are verified via staff UI. | Verified: Payment flow currently relies on manual payment receipt upload and owner approval. | Implement HMAC signature verification (e.g. `crypto.createHmac('sha256', secret)`) when Razorpay/Stripe webhooks are integrated. |
-| **SEC-04** | **Next.js Deprecated Middleware File Convention** | **Low** | Build warning during Next.js production build (`proxy` convention recommended for Next.js 16+). | Verified in `frontend@0.1.0 build` output. | Migrate `frontend/src/middleware.ts` to the recommended Next.js 16 pattern when stabilizing. |
+| **SEC-01** | **Missing API Rate Limiting** | **Medium** | Brute force or API resource exhaustion on public endpoints (`/api/v1/marketplace`, `/api/v1/enquiries`, `/api/v1/bookings`). | **RESOLVED (Nov 29, 2026)**: Implemented in `backend/src/middleware/rateLimiter.ts` using `express-rate-limit`. Standard headers attached, `trust proxy: 1` enabled, and tested in `tests/rate-limiter.test.ts`. | Closed. |
+| **SEC-02** | **Potential Concurrency Race in Booking Creation** | **Medium** | Overlapping bookings could theoretically be created under high-concurrency burst before index is consulted. | **RESOLVED (Nov 29, 2026)**: Implemented atomic transactions with snapshot isolation via `withTransaction` in `backend/src/database/transaction.ts`. Applied to `BookingService.createBooking` and `AllocationService.createAllocation`. Verified with race condition tests in `tests/concurrency-transactions.test.ts`. | Closed. |
+| **SEC-03** | **Webhook Signatures Not Implemented for Payments** | **Low** (MVP) | No payment gateway webhook endpoints exist yet. Manual payments are verified via staff UI. | **OPEN (Stage 1 Scope)**: Payment flow currently relies on manual payment receipt upload and owner approval. | Implement HMAC signature verification (e.g. `crypto.createHmac('sha256', secret)`) when Razorpay webhooks are integrated in Stage 1. |
+| **SEC-04** | **Next.js Deprecated Middleware File Convention** | **Low** | Build warning during Next.js production build (`proxy` convention recommended for Next.js 16+). | **OPEN (P3 Cleanup)**: Next.js 16 recommends `proxy` file convention over `middleware.ts`. | Run Next.js codemod during Stage 1 maintenance. |
 | **SEC-05** | **Sensitive Data Leakage in Responses** | **Resolved / Verified Clean** | Passwords, tokens, and internal keys must not leak. | Verified: `UserModel` has no password field (Clerk handles credentials). User sanitization removes private claims. | Continuous regression testing via `tests/admin.test.ts`. |
 
 ---
@@ -81,3 +81,14 @@ The backend exposes over 85 distinct REST API endpoints composed under the `/api
 - **Injection Safety**: 100% Mongoose ODM parameterization; no raw `$where` or JavaScript evaluation functions used.
 - **Cross-Site Scripting (XSS)**: Handled via React 19 JSX escaping and strict Zod schema string sanitization.
 - **Cross-Site Request Forgery (CSRF)**: Express API is consumed as a stateless REST service with `Authorization: Bearer <JWT>` headers; browser cookies are not used for ambient API authentication, mitigating traditional browser CSRF.
+- **Rate Limiting & DoS Defense**: Actively enforced across marketplace browsing (120 req/min), lead generation (15 req/10m), booking requests (10 req/10m), and general authenticated APIs (300 req/min).
+
+---
+
+## 5. Final Stage 0 Validation Addendum (November 29, 2026)
+
+- **Audit Gate Action**: Re-validated all API routes and security controls.
+- **Verified Code Additions**:
+  - `backend/src/middleware/rateLimiter.ts`: Active rate limiting with standard RFC headers and AV-Hostel standard JSON error envelope (`RATE_LIMIT_EXCEEDED`).
+  - `backend/src/database/transaction.ts`: ACID transaction wrapper handling replica-set transactions and standalone fallbacks gracefully.
+  - Test suites `rate-limiter.test.ts` and `concurrency-transactions.test.ts` added and passing cleanly.

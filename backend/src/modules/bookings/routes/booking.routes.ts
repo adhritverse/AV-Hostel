@@ -4,6 +4,7 @@ import { loadUserContextMiddleware, requireRole, requirePermission } from '../..
 import { validate } from '../../../middleware/validate';
 import { ROLE_KEYS } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
+import { bookingSubmissionRateLimiter } from '../../../middleware/rateLimiter';
 import { BookingController } from '../controllers/booking.controller';
 import {
   createBookingSchema,
@@ -23,6 +24,7 @@ bookingRouter.use(loadUserContextMiddleware);
 // Create Booking Request: Strictly restricted to Student/Tenant role (SRS §4.5, Table 22)
 bookingRouter.post(
   '/',
+  bookingSubmissionRateLimiter,
   requireRole(ROLE_KEYS.STUDENT_TENANT),
   validate({ body: createBookingSchema }),
   BookingController.createBooking

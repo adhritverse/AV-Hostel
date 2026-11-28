@@ -7,4 +7,5 @@ export {
   type DatabaseHealth,
 } from './connection';
 
+export * from './transaction';
 export * from './models';

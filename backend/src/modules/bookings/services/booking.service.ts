@@ -6,6 +6,7 @@ import { BedModel } from '../../../database/models/inventory/Bed';
 import { EnquiryModel } from '../../../database/models/enquiries/Enquiry';
 import { VisitModel } from '../../../database/models/enquiries/Visit';
 import { UserModel } from '../../../database/models/users/User';
+import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   SanitizedBooking,
@@ -226,62 +227,71 @@ export class BookingService {
       throw new Error('Invalid booking dates: requestedEnd must be strictly after requestedStart.');
     }
 
-    // 6. Concurrency & Overlapping Booking Conflict Prevention (SRS §8.5, §9.2)
-    // Active states that reserve or block inventory: 'requested', 'accepted', 'confirmed', 'checked_in'
-    const conflictingBooking = await BookingModel.findOne({
-      bedId: bedObjId,
-      status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
-      isDeleted: { $ne: true },
-      requestedStart: { $lt: requestedEnd },
-      requestedEnd: { $gt: requestedStart },
-    }).lean();
+    // 6. Concurrency & Overlapping Booking Conflict Prevention with Atomic Transaction (SRS §8.5, §9.2)
+    return await withTransaction(async (session) => {
+      // Re-verify conflicts inside session with snapshot isolation
+      const conflictingBooking = await BookingModel.findOne({
+        bedId: bedObjId,
+        status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
+        isDeleted: { $ne: true },
+        requestedStart: { $lt: requestedEnd },
+        requestedEnd: { $gt: requestedStart },
+      })
+        .session(session)
+        .lean();
 
-    if (conflictingBooking) {
-      throw new BookingConflictError(
-        'Bed is already requested or booked for the specified dates. Overlapping reservations are not permitted.'
+      if (conflictingBooking) {
+        throw new BookingConflictError(
+          'Bed is already requested or booked for the specified dates. Overlapping reservations are not permitted.'
+        );
+      }
+
+      // 7. Atomic Creation of Booking and Initial Timeline Event (SRS Table 10, Table 26)
+      const booking = new BookingModel({
+        studentId: studentObjId,
+        ownerId: property.ownerId,
+        propertyId: propObjId,
+        bedId: bedObjId,
+        requestedStart,
+        requestedEnd,
+        status: 'requested',
+        idempotencyKey: dto.idempotencyKey,
+        enquiryId: dto.enquiryId ? new Types.ObjectId(dto.enquiryId) : undefined,
+        visitId: dto.visitId ? new Types.ObjectId(dto.visitId) : undefined,
+        notes: dto.notes,
+        isDeleted: false,
+      });
+
+      await booking.save({ session });
+
+      const [event] = await BookingEventModel.create(
+        [
+          {
+            bookingId: booking._id,
+            fromStatus: 'requested',
+            toStatus: 'requested',
+            actorId: studentObjId,
+            reason: dto.notes || 'Booking request submitted by student',
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
       );
-    }
 
-    // 7. Atomic Creation of Booking and Initial Timeline Event (SRS Table 10, Table 26)
-    const booking = new BookingModel({
-      studentId: studentObjId,
-      ownerId: property.ownerId,
-      propertyId: propObjId,
-      bedId: bedObjId,
-      requestedStart,
-      requestedEnd,
-      status: 'requested',
-      idempotencyKey: dto.idempotencyKey,
-      enquiryId: dto.enquiryId ? new Types.ObjectId(dto.enquiryId) : undefined,
-      visitId: dto.visitId ? new Types.ObjectId(dto.visitId) : undefined,
-      notes: dto.notes,
-      isDeleted: false,
+      const timeline: SanitizedBookingEvent[] = [
+        {
+          id: event._id.toString(),
+          bookingId: event.bookingId.toString(),
+          fromStatus: event.fromStatus,
+          toStatus: event.toStatus,
+          actorId: event.actorId.toString(),
+          reason: event.reason,
+          occurredAt: event.occurredAt,
+        },
+      ];
+
+      return this.sanitizeBooking(booking, property, bed, undefined, timeline);
     });
-
-    await booking.save();
-
-    const event = await BookingEventModel.create({
-      bookingId: booking._id,
-      fromStatus: 'requested',
-      toStatus: 'requested',
-      actorId: studentObjId,
-      reason: dto.notes || 'Booking request submitted by student',
-      occurredAt: new Date(),
-    });
-
-    const timeline: SanitizedBookingEvent[] = [
-      {
-        id: event._id.toString(),
-        bookingId: event.bookingId.toString(),
-        fromStatus: event.fromStatus,
-        toStatus: event.toStatus,
-        actorId: event.actorId.toString(),
-        reason: event.reason,
-        occurredAt: event.occurredAt,
-      },
-    ];
-
-    return this.sanitizeBooking(booking, property, bed, undefined, timeline);
   }
 
   /**

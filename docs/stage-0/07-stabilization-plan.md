@@ -17,18 +17,18 @@
 
 ---
 
-## 2. Prioritized Stabilization Tasks
+## 2. Prioritized Stabilization Tasks & Verification Status
 
-| Priority | Task ID | Task Description | Target Module | Effort | Impact & Risk Mitigation |
+| Priority | Task ID | Task Description | Target Module | Status (Nov 29, 2026) | Evidence & Notes |
 |---|---|---|---|---|---|
-| **P1** | **STAB-01** | **Introduce Rate Limiting on Public Endpoints** | `backend/src/app.ts` | 0.5 Day | Protects public marketplace, enquiry, and booking submission APIs from denial-of-service and brute force abuse. |
-| **P1** | **STAB-02** | **Wrap Booking & Allocation in Atomic Transactions** | `backend/src/modules/bookings` & `tenants` | 1 Day | Ensures 100% ACID snapshot isolation on replica sets to prevent sub-millisecond race conditions during high-volume bed bookings. |
-| **P2** | **STAB-03** | **Deploy Background Worker Queue (Redis + BullMQ)** | `backend/src/jobs/` | 2 Days | Handles delayed bed release (15-min hold timeout), daily attendance summaries, and automated rent invoice generation. |
-| **P2** | **STAB-04** | **Payment Gateway Integration (Razorpay)** | `backend/src/modules/finance` | 3 Days | Replaces manual-only payment claim flow with live checkout, tokenization, order management, and HMAC webhook reconciliation. |
-| **P2** | **STAB-05** | **SaaS Subscriptions & Platform Commissions** | `backend/src/modules/finance` | 2.5 Days | Implements Owner subscription tiers, feature limits, and booking commission ledger per Blueprint Section 10.6. |
-| **P3** | **STAB-06** | **Decompose Monolithic Workspace Dashboard** | `frontend/src/app/workspace/page.tsx` | 1.5 Days | Splits 39KB monolithic `page.tsx` into modular role views (`<SuperAdminView />`, `<OwnerView />`, `<WardenView />`, `<StudentView />`). |
-| **P3** | **STAB-07** | **Migrate Next.js Middleware to Recommended Convention** | `frontend/src/middleware.ts` | 0.5 Day | Resolves Next.js 16 deprecation warning regarding the `middleware` file convention. |
-| **P3** | **STAB-08** | **Transactional Email / SMS Notification Dispatcher** | `backend/src/modules/notifications` | 2 Days | Connects in-app notification events to external transactional transport (SendGrid / AWS SES / WhatsApp API). |
+| **P1** | **STAB-01** | **Introduce Rate Limiting on Public Endpoints** | `backend/src/app.ts` | **RESOLVED** | Installed `express-rate-limit`, created `rateLimiter.ts`, configured proxy trust, and verified with `rate-limiter.test.ts`. |
+| **P1** | **STAB-02** | **Wrap Booking & Allocation in Atomic Transactions** | `backend/src/modules/bookings` & `tenants` | **RESOLVED** | Created `withTransaction` in `database/transaction.ts`, wrapped booking/allocation creation, and verified concurrency in `concurrency-transactions.test.ts`. |
+| **P2** | **STAB-03** | **Deploy Background Worker Queue (Redis + BullMQ)** | `backend/src/jobs/` | **OPEN (Stage 1 Scope)** | Deferred to Stage 1. Requires Redis infrastructure for delayed bed hold releases and billing cron. |
+| **P2** | **STAB-04** | **Payment Gateway Integration (Razorpay)** | `backend/src/modules/finance` | **OPEN (Stage 1 Scope)** | Deferred to Stage 1. Currently operating via offline verified payment claims and receipts. |
+| **P2** | **STAB-05** | **SaaS Subscriptions & Platform Commissions** | `backend/src/modules/finance` | **OPEN (Stage 1 Scope)** | Deferred to Stage 1. Models and endpoints to be introduced. |
+| **P3** | **STAB-06** | **Decompose Monolithic Workspace Dashboard** | `frontend/src/app/workspace/page.tsx` | **OPEN (P3 Cleanup)** | UI refactoring into modular components. |
+| **P3** | **STAB-07** | **Migrate Next.js Middleware to Recommended Convention** | `frontend/src/middleware.ts` | **OPEN (P3 Cleanup)** | Codemod migration for Next.js 16 deprecation warning. |
+| **P3** | **STAB-08** | **Transactional Email / SMS Notification Dispatcher** | `backend/src/modules/notifications` | **OPEN (Stage 1 Scope)** | External provider integration (SendGrid/AWS SES). |
 
 ---
 
