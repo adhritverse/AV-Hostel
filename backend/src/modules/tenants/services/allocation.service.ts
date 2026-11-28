@@ -4,6 +4,8 @@ import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { RoomModel } from '../../../database/models/inventory/Room';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { BookingModel } from '../../../database/models/bookings/Booking';
 import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
@@ -217,9 +219,48 @@ export class AllocationService {
       // 7. Synchronize Bed status to 'occupied' (SRS Table 10)
       await BedModel.findByIdAndUpdate(bedObjId, { status: 'occupied' }, { session });
 
-      // 8. If tenant was 'pending', activate tenant
-      if (tenant.status === 'pending') {
-        await TenantModel.findByIdAndUpdate(tenantObjId, { status: 'active' }, { session });
+      // 8. Update Tenant: set status to 'active' and record moveInDate if not set
+      await TenantModel.findByIdAndUpdate(
+        tenantObjId,
+        {
+          status: 'active',
+          $setOnInsert: { isDeleted: false },
+          ...(tenant.moveInDate ? {} : { moveInDate: dto.checkInAt ? new Date(dto.checkInAt) : new Date() }),
+          ...(dto.endDate && !tenant.expectedMoveOutDate ? { expectedMoveOutDate: new Date(dto.endDate) } : {}),
+        },
+        { session }
+      );
+
+      // 9. If tenant has linked booking, mark booking as 'checked_in'
+      if (tenant.bookingId) {
+        await BookingModel.findByIdAndUpdate(
+          tenant.bookingId,
+          { status: 'checked_in' },
+          { session }
+        );
+      }
+
+      // 10. Audit event for check-in / allocation
+      try {
+        await AuditLogModel.create({
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          activeRole: userContext.activeRole,
+          action: 'tenant.checkin_allocation',
+          entityType: 'allocation',
+          entityId: allocation._id.toString(),
+          scope: userContext.activeRoleAssignment.scopeType,
+          reason: dto.notes || 'Bed allocation and resident check-in performed.',
+          after: {
+            allocationId: allocation._id.toString(),
+            tenantId: tenantObjId.toString(),
+            bedId: bedObjId.toString(),
+            propertyId: tenant.propertyId.toString(),
+            checkInAt: allocation.checkInAt,
+          },
+          occurredAt: new Date(),
+        });
+      } catch {
+        // Non-fatal
       }
 
       return this.sanitizeAllocation(allocation, bed, tenant);
@@ -420,6 +461,49 @@ export class AllocationService {
 
     // Release bed to 'available'
     await BedModel.findByIdAndUpdate(allocation.bedId, { status: 'available' });
+
+    // Update Tenant actualMoveOutDate and mark moved_out if no other active allocations
+    const remainingActive = await AllocationModel.countDocuments({
+      tenantId: allocation.tenantId,
+      _id: { $ne: allocation._id },
+      status: 'active',
+      isDeleted: { $ne: true },
+    });
+
+    if (remainingActive === 0) {
+      await TenantModel.findByIdAndUpdate(allocation.tenantId, {
+        status: 'moved_out',
+        actualMoveOutDate: checkOutAt,
+      });
+      const tenantDoc = await TenantModel.findById(allocation.tenantId).lean();
+      if (tenantDoc?.bookingId) {
+        await BookingModel.findByIdAndUpdate(tenantDoc.bookingId, {
+          status: 'completed',
+        });
+      }
+    }
+
+    // Record checkout audit log
+    try {
+      await AuditLogModel.create({
+        actorId: new Types.ObjectId(userContext.internalUserId),
+        activeRole: userContext.activeRole,
+        action: 'tenant.checkout',
+        entityType: 'allocation',
+        entityId: allocation._id.toString(),
+        scope: userContext.activeRoleAssignment.scopeType,
+        reason: dto.notes || 'Checkout recorded and bed released.',
+        after: {
+          allocationId: allocation._id.toString(),
+          tenantId: allocation.tenantId.toString(),
+          bedId: allocation.bedId.toString(),
+          checkOutAt,
+        },
+        occurredAt: new Date(),
+      });
+    } catch {
+      // Non-fatal
+    }
 
     const [bed, tenant] = await Promise.all([
       BedModel.findById(allocation.bedId).lean(),
