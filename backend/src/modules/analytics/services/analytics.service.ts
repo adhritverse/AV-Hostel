@@ -41,9 +41,15 @@ export class AnalyticsService {
     const now = new Date();
 
     if (query.startDate && query.endDate) {
+      const start = new Date(query.startDate);
+      const end = new Date(query.endDate);
+      // Ensure end date includes the full day if no specific time was provided
+      if (typeof query.endDate === 'string' && !query.endDate.includes('T')) {
+        end.setHours(23, 59, 59, 999);
+      }
       return {
-        startDate: new Date(query.startDate),
-        endDate: new Date(query.endDate),
+        startDate: start,
+        endDate: end,
         period: 'custom',
       };
     }
@@ -89,11 +95,9 @@ export class AnalyticsService {
       propertyMatch.city = new RegExp(`^${query.city}$`, 'i');
     }
 
-    // 1. Property counts
-    const propertyAgg = await PropertyModel.aggregate([
-      { $match: propertyMatch },
-      { $group: { _id: '$verificationStatus', count: { $sum: 1 } } },
-    ]);
+    // 1. Property counts and authoritative property IDs for city filter
+    const properties = await PropertyModel.find(propertyMatch).select('_id verificationStatus');
+    const propertyIds = properties.map((p) => p._id);
 
     let totalProps = 0;
     let verifiedProps = 0;
@@ -101,17 +105,26 @@ export class AnalyticsService {
     let rejectedProps = 0;
     let unverifiedProps = 0;
 
-    propertyAgg.forEach((item) => {
-      totalProps += item.count;
-      if (item._id === 'verified') verifiedProps = item.count;
-      else if (item._id === 'submitted' || item._id === 'under_review' || item._id === 'changes_requested') pendingProps += item.count;
-      else if (item._id === 'rejected') rejectedProps = item.count;
-      else if (item._id === 'unverified') unverifiedProps = item.count;
+    properties.forEach((item) => {
+      totalProps += 1;
+      if (item.verificationStatus === 'verified') verifiedProps += 1;
+      else if (
+        item.verificationStatus === 'submitted' ||
+        item.verificationStatus === 'under_review' ||
+        item.verificationStatus === 'changes_requested'
+      )
+        pendingProps += 1;
+      else if (item.verificationStatus === 'rejected') rejectedProps += 1;
+      else if (item.verificationStatus === 'unverified') unverifiedProps += 1;
     });
 
-    // 2. Inventory / Bed counts
+    // 2. Inventory / Bed counts (Scoped to city propertyIds when query.city is supplied)
+    const bedMatch: any = { isDeleted: { $ne: true } };
+    if (query.city) {
+      bedMatch.propertyId = { $in: propertyIds };
+    }
     const bedAgg = await BedModel.aggregate([
-      { $match: { isDeleted: { $ne: true } } },
+      { $match: bedMatch },
       { $group: { _id: '$status', count: { $sum: 1 } } },
     ]);
 
@@ -132,7 +145,7 @@ export class AnalyticsService {
       ? Math.round((occupiedBeds / activeRentableBeds) * 10000) / 100
       : 0;
 
-    // 3. Bookings & Enquiries
+    // 3. Bookings & Enquiries (Scoped to city propertyIds when query.city is supplied)
     const dateMatch: any = {};
     if (startDate || endDate) {
       dateMatch.createdAt = {};
@@ -140,14 +153,24 @@ export class AnalyticsService {
       if (endDate) dateMatch.createdAt.$lte = endDate;
     }
 
+    const bookingMatch: any = { ...dateMatch, isDeleted: { $ne: true } };
+    const enquiryMatch: any = { ...dateMatch, isDeleted: { $ne: true } };
+    const visitMatch: any = { ...dateMatch, isDeleted: { $ne: true } };
+
+    if (query.city) {
+      bookingMatch.propertyId = { $in: propertyIds };
+      enquiryMatch.propertyId = { $in: propertyIds };
+      visitMatch.propertyId = { $in: propertyIds };
+    }
+
     const [bookingAgg, enquiryCount, visitAgg] = await Promise.all([
       BookingModel.aggregate([
-        { $match: { ...dateMatch, isDeleted: { $ne: true } } },
+        { $match: bookingMatch },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
-      EnquiryModel.countDocuments({ ...dateMatch, isDeleted: { $ne: true } }),
+      EnquiryModel.countDocuments(enquiryMatch),
       VisitModel.aggregate([
-        { $match: { ...dateMatch, isDeleted: { $ne: true } } },
+        { $match: visitMatch },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
     ]);
@@ -225,8 +248,13 @@ export class AnalyticsService {
     }));
 
     // 5. City-wise performance
+    const cityMatch: any = { isDeleted: { $ne: true } };
+    if (query.city) {
+      cityMatch.city = new RegExp(`^${query.city}$`, 'i');
+    }
+
     const cityAgg = await PropertyModel.aggregate([
-      { $match: { isDeleted: { $ne: true } } },
+      { $match: cityMatch },
       {
         $group: {
           _id: '$city',
@@ -532,6 +560,55 @@ export class AnalyticsService {
     const properties = await PropertyModel.find(propFilter).select('_id');
     const propertyIds = properties.map((p) => p._id);
 
+    // If a specific propertyId was requested but does not belong to this owner, return empty analytics early to prevent cross-property leakage
+    if (query.propertyId && propertyIds.length === 0) {
+      const { startDate, endDate, period } = this.resolvePeriodDates(query);
+      return {
+        scope: 'owned_property',
+        propertyCount: 0,
+        reportingPeriod: {
+          startDate: startDate ? startDate.toISOString() : undefined,
+          endDate: endDate ? endDate.toISOString() : undefined,
+          period,
+        },
+        occupancy: {
+          totalBeds: 0,
+          occupiedBeds: 0,
+          availableBeds: 0,
+          maintenanceBeds: 0,
+          occupancyRatePercentage: 0,
+          activeTenants: 0,
+          upcomingCheckIns: 0,
+          upcomingCheckOuts: 0,
+        },
+        financials: {
+          currency: 'INR',
+          totalInvoicedMinor: 0,
+          totalCollectedMinor: 0,
+          totalOverdueMinor: 0,
+          collectionRatePercentage: 0,
+          unverifiedPaymentsMinor: 0,
+          totalDepositsHeldMinor: 0,
+          totalDepositsDeductedMinor: 0,
+          totalDepositsRefundedMinor: 0,
+          settledDepositsCount: 0,
+          totalExpensesMinor: 0,
+          unverifiedExpensesMinor: 0,
+          netOperatingIncomeMinor: 0,
+          isNoiReliable: true,
+          noiNotice: 'Calculated strictly from verified rent collections minus verified operating expenses. Unverified items are excluded.',
+        },
+        operations: {
+          openComplaints: 0,
+          resolvedComplaints: 0,
+          pendingMaintenance: 0,
+          completedMaintenance: 0,
+          housekeepingTaskCompletionRate: 100,
+          laundryRequestsPending: 0,
+        },
+      };
+    }
+
     const { startDate, endDate, period } = this.resolvePeriodDates(query);
     const dateMatch: any = {};
     if (startDate || endDate) {
@@ -793,6 +870,9 @@ export class AnalyticsService {
       const qProp = new Types.ObjectId(query.propertyId);
       if (assignedPropIds.some((id) => id.equals(qProp))) {
         targetPropIds = [qProp];
+      } else {
+        // Query targets a foreign property ID outside warden's assigned scope
+        targetPropIds = [];
       }
     }
 

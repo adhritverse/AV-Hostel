@@ -25,7 +25,12 @@ const baseAnalyticsQuery = {
 
 const dateRangeRefinement = (data: { startDate?: string; endDate?: string }) => {
   if (data.startDate && data.endDate) {
-    return new Date(data.startDate) <= new Date(data.endDate);
+    const start = new Date(data.startDate);
+    const end = new Date(data.endDate);
+    if (start > end) return false;
+    // Cap custom range query to maximum 366 days (1 year) to protect MongoDB from unbounded table scans
+    const maxRangeMs = 366 * 24 * 60 * 60 * 1000;
+    if (end.getTime() - start.getTime() > maxRangeMs) return false;
   }
   return true;
 };
@@ -33,7 +38,7 @@ const dateRangeRefinement = (data: { startDate?: string; endDate?: string }) => 
 export const analyticsQuerySchema = z
   .object(baseAnalyticsQuery)
   .refine(dateRangeRefinement, {
-    message: 'startDate must be before or equal to endDate',
+    message: 'startDate must be before or equal to endDate, and range must not exceed 366 days',
     path: ['startDate'],
   });
 
@@ -51,9 +56,10 @@ export const exportReportQuerySchema = z
       'subscriptions_commissions',
     ]),
     format: z.enum(['csv', 'json']).optional().default('csv'),
+    limit: z.coerce.number().int().positive().max(5000).optional().default(1000),
   })
   .refine(dateRangeRefinement, {
-    message: 'startDate must be before or equal to endDate',
+    message: 'startDate must be before or equal to endDate, and range must not exceed 366 days',
     path: ['startDate'],
   });
 

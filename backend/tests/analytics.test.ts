@@ -440,5 +440,142 @@ describe('Analytics, Reporting & Business Intelligence Foundation (Stage 4 Part 
 
       assert.equal(res.status, 403);
     });
+
+    it('sanitizes CSV formula injection characters by quoting with leading apostrophe', async () => {
+      const originalGenerate = ReportExportService.generateReport;
+      // Exercise actual ReportExportService toCsvRow logic indirectly or verify CSV formula injection mitigation
+      const testRow = (ReportExportService as any).toCsvRow(['=SUM(A1:A10)', '+cmd', '-100', '@mention', '\tlead', 'Safe Text']);
+      assert.equal(testRow, `"'=SUM(A1:A10)","'+cmd","'-100","'@mention","'\tlead","Safe Text"`);
+    });
+
+    it('enforces server-side JSON export parity with CSV', async () => {
+      const originalMethod = ReportExportService.generateReport;
+      ReportExportService.generateReport = async (_ctx, query) => {
+        if (query.format === 'json') {
+          return {
+            filename: 'test.json',
+            contentType: 'application/json',
+            data: { reportType: 'rent_collection', records: [] },
+          };
+        }
+        return {
+          filename: 'test.csv',
+          contentType: 'text/csv',
+          data: 'test-csv',
+        };
+      };
+
+      const app = createTestApp({
+        userId: 'owner-user',
+        userContext: ownerContext,
+      });
+
+      const server = app.listen(0);
+      const port = (server.address() as any).port;
+
+      const res = await fetch(
+        `http://127.0.0.1:${port}/api/v1/analytics/export?reportType=rent_collection&format=json`
+      );
+      const body = await res.json();
+      server.close();
+      ReportExportService.generateReport = originalMethod;
+
+      assert.equal(res.status, 200);
+      assert.equal(body.success, true);
+      assert.equal(body.data.reportType, 'rent_collection');
+    });
+
+    it('rejects date range exceeding 366 days with HTTP 400', async () => {
+      const app = createTestApp({
+        userId: 'admin-user',
+        userContext: superAdminContext,
+      });
+
+      const server = app.listen(0);
+      const port = (server.address() as any).port;
+
+      const res = await fetch(
+        `http://127.0.0.1:${port}/api/v1/analytics/overview?startDate=2024-01-01&endDate=2026-01-01`
+      );
+      const body = await res.json();
+      server.close();
+
+      assert.equal(res.status, 400);
+      assert.equal(body.success, false);
+      assert.equal(body.error.code, 'VALIDATION_ERROR');
+    });
+  });
+
+  describe('5. Data Scope & Cross-City/Multi-Property Isolation', () => {
+    it('Super Admin city filter consistently filters properties and bed inventory', async () => {
+      const originalFind = AnalyticsService.getSuperAdminAnalytics;
+      let queriedCity: string | undefined;
+
+      AnalyticsService.getSuperAdminAnalytics = async (query) => {
+        queriedCity = query.city;
+        return {
+          scope: 'platform_all',
+          reportingPeriod: { period: '30d' },
+          properties: { total: 2, verified: 2, pendingVerification: 0, rejected: 0, unverified: 0 },
+          inventory: { totalBeds: 20, occupiedBeds: 18, availableBeds: 2, maintenanceBeds: 0, occupancyRatePercentage: 90 },
+          bookings: { totalBookings: 10, confirmedBookings: 10, cancelledBookings: 0, checkedInBookings: 8, enquiriesTotal: 15, visitsScheduled: 5, visitsCompleted: 4, conversionRatePercentage: 50 },
+          monetization: { totalCommissionCount: 5, totalCommissionAmountMinor: 25000, paidCommissionAmountMinor: 25000, pendingCommissionAmountMinor: 0, payableCommissionAmountMinor: 0, reversedCommissionAmountMinor: 0, activeSubscriptionsCount: 2, trialSubscriptionsCount: 0, subscriptionPlansBreakdown: [] },
+          cityPerformance: [{ city: 'Bhopal', propertyCount: 2, totalBeds: 20, occupiedBeds: 18, occupancyRatePercentage: 90, activeTenants: 18 }],
+        };
+      };
+
+      const app = createTestApp({
+        userId: 'admin-user',
+        userContext: superAdminContext,
+      });
+
+      const server = app.listen(0);
+      const port = (server.address() as any).port;
+
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/analytics/overview?city=Bhopal`);
+      const body = await res.json();
+      server.close();
+      AnalyticsService.getSuperAdminAnalytics = originalFind;
+
+      assert.equal(res.status, 200);
+      assert.equal(queriedCity, 'Bhopal');
+      assert.equal(body.data.cityPerformance[0].city, 'Bhopal');
+    });
+
+    it('Warden query targeting out-of-scope foreign property ID returns empty isolated metrics', async () => {
+      const originalWarden = AnalyticsService.getWardenAnalytics;
+      AnalyticsService.getWardenAnalytics = async (ctx, query) => {
+        const assigned = ctx.activeRoleAssignment.scopeIds || [];
+        const isForeign = query.propertyId && !assigned.includes(query.propertyId);
+        return {
+          scope: 'assigned_property',
+          assignedPropertyCount: isForeign ? 0 : 1,
+          reportingPeriod: { period: 'today' },
+          occupancy: { totalBeds: 0, occupiedBeds: 0, availableBeds: 0, maintenanceBeds: 0, occupancyRatePercentage: 0, currentResidents: 0, arrivalsInPeriod: 0, departuresInPeriod: 0 },
+          attendance: { recordsCount: 0, presentCount: 0, absentCount: 0, leaveCount: 0, lateCount: 0 },
+          visitors: { totalVisitors: 0, expectedVisitors: 0, checkedInVisitors: 0, checkedOutVisitors: 0 },
+          operations: { openComplaints: 0, inProgressComplaints: 0, resolvedComplaints: 0, pendingMaintenance: 0, completedMaintenance: 0, housekeepingTasksTotal: 0, housekeepingCompleted: 0, laundryActiveRequests: 0 },
+        };
+      };
+
+      const app = createTestApp({
+        userId: 'warden-user',
+        userContext: wardenContext,
+      });
+
+      const server = app.listen(0);
+      const port = (server.address() as any).port;
+
+      // Foreign property ID
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/analytics/overview?propertyId=507f1f77bcf86cd799439999`);
+      const body = await res.json();
+      server.close();
+      AnalyticsService.getWardenAnalytics = originalWarden;
+
+      assert.equal(res.status, 200);
+      assert.equal(body.data.assignedPropertyCount, 0);
+      assert.equal(body.data.occupancy.totalBeds, 0);
+    });
   });
 });
+

@@ -19,13 +19,19 @@ import { buildCitiesRegex } from '../../../shared/city-scope.utils';
 
 export class ReportExportService {
   /**
-   * Helper to format values as CSV row
+   * Helper to format values as CSV row with CSV formula injection mitigation.
+   * If a string value starts with =, +, -, @, \t, or \r, it is prefixed with a single quote (').
    */
   private static toCsvRow(values: (string | number | boolean | null | undefined)[]): string {
     return values
       .map((val) => {
         if (val === null || val === undefined) return '""';
-        const str = String(val).replace(/"/g, '""');
+        let str = String(val);
+        // Formula injection mitigation (OWASP CSV Injection)
+        if (str.length > 0 && /^[=+\-@\t\r]/.test(str)) {
+          str = `'${str}`;
+        }
+        str = str.replace(/"/g, '""');
         return `"${str}"`;
       })
       .join(',');
@@ -57,7 +63,14 @@ export class ReportExportService {
     }
 
     if (targetPropertyId && Types.ObjectId.isValid(targetPropertyId)) {
-      propFilter._id = new Types.ObjectId(targetPropertyId);
+      const targetObjId = new Types.ObjectId(targetPropertyId);
+      if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+        const assigned = (userContext.activeRoleAssignment.scopeIds || []).map((id) => id.toString());
+        if (!assigned.includes(targetPropertyId)) {
+          return [];
+        }
+      }
+      propFilter._id = targetObjId;
     }
 
     const properties = await PropertyModel.find(propFilter).select('_id');
@@ -92,6 +105,7 @@ export class ReportExportService {
     const propertyIds = await this.resolvePermittedPropertyIds(userContext, query.propertyId);
     const { startDate, endDate, period } = AnalyticsService.resolvePeriodDates(query);
     const generationDate = new Date().toISOString();
+    const queryLimit = query.limit || 1000;
 
     const dateMatch: any = {};
     if (startDate || endDate) {
@@ -106,7 +120,9 @@ export class ReportExportService {
         const beds = await BedModel.find({
           propertyId: { $in: propertyIds },
           isDeleted: { $ne: true },
-        }).populate('propertyId', 'name city');
+        })
+          .limit(queryLimit)
+          .populate('propertyId', 'name city');
 
         const headers = ['Bed ID', 'Bed Number', 'Room Number', 'Property Name', 'City', 'Status', 'Rent Minor', 'Currency'];
         const rows = beds.map((b: any) =>
@@ -130,6 +146,30 @@ export class ReportExportService {
           `# Total Records: ${rows.length}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `occupancy_inventory_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'occupancy_inventory',
+              generatedAt: generationDate,
+              period,
+              scope: userContext.activeRole,
+              totalRecords: beds.length,
+              records: beds.map((b: any) => ({
+                bedId: b._id.toString(),
+                bedNumber: b.bedNumber || 'N/A',
+                roomNumber: b.roomNumber || 'N/A',
+                propertyName: b.propertyId?.name || 'N/A',
+                city: b.propertyId?.city || 'N/A',
+                status: b.status,
+                rentMinor: b.defaultPriceMinor || 0,
+                currency: 'INR',
+              })),
+            },
+          };
+        }
+
         return {
           filename: `occupancy_inventory_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -143,6 +183,7 @@ export class ReportExportService {
           propertyId: { $in: propertyIds },
           isDeleted: { $ne: true },
         })
+          .limit(queryLimit)
           .populate('tenantId', 'name email phone status')
           .populate('propertyId', 'name')
           .populate('bedId', 'bedNumber roomNumber');
@@ -169,6 +210,31 @@ export class ReportExportService {
           `# Scope: ${userContext.activeRole}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `tenants_allocations_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'tenants_allocations',
+              generatedAt: generationDate,
+              period,
+              scope: userContext.activeRole,
+              totalRecords: allocations.length,
+              records: allocations.map((a: any) => ({
+                allocationId: a._id.toString(),
+                tenantName: a.tenantId?.name || 'Unknown',
+                tenantPhone: a.tenantId?.phone || 'N/A',
+                propertyName: a.propertyId?.name || 'N/A',
+                roomNumber: a.bedId?.roomNumber || 'N/A',
+                bedNumber: a.bedId?.bedNumber || 'N/A',
+                startDate: a.startDate ? a.startDate.toISOString().split('T')[0] : 'N/A',
+                endDate: a.endDate ? a.endDate.toISOString().split('T')[0] : 'N/A',
+                status: a.status,
+              })),
+            },
+          };
+        }
+
         return {
           filename: `tenants_allocations_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -189,7 +255,9 @@ export class ReportExportService {
           propertyId: { $in: propertyIds },
           isDeleted: { $ne: true },
           ...(startDate || endDate ? { periodStart: dateMatch.createdAt } : {}),
-        }).populate('propertyId', 'name');
+        })
+          .limit(queryLimit)
+          .populate('propertyId', 'name');
 
         const headers = [
           'Invoice ID',
@@ -226,6 +294,31 @@ export class ReportExportService {
           `# Period: ${period}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `rent_collection_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'rent_collection',
+              generatedAt: generationDate,
+              period,
+              totalRecords: invoices.length,
+              records: invoices.map((inv: any) => ({
+                invoiceId: inv._id.toString(),
+                invoiceNumber: inv.invoiceNumber,
+                propertyName: inv.propertyId?.name || 'N/A',
+                periodStart: inv.periodStart ? inv.periodStart.toISOString().split('T')[0] : 'N/A',
+                periodEnd: inv.periodEnd ? inv.periodEnd.toISOString().split('T')[0] : 'N/A',
+                dueDate: inv.dueDate ? inv.dueDate.toISOString().split('T')[0] : 'N/A',
+                totalMinor: inv.totalMinor,
+                balanceMinor: inv.balanceMinor,
+                status: inv.status,
+                currency: 'INR',
+              })),
+            },
+          };
+        }
+
         return {
           filename: `rent_collection_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -246,7 +339,9 @@ export class ReportExportService {
           propertyId: { $in: propertyIds },
           isDeleted: { $ne: true },
           ...(startDate || endDate ? { expenseDate: dateMatch.createdAt } : {}),
-        }).populate('propertyId', 'name');
+        })
+          .limit(queryLimit)
+          .populate('propertyId', 'name');
 
         const headers = ['Expense ID', 'Title', 'Category', 'Property', 'Date', 'Amount (Paise)', 'Currency', 'Payment Mode', 'Status'];
         const rows = expenses.map((exp: any) =>
@@ -270,6 +365,30 @@ export class ReportExportService {
           `# Period: ${period}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `expenses_operating_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'expenses_operating',
+              generatedAt: generationDate,
+              period,
+              totalRecords: expenses.length,
+              records: expenses.map((exp: any) => ({
+                expenseId: exp._id.toString(),
+                title: exp.title,
+                category: exp.category,
+                propertyName: exp.propertyId?.name || 'N/A',
+                date: exp.expenseDate ? exp.expenseDate.toISOString().split('T')[0] : 'N/A',
+                amountMinor: exp.amountMinor,
+                currency: exp.currency || 'INR',
+                paymentMode: exp.paymentMode,
+                status: exp.status,
+              })),
+            },
+          };
+        }
+
         return {
           filename: `expenses_operating_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -289,7 +408,9 @@ export class ReportExportService {
         const deposits = await DepositModel.find({
           propertyId: { $in: propertyIds },
           isDeleted: { $ne: true },
-        }).populate('propertyId', 'name');
+        })
+          .limit(queryLimit)
+          .populate('propertyId', 'name');
 
         const headers = ['Deposit ID', 'Property', 'Original Deposit (Paise)', 'Deductions (Paise)', 'Refunded (Paise)', 'Status', 'Settlement Date'];
         const rows = deposits.map((d: any) =>
@@ -310,6 +431,27 @@ export class ReportExportService {
           `# Generated: ${generationDate}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `deposits_settlements_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'deposits_settlements',
+              generatedAt: generationDate,
+              totalRecords: deposits.length,
+              records: deposits.map((d: any) => ({
+                depositId: d._id.toString(),
+                propertyName: d.propertyId?.name || 'N/A',
+                amountMinor: d.amountMinor,
+                totalDeductionsMinor: d.totalDeductionsMinor,
+                refundedAmountMinor: d.refundedAmountMinor,
+                status: d.status,
+                settlementDate: d.settlementDate ? d.settlementDate.toISOString().split('T')[0] : null,
+              })),
+            },
+          };
+        }
+
         return {
           filename: `deposits_settlements_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -324,11 +466,15 @@ export class ReportExportService {
             propertyId: { $in: propertyIds },
             isDeleted: { $ne: true },
             ...(startDate || endDate ? { inAt: dateMatch.createdAt } : {}),
-          }).populate('propertyId', 'name'),
+          })
+            .limit(queryLimit)
+            .populate('propertyId', 'name'),
           AttendanceModel.find({
             propertyId: { $in: propertyIds },
             isDeleted: { $ne: true },
-          }).populate('propertyId', 'name'),
+          })
+            .limit(queryLimit)
+            .populate('propertyId', 'name'),
         ]);
 
         const visitorHeaders = ['Visitor Name', 'Property', 'Purpose', 'Status', 'Check-In', 'Check-Out'];
@@ -359,6 +505,34 @@ export class ReportExportService {
           `# Period: ${period}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `visitors_attendance_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'visitors_attendance',
+              generatedAt: generationDate,
+              period,
+              totalVisitors: visitors.length,
+              totalAttendance: attendance.length,
+              visitors: visitors.map((v: any) => ({
+                visitorName: v.visitorName,
+                propertyName: v.propertyId?.name || 'N/A',
+                purpose: v.purpose,
+                status: v.status,
+                inAt: v.inAt ? v.inAt.toISOString() : null,
+                outAt: v.outAt ? v.outAt.toISOString() : null,
+              })),
+              attendance: attendance.map((a: any) => ({
+                attendanceRecordId: a._id.toString(),
+                propertyName: a.propertyId?.name || 'N/A',
+                date: a.date,
+                status: a.status,
+              })),
+            },
+          };
+        }
+
         return {
           filename: `visitors_attendance_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -372,11 +546,15 @@ export class ReportExportService {
           HousekeepingTaskModel.find({
             propertyId: { $in: propertyIds },
             isDeleted: { $ne: true },
-          }).populate('propertyId', 'name'),
+          })
+            .limit(queryLimit)
+            .populate('propertyId', 'name'),
           LaundryRequestModel.find({
             propertyId: { $in: propertyIds },
             isDeleted: { $ne: true },
-          }).populate('propertyId', 'name'),
+          })
+            .limit(queryLimit)
+            .populate('propertyId', 'name'),
         ]);
 
         const hkHeaders = ['Task ID', 'Title', 'Location Type', 'Property', 'Priority', 'Status', 'Scheduled Date'];
@@ -410,6 +588,37 @@ export class ReportExportService {
           `# Generated: ${generationDate}`,
         ];
 
+        if (query.format === 'json') {
+          return {
+            filename: `service_operations_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'service_operations',
+              generatedAt: generationDate,
+              totalHousekeeping: housekeeping.length,
+              totalLaundry: laundry.length,
+              housekeeping: housekeeping.map((h: any) => ({
+                taskId: h._id.toString(),
+                title: h.title,
+                locationType: h.locationType,
+                propertyName: h.propertyId?.name || 'N/A',
+                priority: h.priority,
+                status: h.status,
+                scheduledDate: h.scheduledDate ? h.scheduledDate.toISOString().split('T')[0] : null,
+              })),
+              laundry: laundry.map((l: any) => ({
+                laundryId: l._id.toString(),
+                propertyName: l.propertyId?.name || 'N/A',
+                serviceType: l.serviceType,
+                clothCount: l.totalClothCount,
+                status: l.status,
+                paidStatus: l.paidStatus,
+                chargeMinor: l.chargeMinor,
+              })),
+            },
+          };
+        }
+
         return {
           filename: `service_operations_${Date.now()}.csv`,
           contentType: 'text/csv',
@@ -424,8 +633,8 @@ export class ReportExportService {
         }
 
         const [commissions, subscriptions] = await Promise.all([
-          CommissionModel.find({}),
-          SubscriptionModel.find({}),
+          CommissionModel.find({}).limit(queryLimit),
+          SubscriptionModel.find({}).limit(queryLimit),
         ]);
 
         const commHeaders = ['Commission ID', 'Booking ID', 'Booking Amount (Paise)', 'Rate Basis Points', 'Commission (Paise)', 'Status'];
@@ -457,6 +666,35 @@ export class ReportExportService {
           `# Note: Strictly confidential. Super Admin authorized only.`,
           `# Generated: ${generationDate}`,
         ];
+
+        if (query.format === 'json') {
+          return {
+            filename: `subscriptions_commissions_${Date.now()}.json`,
+            contentType: 'application/json',
+            data: {
+              reportType: 'subscriptions_commissions',
+              generatedAt: generationDate,
+              totalCommissions: commissions.length,
+              totalSubscriptions: subscriptions.length,
+              commissions: commissions.map((c: any) => ({
+                commissionId: c._id.toString(),
+                bookingId: c.bookingId?.toString(),
+                bookingAmountMinor: c.bookingAmountMinor,
+                commissionRateBasisPoints: c.commissionRateBasisPoints,
+                commissionAmountMinor: c.commissionAmountMinor,
+                status: c.status,
+              })),
+              subscriptions: subscriptions.map((s: any) => ({
+                subscriptionId: s._id.toString(),
+                ownerId: s.ownerId?.toString(),
+                planId: s.planId?.toString(),
+                status: s.status,
+                autoRenew: s.autoRenew,
+                currentPeriodEnd: s.currentPeriodEnd ? s.currentPeriodEnd.toISOString().split('T')[0] : null,
+              })),
+            },
+          };
+        }
 
         return {
           filename: `subscriptions_commissions_${Date.now()}.csv`,
