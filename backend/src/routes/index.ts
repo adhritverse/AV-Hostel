@@ -17,6 +17,7 @@ import { invoiceRouter } from '../modules/finance/routes/invoice.routes';
 import { paymentRouter } from '../modules/finance/routes/payment.routes';
 import { depositRouter } from '../modules/finance/routes/deposit.routes';
 import { expenseRouter } from '../modules/finance/routes/expense.routes';
+import { monetizationRouter } from '../modules/finance/routes/monetization.routes';
 import { complaintRouter } from '../modules/operations/routes/complaint.routes';
 import { maintenanceRouter } from '../modules/operations/routes/maintenance.routes';
 import { noticeRouter } from '../modules/operations/routes/notice.routes';
@@ -80,6 +81,7 @@ apiRouter.use('/payments', paymentRouter);
 apiRouter.use('/manual-payments', paymentRouter);
 apiRouter.use('/deposits', depositRouter);
 apiRouter.use('/expenses', expenseRouter);
+apiRouter.use('/monetization', monetizationRouter);
 
 // Hostel Operations, Complaints & Maintenance routes (SRS §4.5, §4.6, §4.7, §7.6 Table 23)
 apiRouter.use('/complaints', complaintRouter);
