@@ -589,6 +589,12 @@ function FinanceContent() {
         >
           Security Deposits ({deposits.length})
         </button>
+        <Link
+          href="/workspace/finance/expenses"
+          className="pb-3 text-[#5A7184] hover:text-[#1769AA] transition-colors flex items-center gap-1.5"
+        >
+          <span>Expenses & Operating Summary &rarr;</span>
+        </Link>
       </div>
 
       {isLoading ? (
