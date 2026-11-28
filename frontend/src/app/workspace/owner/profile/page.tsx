@@ -16,6 +16,7 @@ import {
 import { Card } from '../../../../design-system/Card';
 import { Badge } from '../../../../design-system/Badge';
 import { Button } from '../../../../design-system/Button';
+import { documentApi } from '../../../../lib/document-api';
 
 export default function OwnerProfilePage() {
   const { getToken } = useAuth();
@@ -41,6 +42,9 @@ export default function OwnerProfilePage() {
 
   // Document attachment state
   const [isAddingDoc, setIsAddingDoc] = useState(false);
+  const [docUploadMode, setDocUploadMode] = useState<'file' | 'manual'>('file');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadStatus, setUploadStatus] = useState('');
   const [newAssetId, setNewAssetId] = useState('');
   const [newDocType, setNewDocType] = useState('Business Registration');
   const [newFilename, setNewFilename] = useState('');
@@ -164,13 +168,85 @@ export default function OwnerProfilePage() {
 
   const handleAddDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAssetId.trim()) {
-      setError('Asset ID / Cloudinary reference is required.');
-      return;
+
+    let assetIdToAttach = newAssetId.trim();
+    let filenameToAttach = newFilename.trim() || undefined;
+
+    if (docUploadMode === 'file') {
+      if (!selectedFile) {
+        setError('Please select a file to upload.');
+        return;
+      }
+
+      // Allowed MIME types check: PDF and images up to 10MB
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(selectedFile.type)) {
+        setError('Invalid file type. Only PDF, JPG, PNG, and WebP documents are supported.');
+        return;
+      }
+      if (selectedFile.size > 10 * 1024 * 1024) {
+        setError('File size exceeds the 10MB limit.');
+        return;
+      }
+
+      setIsSaving(true);
+      setError(null);
+      setUploadStatus('Requesting signed upload authorization...');
+
+      try {
+        const token = await getToken();
+        if (!token) throw new Error('Authentication session required.');
+
+        // 1. Get restricted signed parameters
+        const auth = await documentApi.getUploadSignature(
+          token,
+          {
+            folder: 'owner_kyc_docs',
+            category: 'kyc',
+          },
+          activeRoleKey || undefined
+        );
+        setUploadStatus('Uploading securely to Cloudinary...');
+
+        // 2. Direct upload to Cloudinary
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('api_key', auth.apiKey);
+        formData.append('timestamp', auth.timestamp.toString());
+        formData.append('signature', auth.signature);
+        formData.append('folder', auth.folder);
+
+        const cloudinaryUploadUrl = `https://api.cloudinary.com/v1_1/${auth.cloudName}/raw/upload`;
+        const cloudRes = await fetch(cloudinaryUploadUrl, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!cloudRes.ok) {
+          const errJson = await cloudRes.json().catch(() => ({}));
+          throw new Error(errJson.error?.message || `Cloudinary upload failed with status ${cloudRes.status}`);
+        }
+
+        const cloudData = await cloudRes.json();
+        assetIdToAttach = cloudData.public_id;
+        filenameToAttach = selectedFile.name;
+      } catch (uploadErr) {
+        setError(uploadErr instanceof Error ? uploadErr.message : 'Failed to upload document file.');
+        setIsSaving(false);
+        setUploadStatus('');
+        return;
+      }
+    } else {
+      if (!assetIdToAttach) {
+        setError('Asset ID / Cloudinary reference is required.');
+        return;
+      }
     }
 
     setIsSaving(true);
     setError(null);
+    setUploadStatus('Attaching KYC document reference...');
+
     try {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
@@ -183,9 +259,9 @@ export default function OwnerProfilePage() {
           originalFilename: d.originalFilename,
         })),
         {
-          assetId: newAssetId.trim(),
+          assetId: assetIdToAttach,
           documentType: newDocType.trim(),
-          originalFilename: newFilename.trim() || undefined,
+          originalFilename: filenameToAttach,
         },
       ];
 
@@ -197,6 +273,8 @@ export default function OwnerProfilePage() {
       setIsAddingDoc(false);
       setNewAssetId('');
       setNewFilename('');
+      setSelectedFile(null);
+      setUploadStatus('');
       setSuccessMessage('KYC Document reference attached successfully.');
 
       const onb = await ownerApi.getOnboardingStatus(token);
@@ -205,6 +283,7 @@ export default function OwnerProfilePage() {
       setError(err instanceof Error ? err.message : 'Failed to attach KYC document.');
     } finally {
       setIsSaving(false);
+      setUploadStatus('');
     }
   };
 
@@ -513,56 +592,86 @@ export default function OwnerProfilePage() {
                   onSubmit={handleAddDocument}
                   className="p-4 bg-[#F5F9FD] border border-[#1769AA]/20 rounded-2xl space-y-4"
                 >
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">
-                    Add New Document Reference
-                  </h3>
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">
+                      Attach KYC Verification Document
+                    </h3>
+                    <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                      <button
+                        type="button"
+                        onClick={() => setDocUploadMode('file')}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                          docUploadMode === 'file' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                        }`}
+                      >
+                        File Upload
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDocUploadMode('manual')}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                          docUploadMode === 'manual' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                        }`}
+                      >
+                        Manual Asset ID
+                      </button>
+                    </div>
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
-                        Document Type <span className="text-rose-500">*</span>
+                        Document Classification <span className="text-rose-500">*</span>
                       </label>
                       <select
                         value={newDocType}
                         onChange={(e) => setNewDocType(e.target.value)}
                         className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
                       >
-                        <option value="Business Registration">Business Registration</option>
-                        <option value="Property Deed / Lease">Property Deed / Lease</option>
-                        <option value="Aadhaar / Government ID">Aadhaar / Government ID</option>
-                        <option value="Electricity / Utility Bill">Electricity / Utility Bill</option>
-                        <option value="Trade License / NOC">Trade License / NOC</option>
-                        <option value="Tax Certificate / PAN">Tax Certificate / PAN</option>
+                        <option value="Business Registration">Business Registration Certificate</option>
+                        <option value="Property Deed / Lease">Property Ownership Deed / Lease Contract</option>
+                        <option value="Aadhaar / Government ID">Authorized Representative Government ID</option>
+                        <option value="Electricity / Utility Bill">Municipal Utility / Electricity Bill</option>
+                        <option value="Trade License / NOC">Fire NOC / Trade License</option>
+                        <option value="Tax Certificate / PAN">Tax Assessment / GSTIN / PAN</option>
                       </select>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
-                        Asset ID / Cloudinary Ref <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={newAssetId}
-                        onChange={(e) => setNewAssetId(e.target.value)}
-                        placeholder="e.g. kyc_docs/trade_lic_2026"
-                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
-                        Original Filename
-                      </label>
-                      <input
-                        type="text"
-                        value={newFilename}
-                        onChange={(e) => setNewFilename(e.target.value)}
-                        placeholder="e.g. license_certificate.pdf"
-                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
-                      />
-                    </div>
+                    {docUploadMode === 'file' ? (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                          Select Document (PDF, JPG, PNG up to 10MB) <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.webp"
+                          required
+                          onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                          className="w-full text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                          Asset ID / Cloudinary Reference <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newAssetId}
+                          onChange={(e) => setNewAssetId(e.target.value)}
+                          placeholder="e.g. kyc_docs/trade_lic_2026"
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                        />
+                      </div>
+                    )}
                   </div>
+
+                  {uploadStatus && (
+                    <div className="text-xs text-blue-700 bg-blue-50 border border-blue-200 p-2.5 rounded-xl font-medium">
+                      {uploadStatus}
+                    </div>
+                  )}
 
                   <div className="flex justify-end gap-2 pt-2">
                     <button

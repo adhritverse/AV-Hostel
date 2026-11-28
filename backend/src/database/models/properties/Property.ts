@@ -20,6 +20,14 @@ export interface IPropertyDecision {
   decidedAt: Date;
 }
 
+export interface IPropertyVerificationHistoryItem {
+  status: PropertyVerificationStatus;
+  decision?: 'approve' | 'reject' | 'request_changes' | 'submit';
+  reason?: string;
+  actorId: Types.ObjectId;
+  occurredAt: Date;
+}
+
 export interface IPropertyMedia {
   _id?: Types.ObjectId;
   assetId: string; // Cloudinary publicId / asset reference
@@ -53,6 +61,7 @@ export interface IProperty extends Document {
   submittedAt?: Date;
   publishedAt?: Date;
   verificationDecision?: IPropertyDecision;
+  verificationHistory?: IPropertyVerificationHistoryItem[];
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -232,6 +241,35 @@ const propertySchema = new Schema<IProperty>(
       },
       _id: false,
       default: undefined,
+    },
+    verificationHistory: {
+      type: [
+        {
+          status: {
+            type: String,
+            required: true,
+          },
+          decision: {
+            type: String,
+            enum: ['approve', 'reject', 'request_changes', 'submit'],
+          },
+          reason: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+          },
+          actorId: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+          },
+          occurredAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
     },
     isDeleted: {
       type: Boolean,

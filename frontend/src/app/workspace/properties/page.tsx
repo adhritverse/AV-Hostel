@@ -373,11 +373,19 @@ export default function PropertiesListPage() {
                         {/* Actions */}
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Button
+                            href={`/workspace/properties/${prop.id}`}
+                            variant="secondary"
+                            size="sm"
+                          >
+                            View Overview
+                          </Button>
+
+                          <Button
                             href={`/workspace/properties/${prop.id}/inventory`}
                             variant="primary"
                             size="sm"
                           >
-                            📦 Inventory Builder
+                            Inventory
                           </Button>
 
                           <Button
@@ -385,7 +393,7 @@ export default function PropertiesListPage() {
                             variant="secondary"
                             size="sm"
                           >
-                            Edit Setup
+                            Edit
                           </Button>
 
                           {canSubmit && (

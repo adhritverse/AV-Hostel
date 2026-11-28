@@ -37,6 +37,14 @@ export interface GeoPoint {
   coordinates: [number, number]; // [longitude, latitude]
 }
 
+export interface PropertyVerificationHistoryItem {
+  status: PropertyVerificationStatus;
+  decision?: 'approve' | 'reject' | 'request_changes' | 'submit';
+  reason?: string;
+  actorId: string;
+  occurredAt: string | Date;
+}
+
 export interface Property {
   id: string;
   ownerId: string;
@@ -57,6 +65,7 @@ export interface Property {
   submittedAt?: string | Date;
   publishedAt?: string | Date;
   verificationDecision?: PropertyDecision;
+  verificationHistory?: PropertyVerificationHistoryItem[];
   createdAt: string | Date;
   updatedAt: string | Date;
 }

@@ -24,6 +24,14 @@ export interface SanitizedPropertyMedia {
   uploadedAt: Date;
 }
 
+export interface SanitizedPropertyVerificationHistoryItem {
+  status: PropertyVerificationStatus;
+  decision?: 'approve' | 'reject' | 'request_changes' | 'submit';
+  reason?: string;
+  actorId: string;
+  occurredAt: Date;
+}
+
 export interface SanitizedProperty {
   id: string;
   ownerId: string;
@@ -44,6 +52,7 @@ export interface SanitizedProperty {
   submittedAt?: Date;
   publishedAt?: Date;
   verificationDecision?: SanitizedPropertyDecision;
+  verificationHistory?: SanitizedPropertyVerificationHistoryItem[];
   createdAt: Date;
   updatedAt: Date;
 }

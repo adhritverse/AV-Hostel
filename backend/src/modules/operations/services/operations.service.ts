@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { PropertyModel, IProperty } from '../../../database/models/properties/Property';
 import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { sanitizeProperty } from '../../properties/services/property.service';
@@ -368,16 +369,49 @@ export class VerificationOperationsService {
       targetStatus = 'changes_requested';
     }
 
+    const decisionReason = dto.reason?.trim();
+    const decidedByObjId = new Types.ObjectId(userContext.internalUserId);
+
     property.verificationStatus = targetStatus;
     property.verificationDecision = {
       decision: dto.decision,
-      reason: dto.reason?.trim(),
-      decidedBy: new Types.ObjectId(userContext.internalUserId),
+      reason: decisionReason,
+      decidedBy: decidedByObjId,
       decidedAt: new Date(),
     };
 
+    if (!property.verificationHistory) {
+      property.verificationHistory = [];
+    }
+
+    property.verificationHistory.push({
+      status: targetStatus,
+      decision: dto.decision,
+      reason: decisionReason,
+      actorId: decidedByObjId,
+      occurredAt: new Date(),
+    });
+
     // Lifecycle status remains separate ('draft' remains 'draft')
     await property.save();
+
+    // Record immutable audit log entry
+    try {
+      await AuditLogModel.create({
+        actorId: decidedByObjId,
+        activeRole: userContext.activeRole,
+        action: `property.verification.${dto.decision}`,
+        entityType: 'property',
+        entityId: property._id.toString(),
+        scope: userContext.activeRoleAssignment.scopeType,
+        reason: decisionReason || `Property verification decision: ${dto.decision}`,
+        before: { verificationStatus: property.verificationStatus },
+        after: { verificationStatus: targetStatus },
+        occurredAt: new Date(),
+      });
+    } catch {
+      // Non-fatal if audit logging encounters transient database write issues
+    }
 
     const ownerProfileDoc = await OwnerProfileModel.findOne({
       userId: property.ownerId,

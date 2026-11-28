@@ -120,6 +120,13 @@ export function sanitizeProperty(doc: IProperty): SanitizedProperty {
             decidedAt: doc.verificationDecision.decidedAt,
           }
         : undefined,
+    verificationHistory: (doc.verificationHistory || []).map((h) => ({
+      status: h.status,
+      decision: h.decision,
+      reason: h.reason,
+      actorId: h.actorId ? h.actorId.toString() : '',
+      occurredAt: h.occurredAt,
+    })),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -603,20 +610,34 @@ export class PropertyService {
       throw new PropertyNotFoundError();
     }
 
-    // Check workflow state: SRS §4.7 allows transition from draft / unverified to submitted
+    // Check workflow state: SRS §4.7 allows transition from draft / unverified, changes_requested, or rejected to submitted (resubmission)
     if (property.verificationStatus === 'submitted') {
       // Idempotent: already submitted
       return sanitizeProperty(property);
     }
 
-    if (property.verificationStatus !== 'unverified') {
+    const permittedSubmitStatuses = ['unverified', 'changes_requested', 'rejected'];
+    if (!permittedSubmitStatuses.includes(property.verificationStatus)) {
       throw new InvalidPropertyWorkflowStateError(
         `Property cannot be submitted for verification from current state: ${property.verificationStatus}`
       );
     }
 
+    const previousStatus = property.verificationStatus;
     property.verificationStatus = 'submitted';
     property.submittedAt = new Date();
+
+    if (!property.verificationHistory) {
+      property.verificationHistory = [];
+    }
+
+    property.verificationHistory.push({
+      status: 'submitted',
+      decision: 'submit',
+      reason: previousStatus === 'unverified' ? 'Initial verification submission' : 'Resubmission after corrections',
+      actorId: new Types.ObjectId(userContext.internalUserId),
+      occurredAt: new Date(),
+    });
 
     await property.save();
     return sanitizeProperty(property);

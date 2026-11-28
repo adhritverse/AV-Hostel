@@ -108,6 +108,10 @@ export class OwnerProfileService {
     const userObjectId = new Types.ObjectId(userId);
 
     // 1. Verify user has active hostel_owner role assignment
+    if (userContext.activeRole !== ROLE_KEYS.HOSTEL_OWNER && userContext.activeRole !== ROLE_KEYS.SUPER_ADMIN) {
+      throw new UnauthorizedOwnerRoleError();
+    }
+
     const ownerRole = await RoleModel.findOne({ key: ROLE_KEYS.HOSTEL_OWNER });
     if (ownerRole) {
       const hasOwnerAssignment = await UserRoleAssignmentModel.exists({
