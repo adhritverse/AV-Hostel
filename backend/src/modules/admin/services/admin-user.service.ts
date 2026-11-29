@@ -2,12 +2,22 @@ import { Types } from 'mongoose';
 import { createClerkClient } from '@clerk/express';
 import { config } from '../../../config';
 import { UserModel, IUser } from '../../../database/models/users/User';
+import { normalizeEmail } from '../../../shared/email-normalization.utils';
 import { RoleModel, UserRoleAssignmentModel, PermissionGrantModel, IRole } from '../../../database/models/access-control';
 import { UserAuthorizationContext, RoleKey, ROLE_KEYS, SYSTEM_ROLES, ScopeType } from '../../../authorization/types';
 import { sanitizeUser } from '../../users/services/user.service';
 import { SanitizedUser } from '../../users/types';
 import { AdminUserListItem, PaginationInfo, UserRoleAssignmentSummary } from '../types';
-import { AdminUserQueryDto } from '../validation/admin.validation';
+import {
+  AdminUserQueryDto,
+  CreateAdminUserDto,
+  UpdateAdminUserDto,
+} from '../validation/admin.validation';
+import { BookingModel } from '../../../database/models/bookings/Booking';
+import { TenantModel } from '../../../database/models/tenants/Tenant';
+import { PaymentEventModel, InvoiceModel } from '../../../database/models/finance';
+import { PropertyModel } from '../../../database/models/properties/Property';
+import { SessionService } from '../../sessions/services/session.service';
 
 export class UserNotFoundError extends Error {
   constructor(message = 'User not found.') {
@@ -73,14 +83,24 @@ export class AdminUserService {
           primaryEmail.split('@')[0] ||
           'User';
 
+        let normalizedPrimaryEmail = primaryEmail.toLowerCase().trim();
+        try {
+          normalizedPrimaryEmail = normalizeEmail(primaryEmail);
+        } catch {
+          normalizedPrimaryEmail = primaryEmail.toLowerCase().trim();
+        }
+
         const phone = clerkUser.phoneNumbers?.[0]?.phoneNumber || undefined;
 
         let user = await UserModel.findOne({ clerkUserId: clerkUser.id });
 
         if (!user) {
-          user = await UserModel.findOne({ email: primaryEmail.toLowerCase() });
+          user = await UserModel.findOne({
+            $or: [{ normalizedEmail: normalizedPrimaryEmail }, { email: normalizedPrimaryEmail }],
+          });
           if (user) {
             user.clerkUserId = clerkUser.id;
+            user.normalizedEmail = normalizedPrimaryEmail;
             user.displayName = displayName;
             if (phone) user.phone = phone;
             user.lastSeenAt = new Date(clerkUser.lastSignInAt || clerkUser.createdAt || Date.now());
@@ -89,7 +109,8 @@ export class AdminUserService {
           } else {
             user = await UserModel.create({
               clerkUserId: clerkUser.id,
-              email: primaryEmail.toLowerCase(),
+              email: normalizedPrimaryEmail,
+              normalizedEmail: normalizedPrimaryEmail,
               displayName,
               phone,
               status: 'active',
@@ -100,8 +121,9 @@ export class AdminUserService {
           }
         } else {
           let changed = false;
-          if (user.email !== primaryEmail.toLowerCase()) {
-            user.email = primaryEmail.toLowerCase();
+          if (user.email !== normalizedPrimaryEmail || user.normalizedEmail !== normalizedPrimaryEmail) {
+            user.email = normalizedPrimaryEmail;
+            user.normalizedEmail = normalizedPrimaryEmail;
             changed = true;
           }
           if (user.displayName !== displayName && displayName !== 'User') {
@@ -442,6 +464,188 @@ export class AdminUserService {
     }
 
     return AdminUserService.getUserWithRoles(targetUser._id.toString());
+  }
+
+  /**
+   * Create or provision a user administratively (Requirement C4).
+   */
+  public static async provisionUser(
+    dto: CreateAdminUserDto,
+    adminContext: UserAuthorizationContext
+  ): Promise<AdminUserListItem> {
+    const normalized = normalizeEmail(dto.email);
+
+    const existing = await UserModel.findOne({
+      $or: [{ normalizedEmail: normalized }, { email: normalized }],
+    });
+
+    if (existing) {
+      throw new Error(`An account with email "${dto.email}" already exists.`);
+    }
+
+    let clerkId = `admin_created_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+    // Try creating user in Clerk if clerkSecretKey is present
+    if (config.clerkSecretKey) {
+      try {
+        const clerk = createClerkClient({ secretKey: config.clerkSecretKey });
+        const nameParts = dto.displayName.trim().split(' ');
+        const firstName = nameParts[0] || 'User';
+        const lastName = nameParts.slice(1).join(' ') || undefined;
+
+        const clerkUser = await clerk.users.createUser({
+          emailAddress: [normalized],
+          firstName,
+          lastName,
+          skipPasswordRequirement: true,
+        });
+        clerkId = clerkUser.id;
+      } catch (clerkErr) {
+        console.warn(
+          '[AdminUserService] Clerk remote user creation note:',
+          clerkErr instanceof Error ? clerkErr.message : clerkErr
+        );
+      }
+    }
+
+    const newUser = await UserModel.create({
+      clerkUserId: clerkId,
+      email: normalized,
+      normalizedEmail: normalized,
+      displayName: dto.displayName.trim(),
+      phone: dto.phone?.trim(),
+      status: 'active',
+      lastSeenAt: new Date(),
+    });
+
+    // Assign requested role
+    await AdminUserService.assignRole(
+      newUser._id.toString(),
+      dto.roleKey || ROLE_KEYS.STUDENT_TENANT,
+      dto.scopeType,
+      dto.scopeIds,
+      adminContext
+    );
+
+    return AdminUserService.getUserWithRoles(newUser._id.toString());
+  }
+
+  /**
+   * Update user profile fields administratively.
+   */
+  public static async updateUser(
+    targetUserId: string,
+    dto: UpdateAdminUserDto,
+    _adminContext: UserAuthorizationContext
+  ): Promise<AdminUserListItem> {
+    if (!Types.ObjectId.isValid(targetUserId)) {
+      throw new UserNotFoundError('Invalid user ID.');
+    }
+
+    const user = await UserModel.findById(targetUserId);
+    if (!user) throw new UserNotFoundError();
+
+    if (dto.displayName !== undefined) user.displayName = dto.displayName.trim();
+    if (dto.phone !== undefined) user.phone = dto.phone.trim();
+    if (dto.avatarAssetId !== undefined) user.avatarAssetId = dto.avatarAssetId.trim();
+    if (dto.status !== undefined) user.status = dto.status;
+
+    await user.save();
+    return AdminUserService.getUserWithRoles(user._id.toString());
+  }
+
+  /**
+   * Safe account deactivation/deletion with check for linked business/financial relationships.
+   */
+  public static async deactivateOrDeleteUser(
+    targetUserId: string,
+    adminContext: UserAuthorizationContext
+  ): Promise<{ message: string; mode: 'deactivated' | 'deleted'; linkedRecordsCount: number }> {
+    if (!Types.ObjectId.isValid(targetUserId)) {
+      throw new UserNotFoundError('Invalid user ID.');
+    }
+
+    const user = await UserModel.findById(targetUserId);
+    if (!user) throw new UserNotFoundError();
+
+    // Guard against self deletion of Super Admin
+    if (
+      user._id.toString() === adminContext.internalUserId ||
+      user.clerkUserId === adminContext.clerkUserId
+    ) {
+      throw new Error('Self-lockout safeguard: Super Admin cannot delete their own account.');
+    }
+
+    // Check if target is the last active Super Admin
+    const superAdminRole = await RoleModel.findOne({ key: ROLE_KEYS.SUPER_ADMIN });
+    if (superAdminRole) {
+      const isTargetSuperAdmin = await UserRoleAssignmentModel.findOne({
+        userId: user._id,
+        roleId: superAdminRole._id,
+        isActive: true,
+      });
+
+      if (isTargetSuperAdmin) {
+        const otherSuperAdminsCount = await UserRoleAssignmentModel.countDocuments({
+          roleId: superAdminRole._id,
+          isActive: true,
+          userId: { $ne: user._id },
+        });
+
+        if (otherSuperAdminsCount === 0) {
+          throw new Error('Safety safeguard: Cannot delete or deactivate the last remaining active Super Admin.');
+        }
+      }
+    }
+
+    // Inspect linked relationships to prevent destroying financial/operational integrity
+    const [bookingsCount, tenantsCount, paymentsCount, invoicesCount, propertiesCount] =
+      await Promise.all([
+        BookingModel.countDocuments({ studentUserId: user._id }).catch(() => 0),
+        TenantModel.countDocuments({ userId: user._id }).catch(() => 0),
+        PaymentEventModel.countDocuments({ performedByUserId: user._id }).catch(() => 0),
+        InvoiceModel.countDocuments({ studentUserId: user._id }).catch(() => 0),
+        PropertyModel.countDocuments({ ownerUserId: user._id }).catch(() => 0),
+      ]);
+
+    const linkedRecordsCount =
+      bookingsCount + tenantsCount + paymentsCount + invoicesCount + propertiesCount;
+
+    // Revoke all active sessions immediately
+    await SessionService.revokeAllUserSessions(user._id.toString(), 'ACCOUNT_DEACTIVATED');
+
+    if (linkedRecordsCount > 0) {
+      // Soft-deactivate to preserve historical, audit, and financial records
+      user.status = 'suspended';
+      await user.save();
+      await UserRoleAssignmentModel.updateMany({ userId: user._id }, { isActive: false });
+
+      return {
+        message: `Account has ${linkedRecordsCount} linked historical records (bookings, tenants, invoices, or properties). Account status set to suspended and active roles deactivated to preserve financial integrity.`,
+        mode: 'deactivated',
+        linkedRecordsCount,
+      };
+    } else {
+      // Clean delete if no linked financial/operational dependencies
+      await UserRoleAssignmentModel.deleteMany({ userId: user._id });
+      await UserModel.deleteOne({ _id: user._id });
+
+      // Attempt remote Clerk deletion if configured
+      if (config.clerkSecretKey && user.clerkUserId && !user.clerkUserId.startsWith('admin_created_')) {
+        try {
+          const clerk = createClerkClient({ secretKey: config.clerkSecretKey });
+          await clerk.users.deleteUser(user.clerkUserId);
+        } catch (clerkErr) {
+          console.warn('[AdminUserService] Clerk deletion note:', clerkErr);
+        }
+      }
+
+      return {
+        message: 'Account had no linked operational or financial records and was permanently deleted.',
+        mode: 'deleted',
+        linkedRecordsCount: 0,
+      };
+    }
   }
 
   /**

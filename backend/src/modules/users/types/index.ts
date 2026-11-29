@@ -4,10 +4,12 @@ export interface SanitizedUser {
   id: string;
   clerkUserId: string;
   email: string;
+  normalizedEmail?: string;
   phone?: string;
   displayName: string;
   avatarAssetId?: string;
   status: string;
+  twoFactorEnabled?: boolean;
   lastSeenAt?: Date;
   createdAt: Date;
   updatedAt: Date;

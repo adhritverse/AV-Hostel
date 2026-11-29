@@ -9,6 +9,9 @@ import {
   objectIdParamSchema,
   adminUserQuerySchema,
   updateUserStatusSchema,
+  createAdminUserSchema,
+  updateAdminUserSchema,
+  assignUserRoleSchema,
   platformManagerQuerySchema,
   createPlatformManagerSchema,
   updatePlatformManagerSchema,
@@ -25,11 +28,53 @@ adminRouter.use(requireSuperAdmin);
 // Super Admin Dashboard Routes (SRS §4.2, §6.2, §7.3)
 adminRouter.get('/dashboard', AdminDashboardController.getDashboard);
 
-// Admin User Management Routes (SRS §6.2, §7.3)
+// Admin User Management Routes (SRS §6.2, §7.3, Requirement C)
 adminRouter.get(
   '/users',
   validate({ query: adminUserQuerySchema }),
   AdminUserController.listUsers
+);
+
+adminRouter.post(
+  '/users',
+  validate({ body: createAdminUserSchema }),
+  AdminUserController.createUser
+);
+
+adminRouter.get(
+  '/users/:id',
+  validate({ params: objectIdParamSchema }),
+  AdminUserController.getUserById
+);
+
+adminRouter.patch(
+  '/users/:id',
+  validate({ params: objectIdParamSchema, body: updateAdminUserSchema }),
+  AdminUserController.updateUser
+);
+
+adminRouter.delete(
+  '/users/:id',
+  validate({ params: objectIdParamSchema }),
+  AdminUserController.deleteUser
+);
+
+adminRouter.get(
+  '/users/:id/sessions',
+  validate({ params: objectIdParamSchema }),
+  AdminUserController.listUserSessions
+);
+
+adminRouter.post(
+  '/users/:id/sessions/revoke-all',
+  validate({ params: objectIdParamSchema }),
+  AdminUserController.revokeAllSessions
+);
+
+adminRouter.post(
+  '/users/:id/recovery',
+  validate({ params: objectIdParamSchema }),
+  AdminUserController.initiateRecovery
 );
 
 adminRouter.post(
@@ -45,6 +90,7 @@ adminRouter.patch(
 
 adminRouter.post(
   '/users/:id/roles',
+  validate({ params: objectIdParamSchema, body: assignUserRoleSchema }),
   AdminUserController.assignRole
 );
 

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { meRouter } from '../modules/users/routes/me.routes';
+import { sessionRouter } from '../modules/sessions/routes/session.routes';
 import { adminRouter } from '../modules/admin/routes/admin.routes';
 import { ownerRouter } from '../modules/owners/routes/owner.routes';
 import { propertyRouter } from '../modules/properties/routes/property.routes';
@@ -40,6 +41,7 @@ export const apiRouter = Router();
 
 // Current user, workspace & profile feature routes (SRS §6.1, §7.2)
 apiRouter.use('/me', meRouter);
+apiRouter.use('/sessions', sessionRouter);
 
 // Super Admin user & platform manager administration routes (SRS §6.2, §7.3)
 apiRouter.use('/admin', adminRouter);

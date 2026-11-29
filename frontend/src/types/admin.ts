@@ -18,10 +18,12 @@ export interface AdminUserListItem {
   id: string;
   clerkUserId: string;
   email: string;
+  normalizedEmail?: string;
   phone?: string;
   displayName: string;
   avatarAssetId?: string;
   status: 'active' | 'suspended' | 'pending';
+  twoFactorEnabled?: boolean;
   lastSeenAt?: string;
   createdAt: string;
   updatedAt: string;

@@ -1,4 +1,5 @@
 import { UserModel, IUser } from '../models/User';
+import { normalizeEmail } from '../../../shared/email-normalization.utils';
 import { RoleModel, UserRoleAssignmentModel, IRole } from '../../access-control/models';
 import {
   ROLE_KEYS,
@@ -20,10 +21,12 @@ export function sanitizeUser(user: IUser): SanitizedUser {
     id: user._id.toString(),
     clerkUserId: user.clerkUserId,
     email: user.email,
+    normalizedEmail: user.normalizedEmail || user.email.toLowerCase().trim(),
     phone: user.phone || undefined,
     displayName: user.displayName,
     avatarAssetId: user.avatarAssetId || undefined,
     status: user.status,
+    twoFactorEnabled: user.twoFactorEnabled || false,
     lastSeenAt: user.lastSeenAt || undefined,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -45,7 +48,12 @@ export class UserService {
         (claims?.email as string) ||
         (claims?.sub as string) ||
         `${clerkUserId}@placeholder.local`;
-      const normalizedEmail = email.toLowerCase().trim();
+      let normalizedEmail = email.toLowerCase().trim();
+      try {
+        normalizedEmail = normalizeEmail(email);
+      } catch {
+        normalizedEmail = email.toLowerCase().trim();
+      }
 
       // Check if user record already exists by email (e.g. pre-assigned Super Admin or invited staff)
       // SECURITY GUARD (Part 1.2 Review):
@@ -55,7 +63,9 @@ export class UserService {
       //    a non-placeholder clerkUserId, an identity conflict exists; reject takeover.
       // 3. User status is strictly preserved (suspended accounts remain suspended).
       const isEmailVerified = claims?.email_verified === true;
-      const existingByEmail = await UserModel.findOne({ email: normalizedEmail });
+      const existingByEmail = await UserModel.findOne({
+        $or: [{ normalizedEmail }, { email: normalizedEmail }],
+      });
 
       if (existingByEmail) {
         const isPlaceholder = existingByEmail.clerkUserId.startsWith('pending_clerk_');
@@ -70,6 +80,7 @@ export class UserService {
           );
         } else {
           existingByEmail.clerkUserId = clerkUserId;
+          existingByEmail.normalizedEmail = normalizedEmail;
           existingByEmail.lastSeenAt = new Date();
           if (claims?.name || claims?.given_name) {
             existingByEmail.displayName =
@@ -89,6 +100,7 @@ export class UserService {
       user = await UserModel.create({
         clerkUserId,
         email: normalizedEmail,
+        normalizedEmail,
         displayName,
         status: 'active',
         lastSeenAt: new Date(),

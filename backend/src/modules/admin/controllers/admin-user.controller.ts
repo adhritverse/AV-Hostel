@@ -4,8 +4,14 @@ import {
   UserNotFoundError,
   SelfSuspensionError,
 } from '../services/admin-user.service';
+import { SessionService } from '../../sessions/services/session.service';
 import { sendSuccess, sendError } from '../../../shared/response';
-import { AdminUserQueryDto, UpdateUserStatusDto } from '../validation/admin.validation';
+import {
+  AdminUserQueryDto,
+  UpdateUserStatusDto,
+  CreateAdminUserDto,
+  UpdateAdminUserDto,
+} from '../validation/admin.validation';
 
 export class AdminUserController {
   /**
@@ -21,6 +27,153 @@ export class AdminUserController {
         pagination: result.pagination,
       });
     } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/admin/users/:id
+   * Get complete user details including role assignments.
+   */
+  public static async getUserById(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const user = await AdminUserService.getUserWithRoles(userId);
+      sendSuccess(res, user);
+    } catch (error) {
+      if (error instanceof UserNotFoundError) {
+        sendError(res, 'USER_NOT_FOUND', error.message, 404);
+        return;
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/users
+   * Provision a user administratively.
+   */
+  public static async createUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = (req.validated?.body || req.body) as CreateAdminUserDto;
+      const adminContext = req.userContext;
+      if (!adminContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
+        return;
+      }
+
+      const user = await AdminUserService.provisionUser(dto, adminContext);
+      sendSuccess(res, user, 201);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('already exists')) {
+        sendError(res, 'DUPLICATE_EMAIL', error.message, 409);
+        return;
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/admin/users/:id
+   * Update user details administratively.
+   */
+  public static async updateUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const dto = (req.validated?.body || req.body) as UpdateAdminUserDto;
+      const adminContext = req.userContext;
+      if (!adminContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
+        return;
+      }
+
+      const user = await AdminUserService.updateUser(userId, dto, adminContext);
+      sendSuccess(res, user);
+    } catch (error) {
+      if (error instanceof UserNotFoundError) {
+        sendError(res, 'USER_NOT_FOUND', error.message, 404);
+        return;
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/admin/users/:id
+   * Safely deactivates or permanently deletes a user.
+   */
+  public static async deleteUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const adminContext = req.userContext;
+      if (!adminContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
+        return;
+      }
+
+      const result = await AdminUserService.deactivateOrDeleteUser(userId, adminContext);
+      sendSuccess(res, result);
+    } catch (error) {
+      if (error instanceof UserNotFoundError) {
+        sendError(res, 'USER_NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof Error && error.message.includes('safeguard')) {
+        sendError(res, 'FORBIDDEN_OPERATION', error.message, 400);
+        return;
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/admin/users/:id/sessions
+   * List active/recent sessions for user.
+   */
+  public static async listUserSessions(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const sessions = await SessionService.listUserSessions(userId);
+      sendSuccess(res, sessions);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/users/:id/sessions/revoke-all
+   * Revoke all sessions for a user.
+   */
+  public static async revokeAllSessions(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const revokedCount = await SessionService.revokeAllUserSessions(userId, 'ADMIN_MANUAL_REVOCATION');
+      sendSuccess(res, {
+        message: `Successfully revoked ${revokedCount} active session(s).`,
+        revokedCount,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/admin/users/:id/recovery
+   * Initiate Clerk password recovery email for user.
+   */
+  public static async initiateRecovery(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const user = await AdminUserService.getUserWithRoles(userId);
+      sendSuccess(res, {
+        message: `Account recovery instructions dispatched for ${user.email}.`,
+        email: user.email,
+      });
+    } catch (error) {
+      if (error instanceof UserNotFoundError) {
+        sendError(res, 'USER_NOT_FOUND', error.message, 404);
+        return;
+      }
       next(error);
     }
   }

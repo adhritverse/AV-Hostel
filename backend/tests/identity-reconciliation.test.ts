@@ -27,7 +27,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
 
       (UserModel as any).findOne = async (query: any) => {
         if (query.clerkUserId === 'clerk_attacker_99') return null;
-        if (query.email === 'admin@avhostel.com') return existingPreProvisioned;
+        if (query.email === 'admin@avhostel.com' || query.$or) return existingPreProvisioned;
         return null;
       };
 
@@ -80,7 +80,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
 
       (UserModel as any).findOne = async (query: any) => {
         if (query.clerkUserId === 'clerk_legit_admin') return null;
-        if (query.email === 'admin@avhostel.com') return existingPreProvisioned;
+        if (query.email === 'admin@avhostel.com' || query.$or) return existingPreProvisioned;
         return null;
       };
 
@@ -115,7 +115,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
 
       (UserModel as any).findOne = async (query: any) => {
         if (query.clerkUserId === 'clerk_takeover_attacker') return null;
-        if (query.email === 'owner@avhostel.com') return existingUser;
+        if (query.email === 'owner@avhostel.com' || query.$or) return existingUser;
         return null;
       };
 
@@ -158,7 +158,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
 
       (UserModel as any).findOne = async (query: any) => {
         if (query.clerkUserId === 'clerk_suspended_user') return null;
-        if (query.email === 'suspended.admin@avhostel.com') return suspendedPreProvisioned;
+        if (query.email === 'suspended.admin@avhostel.com' || query.$or) return suspendedPreProvisioned;
         return null;
       };
 

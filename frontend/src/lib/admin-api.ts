@@ -119,6 +119,142 @@ export const adminApi = {
   },
 
   /**
+   * GET /api/v1/admin/users/:id
+   * Retrieve complete user record with populated roles.
+   */
+  async getUserById(
+    token: string,
+    userId: string,
+    activeRole = 'super_admin'
+  ): Promise<AdminUserListItem> {
+    return apiFetch<AdminUserListItem>(`/api/v1/admin/users/${userId}`, {
+      method: 'GET',
+      token,
+      activeRole,
+    });
+  },
+
+  /**
+   * POST /api/v1/admin/users
+   * Provision user administratively.
+   */
+  async createUser(
+    token: string,
+    payload: {
+      email: string;
+      displayName: string;
+      phone?: string;
+      roleKey?: string;
+      scopeType?: string;
+      scopeIds?: string[];
+    },
+    activeRole = 'super_admin'
+  ): Promise<AdminUserListItem> {
+    return apiFetch<AdminUserListItem>('/api/v1/admin/users', {
+      method: 'POST',
+      token,
+      activeRole,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * PATCH /api/v1/admin/users/:id
+   * Update user details administratively.
+   */
+  async updateUser(
+    token: string,
+    userId: string,
+    payload: {
+      displayName?: string;
+      phone?: string;
+      avatarAssetId?: string;
+      status?: 'active' | 'suspended' | 'pending';
+    },
+    activeRole = 'super_admin'
+  ): Promise<AdminUserListItem> {
+    return apiFetch<AdminUserListItem>(`/api/v1/admin/users/${userId}`, {
+      method: 'PATCH',
+      token,
+      activeRole,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * DELETE /api/v1/admin/users/:id
+   * Safe account deactivation / deletion.
+   */
+  async deleteUser(
+    token: string,
+    userId: string,
+    activeRole = 'super_admin'
+  ): Promise<{ message: string; mode: 'deactivated' | 'deleted'; linkedRecordsCount: number }> {
+    return apiFetch<{ message: string; mode: 'deactivated' | 'deleted'; linkedRecordsCount: number }>(
+      `/api/v1/admin/users/${userId}`,
+      {
+        method: 'DELETE',
+        token,
+        activeRole,
+      }
+    );
+  },
+
+  /**
+   * GET /api/v1/admin/users/:id/sessions
+   * List sessions for user.
+   */
+  async listUserSessions(
+    token: string,
+    userId: string,
+    activeRole = 'super_admin'
+  ): Promise<any[]> {
+    return apiFetch<any[]>(`/api/v1/admin/users/${userId}/sessions`, {
+      method: 'GET',
+      token,
+      activeRole,
+    });
+  },
+
+  /**
+   * POST /api/v1/admin/users/:id/sessions/revoke-all
+   * Revoke all sessions for user.
+   */
+  async revokeAllUserSessions(
+    token: string,
+    userId: string,
+    activeRole = 'super_admin'
+  ): Promise<{ message: string; revokedCount: number }> {
+    return apiFetch<{ message: string; revokedCount: number }>(
+      `/api/v1/admin/users/${userId}/sessions/revoke-all`,
+      {
+        method: 'POST',
+        token,
+        activeRole,
+      }
+    );
+  },
+
+  /**
+   * POST /api/v1/admin/users/:id/recovery
+   * Initiate account recovery.
+   */
+  async initiateRecovery(
+    token: string,
+    userId: string,
+    activeRole = 'super_admin'
+  ): Promise<{ message: string; email: string }> {
+    return apiFetch<{ message: string; email: string }>(
+      `/api/v1/admin/users/${userId}/recovery`,
+      {
+        method: 'POST',
+        token,
+        activeRole,
+      }
+    );
+  },
+
+  /**
    * POST /api/v1/admin/users/sync-clerk
    * Synchronize registered Clerk identities into user directory.
    */

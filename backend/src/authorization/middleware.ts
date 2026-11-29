@@ -9,6 +9,11 @@ import {
   UserNotProvisionedError,
 } from './service';
 import { UserService } from '../modules/users/services/user.service';
+import {
+  SessionService,
+  SessionReplacedError,
+  SessionRevokedError,
+} from '../modules/sessions/services/session.service';
 import { evaluateAuthorization } from './evaluator';
 import { ResourceContext, ScopeType, RoleKey } from './types';
 
@@ -39,6 +44,32 @@ export async function loadUserContextMiddleware(
     }
     next();
     return;
+  }
+
+  // Single active session validation (Requirement E)
+  if (req.auth.sessionId) {
+    try {
+      await SessionService.validateActiveSession(req.auth.userId, req.auth.sessionId);
+    } catch (sessionErr) {
+      if (sessionErr instanceof SessionReplacedError) {
+        sendError(
+          res,
+          'SESSION_REPLACED',
+          'Your account was signed in on another device. This session has been securely signed out.',
+          401
+        );
+        return;
+      }
+      if (sessionErr instanceof SessionRevokedError) {
+        sendError(
+          res,
+          'SESSION_REVOKED',
+          sessionErr.message || 'Your session has been revoked. Please sign in again.',
+          401
+        );
+        return;
+      }
+    }
   }
 
   // Active role can be explicitly requested via X-Active-Role header (SRS §2.1)

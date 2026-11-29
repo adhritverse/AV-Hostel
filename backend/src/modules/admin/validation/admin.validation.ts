@@ -75,6 +75,51 @@ export const updateUserStatusSchema = z
 export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
 
 /**
+ * Request body schema for POST /api/v1/admin/users (Admin Provisioning)
+ */
+export const createAdminUserSchema = z
+  .object({
+    email: z.string({ required_error: 'email is required' }).email('Invalid email address').trim(),
+    displayName: z.string({ required_error: 'displayName is required' }).min(2, 'Name must be at least 2 characters').trim(),
+    phone: z.string().trim().optional(),
+    roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]]).default(ROLE_KEYS.STUDENT_TENANT),
+    scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
+    scopeIds: z.array(z.string().trim()).default([]),
+  })
+  .strict();
+
+export type CreateAdminUserDto = z.infer<typeof createAdminUserSchema>;
+
+/**
+ * Request body schema for PATCH /api/v1/admin/users/:id
+ */
+export const updateAdminUserSchema = z
+  .object({
+    displayName: z.string().min(2, 'Name must be at least 2 characters').trim().optional(),
+    phone: z.string().trim().optional(),
+    avatarAssetId: z.string().trim().optional(),
+    status: z.enum(['active', 'suspended', 'pending']).optional(),
+  })
+  .strict();
+
+export type UpdateAdminUserDto = z.infer<typeof updateAdminUserSchema>;
+
+/**
+ * Request body schema for POST /api/v1/admin/users/:id/roles
+ */
+export const assignUserRoleSchema = z
+  .object({
+    roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]], {
+      required_error: 'roleKey is required',
+    }),
+    scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
+    scopeIds: z.array(z.string().trim()).default([]),
+  })
+  .strict();
+
+export type AssignUserRoleDto = z.infer<typeof assignUserRoleSchema>;
+
+/**
  * Query schema for GET /api/v1/admin/platform-managers
  */
 export const platformManagerQuerySchema = z
