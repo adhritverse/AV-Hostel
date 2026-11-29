@@ -17,7 +17,7 @@ import {
   generateUploadSignature,
   UploadSignatureResult,
 } from '../../../services/cloudinary.service';
-import { CityModel } from '../../../database/models/cities/City';
+import { CityModel, ICity } from '../../../database/models/cities/City';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
 
 export class PropertyNotFoundError extends Error {
@@ -161,12 +161,21 @@ export class PropertyService {
       throw new Error('Invalid owner user ID.');
     }
 
-    const slug = await this.generateUniqueSlug(dto.name, dto.city);
-
     let cityId: Types.ObjectId | undefined = undefined;
+    let canonicalCityName = dto.city.trim();
+
     if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
-      cityId = new Types.ObjectId(dto.cityId);
-    } else {
+      const cityDoc = await CityModel.findById(dto.cityId);
+      if (cityDoc) {
+        if (cityDoc.status !== 'active') {
+          throw new Error(`Cannot associate property with deactivated city '${cityDoc.name}'.`);
+        }
+        cityId = cityDoc._id as Types.ObjectId;
+        canonicalCityName = cityDoc.name;
+      }
+    }
+
+    if (!cityId) {
       const cityDoc = await CityModel.findOne({
         $or: [
           { normalizedName: dto.city.trim().toLowerCase() },
@@ -174,9 +183,15 @@ export class PropertyService {
         ],
       });
       if (cityDoc) {
+        if (cityDoc.status !== 'active') {
+          throw new Error(`Cannot associate property with deactivated city '${cityDoc.name}'.`);
+        }
         cityId = cityDoc._id as Types.ObjectId;
+        canonicalCityName = cityDoc.name;
       }
     }
+
+    const slug = await this.generateUniqueSlug(dto.name, canonicalCityName);
 
     const property = await PropertyModel.create({
       ownerId: new Types.ObjectId(ownerUserId),
@@ -184,7 +199,7 @@ export class PropertyService {
       slug,
       address: dto.address.trim(),
       locality: dto.locality.trim(),
-      city: dto.city.trim(),
+      city: canonicalCityName,
       cityId,
       geo: dto.geo ? { type: 'Point', coordinates: dto.geo.coordinates } : undefined,
       propertyType: dto.propertyType || 'hostel',
@@ -433,23 +448,34 @@ export class PropertyService {
 
     if (dto.address !== undefined) property.address = dto.address.trim();
     if (dto.locality !== undefined) property.locality = dto.locality.trim();
-    if (dto.city !== undefined) {
-      property.city = dto.city.trim();
+    if (dto.city !== undefined || dto.cityId !== undefined) {
+      const candidateCity = dto.city ? dto.city.trim() : property.city;
+      let resolvedCityDoc: ICity | null = null;
+
       if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
-        property.cityId = new Types.ObjectId(dto.cityId);
-      } else {
-        const cityDoc = await CityModel.findOne({
+        resolvedCityDoc = await CityModel.findById(dto.cityId);
+      }
+      if (!resolvedCityDoc && candidateCity) {
+        resolvedCityDoc = await CityModel.findOne({
           $or: [
-            { normalizedName: property.city.toLowerCase() },
-            { name: new RegExp(`^${property.city}$`, 'i') },
+            { normalizedName: candidateCity.toLowerCase() },
+            { name: new RegExp(`^${candidateCity}$`, 'i') },
           ],
         });
-        if (cityDoc) {
-          property.cityId = cityDoc._id as Types.ObjectId;
+      }
+
+      if (resolvedCityDoc) {
+        if (resolvedCityDoc.status !== 'active') {
+          throw new Error(`Cannot associate property with deactivated city '${resolvedCityDoc.name}'.`);
+        }
+        property.city = resolvedCityDoc.name;
+        property.cityId = resolvedCityDoc._id as Types.ObjectId;
+      } else if (dto.city !== undefined) {
+        property.city = dto.city.trim();
+        if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
+          property.cityId = new Types.ObjectId(dto.cityId);
         }
       }
-    } else if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
-      property.cityId = new Types.ObjectId(dto.cityId);
     }
     if (dto.geo !== undefined) {
       property.geo = { type: 'Point', coordinates: dto.geo.coordinates };

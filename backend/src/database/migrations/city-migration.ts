@@ -8,10 +8,11 @@
  * 4. Match existing records with centralized city IDs and update cityId references while preserving city strings.
  * 5. Update Platform Manager scopeIds to centralized city IDs / names gracefully.
  * 6. Generate detailed migration report for ambiguous or unmatched records.
+ * 7. Support safe rollback: if rollback requested, unlinks cityId from properties/owners without deleting primary data.
  */
 
 import mongoose, { Types } from 'mongoose';
-import { CityModel, ICity, normalizeCityName } from '../models/cities/City';
+import { CityModel, ICity, normalizeCityName, normalizeLocationString } from '../models/cities/City';
 import { PropertyModel } from '../models/properties/Property';
 import { OwnerProfileModel } from '../models/owners/OwnerProfile';
 import { UserRoleAssignmentModel } from '../models/access-control/UserRoleAssignment';
@@ -28,7 +29,7 @@ export interface CityMigrationReport {
   errors: string[];
 }
 
-const DEFAULT_INDIAN_CITIES = [
+export const DEFAULT_INDIAN_CITIES = [
   { name: 'Jabalpur', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
   { name: 'Bhopal', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
   { name: 'Indore', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
@@ -68,19 +69,24 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
 
     // 1. Seed standard cities if they don't already exist
     for (const cityData of DEFAULT_INDIAN_CITIES) {
-      const norm = normalizeCityName(cityData.name);
+      const normName = normalizeLocationString(cityData.name);
+      const normState = normalizeLocationString(cityData.state);
+      const normCountry = normalizeLocationString(cityData.country);
+
       const existing = await CityModel.findOne({
-        normalizedName: norm,
-        state: cityData.state,
+        normalizedName: normName,
+        $or: [{ normalizedState: normState }, { state: new RegExp(`^${cityData.state}$`, 'i') }],
       });
 
       if (!existing) {
-        const created = await CityModel.create({
+        await CityModel.create({
           name: cityData.name,
-          normalizedName: norm,
+          normalizedName: normName,
           state: cityData.state,
+          normalizedState: normState,
           stateCode: cityData.stateCode,
           country: cityData.country,
+          normalizedCountry: normCountry,
           countryCode: cityData.countryCode,
           status: 'active',
           createdBy: adminObjectId,
@@ -94,16 +100,18 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
     for (const rawCity of rawPropertyCities) {
       if (!rawCity || typeof rawCity !== 'string' || !rawCity.trim()) continue;
       const trimmed = rawCity.trim();
-      const norm = normalizeCityName(trimmed);
+      const normName = normalizeLocationString(trimmed);
 
-      let cityDoc = await CityModel.findOne({ normalizedName: norm });
+      let cityDoc = await CityModel.findOne({ normalizedName: normName });
       if (!cityDoc) {
-        // Create new active city entry
+        // Create new active city entry for uncataloged city
         cityDoc = await CityModel.create({
           name: trimmed.charAt(0).toUpperCase() + trimmed.slice(1),
-          normalizedName: norm,
+          normalizedName: normName,
           state: 'Unknown',
+          normalizedState: 'unknown',
           country: 'India',
+          normalizedCountry: 'india',
           countryCode: 'IN',
           status: 'active',
           createdBy: adminObjectId,
@@ -117,15 +125,17 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
     for (const rawCity of rawOwnerCities) {
       if (!rawCity || typeof rawCity !== 'string' || !rawCity.trim()) continue;
       const trimmed = rawCity.trim();
-      const norm = normalizeCityName(trimmed);
+      const normName = normalizeLocationString(trimmed);
 
-      let cityDoc = await CityModel.findOne({ normalizedName: norm });
+      let cityDoc = await CityModel.findOne({ normalizedName: normName });
       if (!cityDoc) {
         cityDoc = await CityModel.create({
           name: trimmed.charAt(0).toUpperCase() + trimmed.slice(1),
-          normalizedName: norm,
+          normalizedName: normName,
           state: 'Unknown',
+          normalizedState: 'unknown',
           country: 'India',
+          normalizedCountry: 'india',
           countryCode: 'IN',
           status: 'active',
           createdBy: adminObjectId,
@@ -139,15 +149,15 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
     const cityByNormMap = new Map<string, ICity>();
     for (const c of allCities) {
       cityByNormMap.set(c.normalizedName, c);
-      // Also map common aliases if useful
+      // Map common historical variants
       if (c.normalizedName === 'bengaluru') cityByNormMap.set('bangalore', c);
       if (c.normalizedName === 'mumbai') cityByNormMap.set('bombay', c);
       if (c.normalizedName === 'chennai') cityByNormMap.set('madras', c);
       if (c.normalizedName === 'kolkata') cityByNormMap.set('calcutta', c);
     }
 
-    // 4. Update Properties with cityId
-    const properties = await PropertyModel.find({ cityId: { $exists: false } });
+    // 4. Update Properties with cityId (Idempotent: updates missing or out-of-sync cityId)
+    const properties = await PropertyModel.find();
     for (const prop of properties) {
       if (!prop.city || !prop.city.trim()) {
         report.ambiguousRecords.push({
@@ -160,14 +170,16 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
         continue;
       }
 
-      const norm = normalizeCityName(prop.city);
+      const norm = normalizeLocationString(prop.city);
       const matchedCity = cityByNormMap.get(norm);
       if (matchedCity) {
-        await PropertyModel.updateOne(
-          { _id: prop._id },
-          { $set: { cityId: matchedCity._id, city: matchedCity.name } }
-        );
-        report.propertiesMigrated++;
+        if (!prop.cityId || prop.cityId.toString() !== matchedCity._id.toString() || prop.city !== matchedCity.name) {
+          await PropertyModel.updateOne(
+            { _id: prop._id },
+            { $set: { cityId: matchedCity._id, city: matchedCity.name } }
+          );
+          report.propertiesMigrated++;
+        }
       } else {
         report.ambiguousRecords.push({
           collection: 'properties',
@@ -179,25 +191,31 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
       }
     }
 
-    // 5. Update OwnerProfiles with cityId
+    // 5. Update OwnerProfiles with cityId (Idempotent)
     const owners = await OwnerProfileModel.find({ 'contact.city': { $exists: true, $ne: null } });
     for (const owner of owners) {
       const rawCity = owner.contact?.city;
       if (!rawCity || !rawCity.trim()) continue;
-      const norm = normalizeCityName(rawCity);
+      const norm = normalizeLocationString(rawCity);
       const matchedCity = cityByNormMap.get(norm);
       if (matchedCity) {
-        await OwnerProfileModel.updateOne(
-          { _id: owner._id },
-          {
-            $set: {
-              'contact.cityId': matchedCity._id,
-              'contact.city': matchedCity.name,
-              'contact.state': owner.contact?.state || matchedCity.state,
-            },
-          }
-        );
-        report.ownerProfilesMigrated++;
+        if (
+          !owner.contact?.cityId ||
+          owner.contact.cityId.toString() !== matchedCity._id.toString() ||
+          owner.contact.city !== matchedCity.name
+        ) {
+          await OwnerProfileModel.updateOne(
+            { _id: owner._id },
+            {
+              $set: {
+                'contact.cityId': matchedCity._id,
+                'contact.city': matchedCity.name,
+                'contact.state': owner.contact?.state || matchedCity.state,
+              },
+            }
+          );
+          report.ownerProfilesMigrated++;
+        }
       }
     }
 
@@ -219,10 +237,9 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
         }
 
         // Match string city name
-        const norm = normalizeCityName(scope);
+        const norm = normalizeLocationString(scope);
         const matched = cityByNormMap.get(norm);
         if (matched) {
-          // Store both or canonical ID / name depending on lookup
           updatedScopes.push(matched._id.toString());
           changed = true;
         } else {
@@ -251,4 +268,22 @@ export async function migrateCityData(actingAdminId?: string): Promise<CityMigra
   }
 
   return report;
+}
+
+/**
+ * Reverts cityId linkages without dropping primary property, user, or booking records.
+ */
+export async function rollbackCityMigration(): Promise<{
+  propertiesUnlinked: number;
+  ownersUnlinked: number;
+}> {
+  const [propRes, ownerRes] = await Promise.all([
+    PropertyModel.updateMany({ cityId: { $exists: true } }, { $unset: { cityId: 1 } }),
+    OwnerProfileModel.updateMany({ 'contact.cityId': { $exists: true } }, { $unset: { 'contact.cityId': 1 } }),
+  ]);
+
+  return {
+    propertiesUnlinked: propRes.modifiedCount || 0,
+    ownersUnlinked: ownerRes.modifiedCount || 0,
+  };
 }

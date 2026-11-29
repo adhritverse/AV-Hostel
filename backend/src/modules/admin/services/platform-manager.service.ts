@@ -15,6 +15,7 @@ import {
   UserAuthorizationContext,
 } from '../../../authorization/types';
 import { PermissionResolutionService } from '../../../authorization/permission-resolution.service';
+import { CityModel } from '../../../database/models/cities/City';
 import {
   PlatformManagerSummary,
   PlatformManagerPermissionGrant,
@@ -221,6 +222,25 @@ export class PlatformManagerService {
     const scopeType = dto.scopeType || (dto.assignedProperties?.length ? 'assigned_property' : 'assigned_city');
     const scopeIds = scopeType === 'assigned_property' ? (dto.assignedProperties || []) : (dto.assignedCities || []);
 
+    // 0. Enforce active cities check: only active registered cities can be newly assigned
+    if (scopeType === 'assigned_city' && dto.assignedCities && dto.assignedCities.length > 0) {
+      for (const cityIdentifier of dto.assignedCities) {
+        const cityDoc = Types.ObjectId.isValid(cityIdentifier)
+          ? await CityModel.findById(cityIdentifier)
+          : await CityModel.findOne({
+              $or: [
+                { normalizedName: cityIdentifier.trim().toLowerCase() },
+                { name: new RegExp(`^${cityIdentifier.trim()}$`, 'i') },
+              ],
+            });
+        if (cityDoc && cityDoc.status !== 'active') {
+          throw new ScopeValidationError(
+            `Cannot assign deactivated city '${cityDoc.name}' to Platform Manager.`
+          );
+        }
+      }
+    }
+
     // 1. Validate each permission grant proposal
     if (permissions && permissions.length > 0) {
       for (const p of permissions) {
@@ -404,6 +424,25 @@ export class PlatformManagerService {
         : dto.assignedCities !== undefined
         ? dto.assignedCities
         : assignment.scopeIds || [];
+
+    // Enforce active cities check on update
+    if (targetScopeType === 'assigned_city' && dto.assignedCities && dto.assignedCities.length > 0) {
+      for (const cityIdentifier of dto.assignedCities) {
+        const cityDoc = Types.ObjectId.isValid(cityIdentifier)
+          ? await CityModel.findById(cityIdentifier)
+          : await CityModel.findOne({
+              $or: [
+                { normalizedName: cityIdentifier.trim().toLowerCase() },
+                { name: new RegExp(`^${cityIdentifier.trim()}$`, 'i') },
+              ],
+            });
+        if (cityDoc && cityDoc.status !== 'active') {
+          throw new ScopeValidationError(
+            `Cannot assign deactivated city '${cityDoc.name}' to Platform Manager.`
+          );
+        }
+      }
+    }
 
     if (dto.permissions && dto.permissions.length > 0) {
       for (const p of dto.permissions) {

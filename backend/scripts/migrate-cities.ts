@@ -1,0 +1,54 @@
+import { connectDatabase, disconnectDatabase } from '../src/database/connection';
+import { runCityMigration, rollbackCityMigration } from '../src/database/migrations/city-migration';
+import { CityModel } from '../src/database/models/cities/City';
+
+async function main() {
+  const args = process.argv.slice(2);
+  const isDryRun = args.includes('--dry-run');
+  const isRollback = args.includes('--rollback');
+
+  console.log(`[City Migration CLI] Starting... Mode: ${isRollback ? 'ROLLBACK' : isDryRun ? 'DRY-RUN' : 'APPLY'}`);
+
+  try {
+    await connectDatabase();
+
+    // Ensure production indexes are verified
+    console.log('[City Migration CLI] Ensuring database indexes on City collection...');
+    await CityModel.init();
+    console.log('[City Migration CLI] Indexes synced successfully.');
+
+    if (isRollback) {
+      console.log('[City Migration CLI] Executing rollback...');
+      const rollbackResult = await rollbackCityMigration();
+      console.log(`[City Migration CLI] Rollback finished successfully. Affected properties: ${rollbackResult.unlinkedProperties}, Affected owners: ${rollbackResult.unlinkedOwners}`);
+    } else {
+      console.log(`[City Migration CLI] Executing migration (dryRun=${isDryRun})...`);
+      const report = await runCityMigration({ dryRun: isDryRun });
+      console.log('----------------------------------------------------');
+      console.log('MIGRATION REPORT:');
+      console.log(`- Total Legacy Property Cities: ${report.scannedProperties}`);
+      console.log(`- Total Legacy Owner Cities:    ${report.scannedOwners}`);
+      console.log(`- Unique Distinct Cities:       ${report.uniqueCitiesFound}`);
+      console.log(`- New Master Cities Created:    ${report.createdCities}`);
+      console.log(`- Existing Master Cities Matched:${report.matchedExistingCities}`);
+      console.log(`- Properties Updated with cityId:${report.updatedProperties}`);
+      console.log(`- Owners Updated with cityId:    ${report.updatedOwners}`);
+      if (report.ambiguousRecords.length > 0) {
+        console.warn(`- Ambiguous / Unmatched Records: ${report.ambiguousRecords.length}`);
+        console.warn(JSON.stringify(report.ambiguousRecords, null, 2));
+      } else {
+        console.log('- Ambiguous / Unmatched Records: 0 (Clean match)');
+      }
+      console.log('----------------------------------------------------');
+      console.log(isDryRun ? '[City Migration CLI] Dry-run complete. No data was mutated.' : '[City Migration CLI] Migration applied successfully.');
+    }
+  } catch (error) {
+    console.error('[City Migration CLI] Fatal migration error:', error);
+    process.exitCode = 1;
+  } finally {
+    await disconnectDatabase();
+    console.log('[City Migration CLI] Database connection closed.');
+  }
+}
+
+void main();

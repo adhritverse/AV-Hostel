@@ -2,12 +2,14 @@ import { Types } from 'mongoose';
 import {
   OwnerProfileModel,
   IOwnerProfile,
+  IOwnerContact,
   OwnerVerificationStatus,
 } from '../../../database/models/owners/OwnerProfile';
 import { UserRoleAssignmentModel, RoleModel } from '../../../database/models/access-control';
 import { UserModel } from '../../../database/models/users/User';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { CityModel } from '../../../database/models/cities/City';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
@@ -132,10 +134,37 @@ export class OwnerProfileService {
     }
 
     // 3. Create initial profile with verificationStatus: 'pending' (SRS §9)
+    const contactData = dto.contact ? { ...dto.contact } : {};
+    if (contactData.city || contactData.cityId) {
+      const candidateCity = contactData.city?.trim();
+      let cityDoc = null;
+      if (contactData.cityId && Types.ObjectId.isValid(contactData.cityId)) {
+        cityDoc = await CityModel.findById(contactData.cityId);
+      }
+      if (!cityDoc && candidateCity) {
+        cityDoc = await CityModel.findOne({
+          $or: [
+            { normalizedName: candidateCity.toLowerCase() },
+            { name: new RegExp(`^${candidateCity}$`, 'i') },
+          ],
+        });
+      }
+      if (cityDoc) {
+        if (cityDoc.status !== 'active') {
+          throw new Error(`Cannot associate profile with deactivated city '${cityDoc.name}'.`);
+        }
+        contactData.city = cityDoc.name;
+        contactData.cityId = cityDoc._id as any;
+        if (!contactData.state && cityDoc.state) {
+          contactData.state = cityDoc.state;
+        }
+      }
+    }
+
     const profile = await OwnerProfileModel.create({
       userId: userObjectId,
       businessName: dto.businessName.trim(),
-      contact: dto.contact ? { ...dto.contact } : {},
+      contact: contactData,
       verificationStatus: 'pending',
       documentRefs: (dto.documentRefs || []).map((d) => ({
         assetId: d.assetId.trim(),
@@ -171,10 +200,44 @@ export class OwnerProfileService {
 
     // 2. Update contact if provided
     if (dto.contact !== undefined) {
-      profile.contact = {
-        ...profile.contact,
-        ...dto.contact,
+      const mergedContact: IOwnerContact = {
+        phone: dto.contact.phone !== undefined ? dto.contact.phone : profile.contact?.phone,
+        alternatePhone: dto.contact.alternatePhone !== undefined ? dto.contact.alternatePhone : profile.contact?.alternatePhone,
+        email: dto.contact.email !== undefined ? dto.contact.email : profile.contact?.email,
+        address: dto.contact.address !== undefined ? dto.contact.address : profile.contact?.address,
+        city: dto.contact.city !== undefined ? dto.contact.city : profile.contact?.city,
+        cityId: profile.contact?.cityId || null,
+        state: dto.contact.state !== undefined ? dto.contact.state : profile.contact?.state,
+        pincode: dto.contact.pincode !== undefined ? dto.contact.pincode : profile.contact?.pincode,
       };
+
+      if (dto.contact.city || dto.contact.cityId) {
+        const candidateCity = dto.contact.city?.trim() || profile.contact?.city;
+        let cityDoc = null;
+        if (dto.contact.cityId && Types.ObjectId.isValid(dto.contact.cityId)) {
+          cityDoc = await CityModel.findById(dto.contact.cityId);
+        }
+        if (!cityDoc && candidateCity) {
+          cityDoc = await CityModel.findOne({
+            $or: [
+              { normalizedName: candidateCity.toLowerCase() },
+              { name: new RegExp(`^${candidateCity}$`, 'i') },
+            ],
+          });
+        }
+        if (cityDoc) {
+          if (cityDoc.status !== 'active') {
+            throw new Error(`Cannot associate profile with deactivated city '${cityDoc.name}'.`);
+          }
+          mergedContact.city = cityDoc.name;
+          mergedContact.cityId = cityDoc._id as Types.ObjectId;
+          if (!mergedContact.state && cityDoc.state) {
+            mergedContact.state = cityDoc.state;
+          }
+        }
+      }
+
+      profile.contact = mergedContact;
     }
 
     // 3. Update documentRefs if provided (appends new references)

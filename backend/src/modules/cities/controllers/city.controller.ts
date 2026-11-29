@@ -67,7 +67,7 @@ export class CityController {
   ): Promise<void> {
     try {
       const body = (req.validated?.body || req.body) as CreateCityDto;
-      const actingUserId = req.userContext?.user?._id?.toString() || req.auth?.userId;
+      const actingUserId = req.userContext?.internalUserId || req.auth?.userId;
 
       const city = await CityService.createCity(body, actingUserId);
       sendSuccess(res, city, 201);
@@ -92,7 +92,7 @@ export class CityController {
     try {
       const cityId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const body = (req.validated?.body || req.body) as UpdateCityDto;
-      const actingUserId = req.userContext?.user?._id?.toString() || req.auth?.userId;
+      const actingUserId = req.userContext?.internalUserId || req.auth?.userId;
 
       const city = await CityService.updateCity(cityId, body, actingUserId);
       sendSuccess(res, city, 200);
@@ -121,7 +121,7 @@ export class CityController {
     try {
       const cityId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const body = (req.validated?.body || req.body) as UpdateCityStatusDto;
-      const actingUserId = req.userContext?.user?._id?.toString() || req.auth?.userId;
+      const actingUserId = req.userContext?.internalUserId || req.auth?.userId;
 
       const city = await CityService.updateCityStatus(cityId, body.status, actingUserId);
       sendSuccess(res, city, 200);

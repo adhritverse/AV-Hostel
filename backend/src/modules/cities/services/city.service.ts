@@ -1,5 +1,11 @@
-import mongoose, { FilterQuery } from 'mongoose';
-import { CityModel, ICity, normalizeCityName, CityStatus } from '../../../database/models/cities/City';
+import mongoose from 'mongoose';
+import {
+  CityModel,
+  ICity,
+  normalizeCityName,
+  normalizeLocationString,
+  CityStatus,
+} from '../../../database/models/cities/City';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { UserRoleAssignmentModel } from '../../../database/models/access-control/UserRoleAssignment';
 import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
@@ -56,7 +62,7 @@ export class CityService {
     cities: ICity[];
     pagination: { page: number; limit: number; total: number; totalPages: number };
   }> {
-    const filter: FilterQuery<ICity> = { status: 'active' };
+    const filter: Record<string, any> = { status: 'active' };
 
     if (query.search) {
       const searchRegex = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -98,7 +104,7 @@ export class CityService {
     cities: CityWithCounts[];
     pagination: { page: number; limit: number; total: number; totalPages: number };
   }> {
-    const filter: FilterQuery<ICity> = {};
+    const filter: Record<string, any> = {};
 
     if (query.status && query.status !== 'all') {
       filter.status = query.status;
@@ -195,17 +201,33 @@ export class CityService {
 
   /**
    * Super Admin: Create a new city.
+   * Catches MongoDB duplicate key (E11000) under race conditions.
    */
   public static async createCity(
     dto: CreateCityDto,
     actingUserId?: string
   ): Promise<ICity> {
-    const norm = normalizeCityName(dto.name);
+    const normName = normalizeLocationString(dto.name);
+    const normState = normalizeLocationString(dto.state);
+    const normCountry = normalizeLocationString(dto.country || 'India');
 
-    // Prevent duplicate city records (normalizedName + state)
+    // Prevent duplicate city records (normalizedName + normalizedState + normalizedCountry)
     const existing = await CityModel.findOne({
-      normalizedName: norm,
-      state: new RegExp(`^${dto.state.trim()}$`, 'i'),
+      normalizedName: normName,
+      $and: [
+        {
+          $or: [
+            { normalizedState: normState },
+            { state: new RegExp(`^${dto.state.trim()}$`, 'i') },
+          ],
+        },
+        {
+          $or: [
+            { normalizedCountry: normCountry },
+            { country: new RegExp(`^${(dto.country || 'India').trim()}$`, 'i') },
+          ],
+        },
+      ],
     });
 
     if (existing) {
@@ -218,18 +240,29 @@ export class CityService {
       ? new mongoose.Types.ObjectId(actingUserId)
       : undefined;
 
-    const city = await CityModel.create({
-      name: dto.name.trim(),
-      normalizedName: norm,
-      state: dto.state.trim(),
-      stateCode: dto.stateCode?.trim().toUpperCase(),
-      country: dto.country?.trim() || 'India',
-      countryCode: dto.countryCode?.trim().toUpperCase() || 'IN',
-      status: dto.status || 'active',
-      createdBy,
-    });
+    try {
+      const city = await CityModel.create({
+        name: dto.name.trim(),
+        normalizedName: normName,
+        state: dto.state.trim(),
+        normalizedState: normState,
+        stateCode: dto.stateCode?.trim().toUpperCase(),
+        country: dto.country?.trim() || 'India',
+        normalizedCountry: normCountry,
+        countryCode: dto.countryCode?.trim().toUpperCase() || 'IN',
+        status: dto.status || 'active',
+        createdBy,
+      });
 
-    return city;
+      return city;
+    } catch (err: any) {
+      if (err.code === 11000 || err.name === 'MongoServerError') {
+        throw new CityDuplicateError(
+          `City '${dto.name}' in state '${dto.state}' already exists.`
+        );
+      }
+      throw err;
+    }
   }
 
   /**
@@ -245,16 +278,33 @@ export class CityService {
       throw new CityNotFoundError();
     }
 
-    if (dto.name || dto.state) {
+    if (dto.name || dto.state || dto.country) {
       const newName = dto.name ? dto.name.trim() : city.name;
       const newState = dto.state ? dto.state.trim() : city.state;
-      const newNorm = normalizeCityName(newName);
+      const newCountry = dto.country ? dto.country.trim() : city.country;
+
+      const newNormName = normalizeLocationString(newName);
+      const newNormState = normalizeLocationString(newState);
+      const newNormCountry = normalizeLocationString(newCountry);
 
       // Check duplicate with different ID
       const duplicate = await CityModel.findOne({
         _id: { $ne: city._id },
-        normalizedName: newNorm,
-        state: new RegExp(`^${newState}$`, 'i'),
+        normalizedName: newNormName,
+        $and: [
+          {
+            $or: [
+              { normalizedState: newNormState },
+              { state: new RegExp(`^${newState}$`, 'i') },
+            ],
+          },
+          {
+            $or: [
+              { normalizedCountry: newNormCountry },
+              { country: new RegExp(`^${newCountry}$`, 'i') },
+            ],
+          },
+        ],
       });
 
       if (duplicate) {
@@ -264,12 +314,14 @@ export class CityService {
       }
 
       city.name = newName;
-      city.normalizedName = newNorm;
+      city.normalizedName = newNormName;
       city.state = newState;
+      city.normalizedState = newNormState;
+      city.country = newCountry;
+      city.normalizedCountry = newNormCountry;
     }
 
     if (dto.stateCode !== undefined) city.stateCode = dto.stateCode.trim().toUpperCase();
-    if (dto.country !== undefined) city.country = dto.country.trim();
     if (dto.countryCode !== undefined) city.countryCode = dto.countryCode.trim().toUpperCase();
     if (dto.status !== undefined) city.status = dto.status;
 
@@ -277,14 +329,29 @@ export class CityService {
       city.updatedBy = new mongoose.Types.ObjectId(actingUserId);
     }
 
-    await city.save();
+    try {
+      await city.save();
+    } catch (err: any) {
+      if (err.code === 11000 || err.name === 'MongoServerError') {
+        throw new CityDuplicateError(
+          `City '${city.name}' in state '${city.state}' already exists.`
+        );
+      }
+      throw err;
+    }
 
-    // If city name updated, cascade update properties with matching cityId
+    // If city name updated, cascade update properties and owner profiles with matching cityId
     if (dto.name) {
-      await PropertyModel.updateMany(
-        { cityId: city._id },
-        { $set: { city: city.name } }
-      );
+      await Promise.all([
+        PropertyModel.updateMany(
+          { cityId: city._id },
+          { $set: { city: city.name } }
+        ),
+        OwnerProfileModel.updateMany(
+          { 'contact.cityId': city._id },
+          { $set: { 'contact.city': city.name } }
+        ),
+      ]);
     }
 
     return city;
@@ -321,7 +388,7 @@ export class CityService {
       throw new CityNotFoundError();
     }
 
-    // Check references
+    // Check references across properties and owner profiles
     const propCount = await PropertyModel.countDocuments({
       $or: [
         { cityId: city._id },
@@ -331,7 +398,20 @@ export class CityService {
 
     if (propCount > 0) {
       throw new CityReferencedError(
-        `Cannot delete city '${city.name}' because it is referenced by ${propCount} property records. Deactivate the city instead.`
+        `Cannot delete city '${city.name}' because it is referenced by ${propCount} property record(s). Deactivate the city instead.`
+      );
+    }
+
+    const ownerCount = await OwnerProfileModel.countDocuments({
+      $or: [
+        { 'contact.cityId': city._id },
+        { 'contact.city': new RegExp(`^${city.name.trim()}$`, 'i') },
+      ],
+    });
+
+    if (ownerCount > 0) {
+      throw new CityReferencedError(
+        `Cannot delete city '${city.name}' because it is referenced by ${ownerCount} owner profile(s). Deactivate the city instead.`
       );
     }
 

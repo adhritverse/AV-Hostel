@@ -17,6 +17,7 @@ export const cityApi = {
   /**
    * GET /api/v1/cities
    * Public or authenticated retrieval of active cities for dropdowns.
+   * forceRefresh bypasses the client-side TTL cache.
    */
   async getActiveCities(
     options: CityQueryOptions = {},
@@ -95,7 +96,7 @@ export const cityApi = {
   },
 
   /**
-   * Invalidate active cities cache (e.g. after Super Admin creates or updates a city).
+   * Invalidate active cities cache (called whenever a city is created, updated, or deactivated).
    */
   clearCache() {
     cachedActiveCities = null;

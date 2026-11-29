@@ -9,6 +9,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "migrate:cities": "tsx scripts/migrate-cities.ts",
+    "migrate:cities:dry": "tsx scripts/migrate-cities.ts --dry-run",
+    "migrate:cities:rollback": "tsx scripts/migrate-cities.ts --rollback",
     "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "keywords": [],

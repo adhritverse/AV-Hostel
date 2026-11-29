@@ -4,14 +4,19 @@ import express, { Express } from 'express';
 import { Types } from 'mongoose';
 import { adminRouter } from '../src/modules/admin/routes/admin.routes';
 import { cityPublicRouter } from '../src/modules/cities/routes/city.routes';
-import { CityModel, normalizeCityName } from '../src/database/models/cities/City';
+import { CityModel, normalizeCityName, normalizeLocationString } from '../src/database/models/cities/City';
 import { PropertyModel } from '../src/database/models/properties/Property';
+import { OwnerProfileModel } from '../src/database/models/owners/OwnerProfile';
 import { UserRoleAssignmentModel } from '../src/database/models/access-control/UserRoleAssignment';
 import { CityService, CityDuplicateError, CityReferencedError } from '../src/modules/cities/services/city.service';
+import { PropertyService } from '../src/modules/properties/services/property.service';
+import { OwnerProfileService } from '../src/modules/owners/services/owner-profile.service';
+import { PlatformManagerService } from '../src/modules/admin/services/platform-manager.service';
+import { migrateCityData, rollbackCityMigration } from '../src/database/migrations/city-migration';
 import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types';
 import { errorHandler } from '../src/middleware/errorHandler';
 
-describe('Centralized City Management System', () => {
+describe('Centralized City Management System — Strict Production Audit Suite', () => {
   function createTestApp(authConfig?: {
     userId?: string;
     userContext?: UserAuthorizationContext;
@@ -79,25 +84,53 @@ describe('Centralized City Management System', () => {
     };
   }
 
-  describe('1. Normalization & Duplicate Prevention (Unit)', () => {
-    it('should correctly normalize city names (trim, lowercase, collapse spaces)', () => {
-      assert.strictEqual(normalizeCityName('  New   Delhi  '), 'new delhi');
-      assert.strictEqual(normalizeCityName('Jabalpur'), 'jabalpur');
-      assert.strictEqual(normalizeCityName('  MUMBAI  '), 'mumbai');
+  describe('1. Normalization & Pre-save Consistency (Unit)', () => {
+    it('should normalize names, states and countries across variations', () => {
+      assert.strictEqual(normalizeLocationString('  New   Delhi  '), 'new delhi');
+      assert.strictEqual(normalizeLocationString('Jabalpur'), 'jabalpur');
+      assert.strictEqual(normalizeLocationString('  Madhya    Pradesh '), 'madhya pradesh');
+      assert.strictEqual(normalizeLocationString(' INDIA  '), 'india');
     });
 
-    it('should reject duplicate city creation with case variations', async () => {
+    it('should reject duplicate city creation on existing record match', async () => {
       (CityModel.findOne as any) = async () => ({
         _id: new Types.ObjectId(),
         name: 'Jabalpur',
         normalizedName: 'jabalpur',
         state: 'Madhya Pradesh',
+        normalizedState: 'madhya pradesh',
+        country: 'India',
+        normalizedCountry: 'india',
       });
 
       await assert.rejects(
         async () => {
           await CityService.createCity({
             name: '  jabalpur  ',
+            state: 'Madhya   Pradesh',
+            country: 'India',
+          });
+        },
+        (err: any) => {
+          assert.ok(err instanceof CityDuplicateError);
+          assert.match(err.message, /already exists/i);
+          return true;
+        }
+      );
+    });
+
+    it('should catch Mongo E11000 duplicate key exception under concurrent race conditions', async () => {
+      (CityModel.findOne as any) = async () => null; // Passed pre-check
+      (CityModel.create as any) = async () => {
+        const error: any = new Error('E11000 duplicate key error collection: cities index: normalizedName_1_normalizedState_1_normalizedCountry_1');
+        error.code = 11000;
+        throw error;
+      };
+
+      await assert.rejects(
+        async () => {
+          await CityService.createCity({
+            name: 'Bhopal',
             state: 'Madhya Pradesh',
           });
         },
@@ -111,7 +144,7 @@ describe('Centralized City Management System', () => {
   });
 
   describe('2. Super Admin Authorization & Role Boundaries (HTTP)', () => {
-    it('Super Admin can list admin cities with counts (HTTP 200)', async () => {
+    it('Super Admin can list admin cities with property and manager counts (HTTP 200)', async () => {
       const app = createTestApp({
         userId: 'clerk_admin_001',
         userContext: createSuperAdminContext(),
@@ -186,7 +219,7 @@ describe('Centralized City Management System', () => {
       const port = (server.address() as any).port;
 
       try {
-        (CityModel.findOne as any) = async () => null; // No duplicate
+        (CityModel.findOne as any) = async () => null;
         const fakeCityId = new Types.ObjectId();
         (CityModel.create as any) = async (data: any) => ({
           _id: fakeCityId,
@@ -251,7 +284,7 @@ describe('Centralized City Management System', () => {
 
   describe('3. Public / Form Dropdown Listing API', () => {
     it('GET /api/v1/cities returns only active cities for forms (HTTP 200)', async () => {
-      const app = createTestApp(); // No auth required for public cities dropdown
+      const app = createTestApp();
       const server = app.listen(0);
       await new Promise((resolve) => server.once('listening', resolve));
       const port = (server.address() as any).port;
@@ -295,7 +328,7 @@ describe('Centralized City Management System', () => {
         normalizedName: 'jabalpur',
       };
       (CityModel.findById as any) = async () => cityDoc;
-      (PropertyModel.countDocuments as any) = async () => 3; // 3 properties reference this city
+      (PropertyModel.countDocuments as any) = async () => 3;
 
       await assert.rejects(
         async () => {
@@ -303,10 +336,99 @@ describe('Centralized City Management System', () => {
         },
         (err: any) => {
           assert.ok(err instanceof CityReferencedError);
-          assert.match(err.message, /referenced by 3 property records/i);
+          assert.match(err.message, /referenced by 3 property record/i);
           return true;
         }
       );
+    });
+
+    it('should reject deletion of cities referenced by owner profiles', async () => {
+      const cityDoc: any = {
+        _id: new Types.ObjectId(),
+        name: 'Bhopal',
+        normalizedName: 'bhopal',
+      };
+      (CityModel.findById as any) = async () => cityDoc;
+      (PropertyModel.countDocuments as any) = async () => 0;
+      (OwnerProfileModel.countDocuments as any) = async () => 2;
+
+      await assert.rejects(
+        async () => {
+          await CityService.deleteCity(cityDoc._id.toString());
+        },
+        (err: any) => {
+          assert.ok(err instanceof CityReferencedError);
+          assert.match(err.message, /referenced by 2 owner profile/i);
+          return true;
+        }
+      );
+    });
+  });
+
+  describe('5. Synchronization & Inactive City Safeguards', () => {
+    it('Property creation rejects associating with a deactivated city', async () => {
+      const deactivatedCity: any = {
+        _id: new Types.ObjectId(),
+        name: 'Old City',
+        status: 'inactive',
+      };
+      (CityModel.findById as any) = async () => deactivatedCity;
+
+      await assert.rejects(
+        async () => {
+          await PropertyService.createProperty(new Types.ObjectId().toString(), {
+            name: 'Sample Hostel',
+            address: '123 Main St',
+            locality: 'Civil Lines',
+            city: 'Old City',
+            cityId: deactivatedCity._id.toString(),
+            propertyType: 'hostel',
+            genderCategory: 'coed',
+          });
+        },
+        (err: any) => {
+          assert.match(err.message, /deactivated city/i);
+          return true;
+        }
+      );
+    });
+
+    it('Platform Manager creation rejects assignedCities containing deactivated city', async () => {
+      const inactiveCity: any = {
+        _id: new Types.ObjectId(),
+        name: 'InactiveCity',
+        status: 'inactive',
+      };
+      (CityModel.findOne as any) = async () => inactiveCity;
+
+      await assert.rejects(
+        async () => {
+          await PlatformManagerService.createPlatformManager(
+            {
+              email: 'manager@avhostels.com',
+              displayName: 'City Manager',
+              scopeType: 'assigned_city',
+              assignedCities: ['InactiveCity'],
+            },
+            createSuperAdminContext()
+          );
+        },
+        (err: any) => {
+          assert.match(err.message, /deactivated city/i);
+          return true;
+        }
+      );
+    });
+  });
+
+  describe('6. Migration Idempotency & Rollback Verification', () => {
+    it('should run rollback unlinking cityId from properties and owners safely', async () => {
+      (PropertyModel.updateMany as any) = async () => ({ modifiedCount: 4 });
+      (OwnerProfileModel.updateMany as any) = async () => ({ modifiedCount: 2 });
+
+      const rollbackReport = await rollbackCityMigration();
+      assert.strictEqual(rollbackReport.propertiesUnlinked, 4);
+      assert.strictEqual(rollbackReport.ownersUnlinked, 2);
     });
   });
 });
