@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import {
-  AdminNavItem,
-  ADMIN_NAVIGATION,
+  RoleNavItem,
+  getNavigationForRole,
   isRouteActive,
   isGroupActive,
 } from './AdminNavigation';
@@ -20,16 +21,18 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
   onClose,
 }) => {
   const pathname = usePathname();
+  const { activeWorkspace, activeRoleKey } = useWorkspace();
+  const navigationItems = getNavigationForRole(activeRoleKey);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   // Auto-expand group if active
   useEffect(() => {
-    ADMIN_NAVIGATION.forEach((item) => {
+    navigationItems.forEach((item) => {
       if (item.children && isGroupActive(item, pathname)) {
         setExpandedGroups((prev) => ({ ...prev, [item.id]: true }));
       }
     });
-  }, [pathname]);
+  }, [pathname, navigationItems]);
 
   // Close mobile drawer on navigation change
   useEffect(() => {
@@ -73,10 +76,10 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Super Admin
+                AV-Hostel
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#87BCE6] uppercase">
-                Command Center
+                {activeWorkspace?.roleName || 'Workspace'}
               </span>
             </div>
           </div>
@@ -94,7 +97,7 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
 
         {/* Links list */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {ADMIN_NAVIGATION.map((item) => {
+          {navigationItems.map((item) => {
             const hasChildren = Boolean(item.children && item.children.length > 0);
             const active = isRouteActive(item.href, pathname);
             const groupActive = hasChildren && isGroupActive(item, pathname);
@@ -176,8 +179,8 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
         {/* Footer info */}
         <div className="p-3 border-t border-[#1B2A4A] bg-[#08101E] text-[10px] text-slate-400">
           <div className="flex items-center justify-between">
-            <span className="font-mono">Scope: platform_all</span>
-            <span className="text-[#87BCE6]">Super Admin</span>
+            <span className="font-mono">Scope: {activeWorkspace?.scopeType || 'own_record'}</span>
+            <span className="text-[#87BCE6]">{activeWorkspace?.roleName || 'Workspace'}</span>
           </div>
         </div>
       </div>

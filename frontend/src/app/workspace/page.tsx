@@ -4,9 +4,6 @@ import React from 'react';
 import { AppShell } from '../../components/shell/AppShell';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Card } from '../../design-system/Card';
-import { Badge } from '../../design-system/Badge';
-import { Button } from '../../design-system/Button';
 import { SuperAdminDashboardSection } from '../../components/dashboard/SuperAdminDashboardSection';
 import { PlatformManagerDashboardSection } from '../../components/dashboard/PlatformManagerDashboardSection';
 import { OwnerDashboardSection } from '../../components/dashboard/OwnerDashboardSection';
@@ -23,105 +20,110 @@ export default function WorkspacePage() {
   return (
     <AppShell>
       <div className="space-y-8">
-        {/* Welcome Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {/* Workspace Identity Ribbon */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200/80">
           <div>
             <div className="inline-flex items-center gap-2 mb-2">
-              <Badge variant="lime" dot>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Active Workspace
-              </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
-                Scope: {activeWorkspace?.scopeType || 'unassigned'}
+              </span>
+              <span className="text-xs text-slate-500 font-mono bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                Scope: {activeWorkspace?.scopeType || 'own_record'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Welcome, {user?.displayName || 'Resident'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
-              Operating in <strong className="text-[#1769AA]">{activeWorkspace?.roleName}</strong> workspace context.
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+              Operating in <strong className="text-[#1769AA] font-semibold">{activeWorkspace?.roleName}</strong> workspace context.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button href="/workspace/profile" variant="secondary" size="sm">
+          <div className="flex items-center gap-2.5">
+            <a
+              href="/workspace/profile"
+              className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+            >
               Edit Profile
-            </Button>
-            <Button href="#quick-actions" variant="primary" size="sm" arrowIcon>
-              Quick Actions
-            </Button>
+            </a>
+            <a
+              href="#quick-actions"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors shadow-2xs"
+            >
+              <span>Quick Actions</span>
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </a>
           </div>
         </div>
 
-        {/* Current Active Context Card */}
+        {/* Workspace Authority & Multi-Role Context */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card
-            variant="base"
-            padding="lg"
-            rounded="card"
-            className="lg:col-span-2 space-y-5"
-          >
+          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#0B1F3A]">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
                 Workspace Authority & Profile Context
               </h2>
-              <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-semibold border border-emerald-200">
-                Status: {user?.status === 'active' ? 'Active' : user?.status}
+              <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md font-semibold border border-emerald-200">
+                Status: {user?.status === 'active' ? 'Active' : user?.status || 'Active'}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-              <div className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#D8E3EF]">
-                <span className="block text-[11px] font-semibold uppercase text-[#5A7184] tracking-wider">
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
+                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
                   Active Role
                 </span>
-                <span className="font-bold text-[#1769AA] text-sm mt-0.5 block">
+                <span className="font-bold text-[#1769AA] text-sm mt-1 block">
                   {activeWorkspace?.roleName || 'Unassigned'}
                 </span>
               </div>
 
-              <div className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#D8E3EF]">
-                <span className="block text-[11px] font-semibold uppercase text-[#5A7184] tracking-wider">
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
+                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
                   Authority Scope
                 </span>
-                <code className="font-mono text-xs text-[#0B1F3A] font-semibold mt-0.5 block">
-                  {activeWorkspace?.scopeType}
+                <code className="font-mono text-xs text-slate-800 font-semibold mt-1 block">
+                  {activeWorkspace?.scopeType || 'own_record'}
                 </code>
               </div>
 
-              <div className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#D8E3EF]">
-                <span className="block text-[11px] font-semibold uppercase text-[#5A7184] tracking-wider">
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
+                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
                   Primary Email
                 </span>
-                <span className="font-medium text-[#0B1F3A] truncate block mt-0.5">
+                <span className="font-medium text-slate-800 truncate block mt-1">
                   {user?.email}
                 </span>
               </div>
 
-              <div className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#D8E3EF]">
-                <span className="block text-[11px] font-semibold uppercase text-[#5A7184] tracking-wider">
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
+                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
                   Phone Contact
                 </span>
-                <span className="font-medium text-[#0B1F3A] block mt-0.5">
+                <span className="font-medium text-slate-800 block mt-1">
                   {user?.phone || 'Not provided'}
                 </span>
               </div>
             </div>
 
-            <div className="p-3 bg-[#EAF3FB] rounded-xl text-xs text-[#20344D] flex items-center justify-between">
+            <div className="p-3.5 bg-blue-50/40 rounded-xl border border-blue-100 text-xs text-slate-600 flex items-center justify-between">
               <span>
                 Backend synchronization confirmed via Clerk authentication token.
               </span>
-              <span className="font-mono text-[11px] text-[#5A7184]">
+              <span className="font-mono text-[11px] text-slate-500">
                 ID: {user?.id.substring(0, 8)}...
               </span>
             </div>
-          </Card>
+          </div>
 
           {/* Assigned Workspaces / Switcher Card */}
-          <Card variant="soft" padding="lg" rounded="card" className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] p-6 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-[#0B1F3A]">Assigned Role Workspaces</h3>
-              <p className="text-xs text-[#5A7184] mt-0.5">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700">Assigned Role Workspaces</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
                 {availableRoles.length > 1
                   ? 'Switch between your assigned functional roles.'
                   : 'Your account is currently assigned 1 role.'}
@@ -134,24 +136,24 @@ export default function WorkspacePage() {
                 return (
                   <div
                     key={role.assignmentId}
-                    className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                    className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
                       isActive
-                        ? 'bg-white border-[#1769AA] shadow-xs'
-                        : 'bg-white/60 border-[#D8E3EF] hover:bg-white'
+                        ? 'bg-blue-50/40 border-[#1769AA] shadow-2xs'
+                        : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#0B1F3A] truncate">
+                        <span className="text-xs font-bold text-slate-900 truncate">
                           {role.roleName}
                         </span>
                         {isActive && (
-                          <span className="text-[10px] bg-[#1769AA] text-[#1769AA] px-1.5 py-0.2 rounded-full font-medium">
+                          <span className="text-[10px] bg-[#1769AA] text-white px-2 py-0.5 rounded-md font-semibold">
                             Active
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] font-mono text-[#5A7184]">
+                      <span className="text-[10px] font-mono text-slate-500">
                         {role.scopeType}
                       </span>
                     </div>
@@ -160,7 +162,7 @@ export default function WorkspacePage() {
                       <button
                         onClick={() => switchWorkspace(role.roleKey)}
                         disabled={isSwitching}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors shrink-0"
+                        className="text-xs font-semibold px-3 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
                       >
                         {isSwitching ? '...' : 'Switch'}
                       </button>
@@ -169,670 +171,280 @@ export default function WorkspacePage() {
                 );
               })}
             </div>
-          </Card>
+          </div>
         </div>
 
-        {/* Super Admin Dashboard View (SRS §4.2, §6.2, §7.3) */}
+        {/* Super Admin Dashboard View */}
         {isSuperAdmin && <SuperAdminDashboardSection />}
 
-        {/* Platform Manager Dashboard View (SRS §4.3, §7.3) */}
+        {/* Platform Manager Dashboard View */}
         {isPlatformManager && <PlatformManagerDashboardSection />}
 
-        {/* Owner Dashboard View (SRS §4.4, §7.4) */}
+        {/* Owner Dashboard View */}
         {isOwner && <OwnerDashboardSection />}
 
-        {/* Property Manager / Warden Dashboard View (SRS §4.6, §7.5) */}
+        {/* Property Manager / Warden Dashboard View */}
         {isWarden && <WardenDashboardSection />}
 
-        {/* Student / Tenant Dashboard View (SRS §4.5, §7.6) */}
+        {/* Student / Tenant Dashboard View */}
         {isStudent && <StudentDashboardSection />}
 
-        {/* Role-Specific Functional Panels (Permission-Aware UI Foundation) */}
-        <div id="quick-actions" className="space-y-4">
-          <h2 className="text-lg font-bold text-[#0B1F3A]">
+        {/* Role-Specific Functional Panels */}
+        <div id="quick-actions" className="space-y-4 pt-4 border-t border-slate-200/80">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
             Workspace Actions & Capabilities
           </h2>
 
           {isStudent && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Discovery
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Browse Accommodations</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Filter properties by city, gender policy, and room sharing with transparent pricing.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/marketplace" variant="secondary" size="sm" arrowIcon>
-                    Explore
-                  </Button>
-                  <Button href="/workspace/saved" variant="secondary" size="sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                    Discovery
+                  </span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Browse Hostels</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Filter properties by city, gender policy, and room sharing with transparent pricing.
+                  </p>
+                </div>
+                <div className="pt-3 flex gap-2">
+                  <a
+                    href="/marketplace"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors"
+                  >
+                    <span>Explore</span>
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </a>
+                  <a
+                    href="/workspace/saved"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
                     Saved
-                  </Button>
+                  </a>
                 </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Pipeline
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Enquiries & Visits</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Track responses to questions and manage scheduled physical or virtual property visits.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/enquiries" variant="secondary" size="sm">
-                    Enquiries
-                  </Button>
-                  <Button href="/workspace/visits" variant="secondary" size="sm">
-                    Visits
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Reservations & Stay
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Bookings & Bed Allocation</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Track accepted booking reservations and active room and bed assignments.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/bookings" variant="secondary" size="sm">
-                    Bookings
-                  </Button>
-                  <Button href="/workspace/allocations" variant="secondary" size="sm">
-                    My Bed
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Compliance & Legal
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Agreement & KYC Documents</h3>
-                <p className="text-xs text-[#5A7184]">
-                  View signed rental agreement contracts and manage mandatory resident KYC files.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/agreements" variant="secondary" size="sm">
-                    Agreement
-                  </Button>
-                  <Button href="/workspace/documents" variant="secondary" size="sm">
-                    Documents
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Payments & Dues
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Rent Invoices & Receipts</h3>
-                <p className="text-xs text-[#5A7184]">
-                  View monthly rent invoices, submit manual payment claims, and check deposit balance.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/finance" variant="secondary" size="sm" arrowIcon>
-                    View Invoices & Dues
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Help & Care
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Complaints & Requests</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Log hostel room or facility issues, track repair timelines, and verify resolution.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/operations" variant="secondary" size="sm" arrowIcon>
-                    Report Issue
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Community & Notices
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Notice Board & Visitors</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Check hostel announcements, emergency alerts, and register visitor gate-passes.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/notices" variant="secondary" size="sm">
-                    Notices
-                  </Button>
-                  <Button href="/workspace/visitors" variant="secondary" size="sm">
-                    Visitors
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Departure & Exit
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Move-out & Deposit Refund</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Submit move-out notice, provide bank details for deposit refund, and track settlement.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/move-out" variant="secondary" size="sm" arrowIcon>
-                    Move-out Request
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Assistance
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Support & Notifications</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Submit official support tickets, check responses, and view your activity alerts.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/support" variant="secondary" size="sm">
-                    Support Desk
-                  </Button>
-                  <Button href="/workspace/notifications" variant="secondary" size="sm">
-                    Alerts
-                  </Button>
-                </div>
-              </Card>
-            </div>
-          )}
-
-          {isOwner && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Inventory
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Hostel Properties & Rooms</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Manage buildings, floors, rooms, bed counts, and submit listings for verification.
-                  </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/properties" variant="secondary" size="sm" arrowIcon>
-                      Manage Properties
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Reservations
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Booking Requests</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Review, accept, or reject student reservation requests with bed-level checks.
-                  </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/bookings" variant="secondary" size="sm">
-                      Manage Bookings
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Inquiries & Leads
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Enquiries & Visits</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Answer tenant inquiries and schedule property visits with outcome logs.
-                  </p>
-                  <div className="pt-2 flex gap-2">
-                    <Button href="/workspace/enquiries" variant="secondary" size="sm">
-                      Enquiries
-                    </Button>
-                    <Button href="/workspace/visits" variant="secondary" size="sm">
-                      Visits
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Onboarding & KYC
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Business Profile & Compliance</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Configure commercial entity details and attach business KYC documents.
-                  </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/owner/profile" variant="secondary" size="sm">
-                      Owner Profile
-                    </Button>
-                  </div>
-                </Card>
               </div>
 
-              {/* F4 Operational Resident Hub for Owners */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Residents
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                    Pipeline
                   </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Tenants & Onboarding</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Register resident tenants, verify student IDs, and manage emergency contacts.
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Enquiries & Visits</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Track responses to questions and manage scheduled physical or virtual property visits.
                   </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/tenants" variant="secondary" size="sm" arrowIcon>
-                      Manage Tenants
-                    </Button>
-                  </div>
-                </Card>
+                </div>
+                <div className="pt-3 flex gap-2">
+                  <a
+                    href="/workspace/enquiries"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    Enquiries
+                  </a>
+                  <a
+                    href="/workspace/visits"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    Visits
+                  </a>
+                </div>
+              </div>
 
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Occupancy
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                    Reservations
                   </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Bed Allocations</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Allocate available beds to onboarded residents, manage room transfers and check-outs.
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Bookings & Bed Allocation</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Track accepted booking reservations and active room and bed assignments.
                   </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/allocations" variant="secondary" size="sm" arrowIcon>
-                      Allocations Hub
-                    </Button>
-                  </div>
-                </Card>
+                </div>
+                <div className="pt-3 flex gap-2">
+                  <a
+                    href="/workspace/bookings"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    Bookings
+                  </a>
+                  <a
+                    href="/workspace/allocations"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    My Bed
+                  </a>
+                </div>
+              </div>
 
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Contracts
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                    Finance & Leases
                   </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Rental Agreements</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Draft rental contracts, attach signed documents, and track expiration & terminations.
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Invoices & Agreements</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Review and settle monthly invoices, claim payments, and sign lease agreements.
                   </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/agreements" variant="secondary" size="sm" arrowIcon>
-                      Manage Agreements
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+                </div>
+                <div className="pt-3 flex gap-2">
+                  <a
+                    href="/workspace/finance"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
                     Finances
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Invoices, Payments & Deposits</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Generate rent invoices, verify offline payment claims, and process deposit settlements.
-                  </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/finance" variant="secondary" size="sm" arrowIcon>
-                      Financial Hub
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Operations
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Complaints & Maintenance</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Resolve resident complaints, assign work orders, and track facility maintenance expenses.
-                  </p>
-                  <div className="pt-2">
-                    <Button href="/workspace/operations" variant="secondary" size="sm" arrowIcon>
-                      Operations Hub
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Community & Security
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Notices & Visitors</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Publish resident announcements and monitor visitor entries and gate-passes.
-                  </p>
-                  <div className="pt-2 flex gap-2">
-                    <Button href="/workspace/notices" variant="secondary" size="sm">
-                      Notices
-                    </Button>
-                    <Button href="/workspace/visitors" variant="secondary" size="sm">
-                      Visitors
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Roll Call & Exit
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Attendance & Move-Out</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Monitor daily roll call sheets and review move-out requests and deposit refunds.
-                  </p>
-                  <div className="pt-2 flex gap-2">
-                    <Button href="/workspace/attendance" variant="secondary" size="sm">
-                      Attendance
-                    </Button>
-                    <Button href="/workspace/move-out" variant="secondary" size="sm">
-                      Move-Out
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                  <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                    Governance & Help
-                  </span>
-                  <h3 className="font-bold text-sm text-[#0B1F3A]">Audit Trail & Support</h3>
-                  <p className="text-xs text-[#5A7184]">
-                    Inspect property audit events and submit platform assistance tickets.
-                  </p>
-                  <div className="pt-2 flex gap-2">
-                    <Button href="/workspace/audit" variant="secondary" size="sm">
-                      Audit Logs
-                    </Button>
-                    <Button href="/workspace/support" variant="secondary" size="sm">
-                      Support
-                    </Button>
-                  </div>
-                </Card>
+                  </a>
+                  <a
+                    href="/workspace/agreements"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    Agreement
+                  </a>
+                </div>
               </div>
             </div>
           )}
 
           {isWarden && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Residents & Beds
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Tenants & Allocations</h3>
-                <p className="text-xs text-[#5A7184]">
-                  View resident profiles, manage bed allocations, room transfers, and checkout inspections.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Button href="/workspace/tenants" variant="secondary" size="sm">
-                    Tenants
-                  </Button>
-                  <Button href="/workspace/allocations" variant="secondary" size="sm">
-                    Allocations
-                  </Button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Roll Call</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Attendance Verification</h3>
+                  <p className="text-xs text-slate-500 mt-1">Record daily night roll-call status for resident students.</p>
                 </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Agreements
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Rental Contracts</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Verify signed student rental agreements and track validity periods across assigned properties.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/agreements" variant="secondary" size="sm">
-                    Agreements
-                  </Button>
+                <div className="pt-3">
+                  <a href="/workspace/attendance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                    Roll Call
+                  </a>
                 </div>
-              </Card>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Daily Roll Call
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Night Attendance</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Record nightly attendance roll calls with idempotent daily record checks.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/attendance" variant="secondary" size="sm" arrowIcon>
-                    Record Roll Call
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Security</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Visitor Entry Passes</h3>
+                  <p className="text-xs text-slate-500 mt-1">Authorize, check-in, and check-out guest visitors.</p>
                 </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Security
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Visitor Gate-Passes</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Approve visitor entry passes and check in guests for resident visits.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/visitors" variant="secondary" size="sm">
+                <div className="pt-3">
+                  <a href="/workspace/visitors" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Visitor Logs
-                  </Button>
+                  </a>
                 </div>
-              </Card>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Community & Notices
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Notice Board</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Post announcements, maintenance schedules, and important hostel updates.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/notices" variant="secondary" size="sm">
-                    Notice Board
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Maintenance</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Complaints & Requests</h3>
+                  <p className="text-xs text-slate-500 mt-1">Triage and resolve resident maintenance issues.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/operations" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    Complaints
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Departure & Exit
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Move-Out Inspections</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Review student move-out requests, verify room conditions, and process clearances.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/move-out" variant="secondary" size="sm">
-                    Move-Out Requests
-                  </Button>
+          {isOwner && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Inventory</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Properties & Beds</h3>
+                  <p className="text-xs text-slate-500 mt-1">Configure buildings, floors, rooms, and bed allocations.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/properties" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                    Properties
+                  </a>
+                </div>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Operations
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Complaints & Maintenance</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Resolve resident complaints, monitor work orders, and conduct move-out room inspections.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/operations" variant="secondary" size="sm" arrowIcon>
-                    Operations Hub
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Tenancy</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Tenants & KYC</h3>
+                  <p className="text-xs text-slate-500 mt-1">Audit resident KYC dossiers and bed allocations.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/tenants" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    Tenants
+                  </a>
+                </div>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Finance
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Rent Dues & Payments</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Track resident rent dues and record offline payment collections on assigned hostels.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/finance" variant="secondary" size="sm" arrowIcon>
-                    View Dues
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Finances</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Invoices & Collections</h3>
+                  <p className="text-xs text-slate-500 mt-1">Generate invoices and verify student payments.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/finance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    Finances
+                  </a>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Compliance</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Entity & Onboarding</h3>
+                  <p className="text-xs text-slate-500 mt-1">Commercial KYC profile and business documents.</p>
+                </div>
+                <div className="pt-3">
+                  <a href="/workspace/owner/profile" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    KYC Profile
+                  </a>
+                </div>
+              </div>
             </div>
           )}
 
           {isPlatformManager && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  City Scope
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Property Verifications</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Review newly submitted hostel listings in your assigned city scope.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/verifications" variant="secondary" size="sm" arrowIcon>
-                    Review Queue
-                  </Button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Municipal Audits</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Property Queue</h3>
+                  <p className="text-xs text-slate-500 mt-1">Audit hostel verification applications within assigned city.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/verifications" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                    Audit Queue
+                  </a>
+                </div>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Compliance
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Owner KYC Audits</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Inspect submitted government IDs and ownership deeds.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/owner-kyc" variant="secondary" size="sm" arrowIcon>
-                    Audit KYC
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">KYC Compliance</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">Owner Approvals</h3>
+                  <p className="text-xs text-slate-500 mt-1">Inspect owner commercial registrations in municipal jurisdiction.</p>
                 </div>
-              </Card>
+                <div className="pt-3">
+                  <a href="/workspace/owner-kyc" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    Review Owners
+                  </a>
+                </div>
+              </div>
 
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Support & Audit
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Support Desk</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Resolve city-level resident and owner support tickets and queries.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/support" variant="secondary" size="sm">
-                    Manage Tickets
-                  </Button>
+              <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Marketplace</span>
+                  <h3 className="font-bold text-sm text-slate-900 mt-1">City Telemetry</h3>
+                  <p className="text-xs text-slate-500 mt-1">Inspect booking velocity and occupancy rates across the city.</p>
                 </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Analytics
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Marketplace Metrics</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Track occupancy rates, inventory, and listings telemetry in assigned cities.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/metrics" variant="secondary" size="sm" arrowIcon>
-                    View Metrics
-                  </Button>
+                <div className="pt-3">
+                  <a href="/workspace/metrics" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                    City Metrics
+                  </a>
                 </div>
-              </Card>
-            </div>
-          )}
-
-          {isSuperAdmin && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Directory
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">User Directory</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Search, filter, and manage account statuses across all platform actors.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/users" variant="secondary" size="sm" arrowIcon>
-                    Open Directory
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Governance
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Platform Managers</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Delegate municipal city scopes and grant localized permissions.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/platform-managers" variant="secondary" size="sm" arrowIcon>
-                    Manage Managers
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Security
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">System Audit Logs</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Inspect immutable append-only platform event trail with PII masking.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/audit" variant="secondary" size="sm">
-                    View Logs
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Help Desk
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Platform Support</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Review, assign, and resolve cross-platform user support tickets.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/support" variant="secondary" size="sm">
-                    Support Tickets
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  Alerts
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Notifications</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Monitor system broadcasts and critical operational event notices.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/notifications" variant="secondary" size="sm">
-                    Notifications
-                  </Button>
-                </div>
-              </Card>
-
-              <Card variant="base" padding="md" rounded="cardSm" className="space-y-2">
-                <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
-                  System
-                </span>
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Platform Settings</h3>
-                <p className="text-xs text-[#5A7184]">
-                  Inspect telemetry, database health, environment variables and policy locks.
-                </p>
-                <div className="pt-2">
-                  <Button href="/workspace/settings" variant="secondary" size="sm" arrowIcon>
-                    Open Settings
-                  </Button>
-                </div>
-              </Card>
+              </div>
             </div>
           )}
         </div>

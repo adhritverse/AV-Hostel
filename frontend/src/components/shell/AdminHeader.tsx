@@ -7,7 +7,7 @@ import { UserButton } from '@clerk/nextjs';
 import { AdminBreadcrumbs } from './AdminBreadcrumbs';
 import { RoleBadge } from './RoleBadge';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
-import { ROLE_KEYS } from '../../types/auth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 
 interface AdminHeaderProps {
   unreadNotificationsCount?: number;
@@ -20,6 +20,18 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   '/admin': {
     title: 'Platform Command Center',
     subtitle: 'System telemetry, KPI benchmarks, and pending triage workflows',
+  },
+  '/workspace': {
+    title: 'Workspace Command',
+    subtitle: 'Operational dashboard, telemetry, and live action queues',
+  },
+  '/marketplace': {
+    title: 'Explore Hostels',
+    subtitle: 'Verified student accommodations, rooms, and real-time availability',
+  },
+  '/workspace/saved': {
+    title: 'Saved Favorites',
+    subtitle: 'Bookmarked hostels and saved accommodations',
   },
   '/workspace/users': {
     title: 'User & Role Directory',
@@ -38,24 +50,80 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
     subtitle: 'Review listing details, floor plans, room configurations, and photos',
   },
   '/workspace/properties': {
-    title: 'Platform Property Inventory',
-    subtitle: 'Global property registry, room capacity, and active bed inventory',
+    title: 'Hostel Properties & Inventory',
+    subtitle: 'Property registry, room capacity, and active bed inventory',
   },
   '/workspace/bookings': {
     title: 'Bookings & Demand Management',
-    subtitle: 'Global reservation log, student bookings, and admin override controls',
+    subtitle: 'Reservation requests, stay bookings, and confirmation workflows',
   },
-  '/workspace/support': {
-    title: 'Support & Dispute Desk',
-    subtitle: 'Manage cross-role support tickets, incident priority, and resolutions',
+  '/workspace/enquiries': {
+    title: 'Enquiries & Inquiries',
+    subtitle: 'Resident and prospective student enquiry pipeline',
+  },
+  '/workspace/visits': {
+    title: 'Physical Visits',
+    subtitle: 'Scheduled student hostel walkthroughs and visit inspections',
+  },
+  '/workspace/tenants': {
+    title: 'Tenant Directory & KYC',
+    subtitle: 'Resident profiles, identity documents, and tenancy verification',
+  },
+  '/workspace/allocations': {
+    title: 'Room & Bed Allocations',
+    subtitle: 'Bed inventory assignments, check-ins, transfers, and checkouts',
+  },
+  '/workspace/agreements': {
+    title: 'Rental Agreements',
+    subtitle: 'Lease contracts, legal terms, and attached signed documents',
+  },
+  '/workspace/attendance': {
+    title: 'Roll Call Attendance',
+    subtitle: 'Daily resident roll-call logs and presence tracking',
+  },
+  '/workspace/visitors': {
+    title: 'Visitor Passes & Security',
+    subtitle: 'Visitor entry logs, approval passes, and check-in verifications',
+  },
+  '/workspace/finance': {
+    title: 'Finances & Invoices',
+    subtitle: 'Rent payments, billing statements, and collection ledger',
+  },
+  '/workspace/finance/expenses': {
+    title: 'Operational Expenses',
+    subtitle: 'Hostel utility bills, repairs, and vendor expense tracking',
   },
   '/workspace/finance/monetization': {
     title: 'Platform Monetization & Commissions',
     subtitle: 'Subscription plans, owner billing tiers, and marketplace commissions',
   },
+  '/workspace/operations': {
+    title: 'Operations & Maintenance',
+    subtitle: 'Resident complaints triage, work orders, and repairs',
+  },
+  '/workspace/operations/services': {
+    title: 'Housekeeping & Laundry',
+    subtitle: 'Daily cleaning checklists and laundry batch operations',
+  },
+  '/workspace/notices': {
+    title: 'Hostel Notice Board',
+    subtitle: 'Resident announcements, guidelines, and urgent notifications',
+  },
+  '/workspace/move-out': {
+    title: 'Move-Out & Settlement',
+    subtitle: 'Move-out requests, room inspections, and deposit settlements',
+  },
+  '/workspace/documents': {
+    title: 'Resident Documents',
+    subtitle: 'Identity verification credentials and tenancy legal documents',
+  },
+  '/workspace/support': {
+    title: 'Support & Dispute Desk',
+    subtitle: 'Manage cross-role support tickets, incident priority, and resolutions',
+  },
   '/workspace/metrics': {
     title: 'Analytics & Business Intelligence',
-    subtitle: 'Financial velocity, density metrics, and downloadable audit reports',
+    subtitle: 'Occupancy telemetry, operational velocity, and reports',
   },
   '/workspace/audit': {
     title: 'System Audit & Compliance Stream',
@@ -68,6 +136,10 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   '/workspace/profile': {
     title: 'Account & Security Profile',
     subtitle: 'Manage identity credentials, active workspaces, and security sessions',
+  },
+  '/workspace/owner/profile': {
+    title: 'Commercial Entity & KYC Profile',
+    subtitle: 'Business registrations, trade licenses, and tax identification',
   },
   '/workspace/notifications': {
     title: 'Notification Center',
@@ -82,6 +154,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onToggleCollapse,
 }) => {
   const pathname = usePathname();
+  const { activeWorkspace, activeRoleKey } = useWorkspace();
 
   // Match title configuration
   const currentConfig = React.useMemo(() => {
@@ -95,10 +168,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       }
     }
     return {
-      title: 'Command Center',
-      subtitle: 'Platform Administration Console',
+      title: activeWorkspace?.roleName || 'Workspace',
+      subtitle: `Scope: ${activeWorkspace?.scopeType || 'own_record'}`,
     };
-  }, [pathname]);
+  }, [pathname, activeWorkspace]);
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-2xs">
@@ -141,8 +214,19 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Notification bell + RoleBadge + WorkspaceSwitcher + Profile */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Right: Public Site link + Notification bell + RoleBadge + WorkspaceSwitcher + Profile */}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {/* Public Site button */}
+          <Link
+            href="/marketplace"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
+          >
+            <span>Public Site</span>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </Link>
+
           {/* Notification Bell */}
           <Link
             href="/workspace/notifications"
@@ -172,8 +256,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           </Link>
 
           {/* Active Role Indicator */}
-          <div className="hidden sm:flex items-center">
-            <RoleBadge roleKey={ROLE_KEYS.SUPER_ADMIN} size="sm" />
+          <div className="hidden md:flex items-center">
+            <RoleBadge roleKey={activeRoleKey} size="sm" />
           </div>
 
           {/* Workspace Switcher */}
