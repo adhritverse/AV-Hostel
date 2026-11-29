@@ -278,7 +278,15 @@ export class PlatformManagerService {
       });
     }
 
-    // 3. Create role assignment with delegated scope (assigned_city or assigned_property)
+    // 3. Atomically replace any prior role assignment (e.g. initial student_tenant) with the PM role
+    const priorAssignments = await UserRoleAssignmentModel.find({ userId: user._id });
+    const priorIds = priorAssignments.map((a) => a._id);
+    if (priorIds.length > 0) {
+      await PermissionGrantModel.deleteMany({ roleAssignmentId: { $in: priorIds } });
+      await UserRoleAssignmentModel.deleteMany({ userId: user._id });
+    }
+
+    // Create role assignment with delegated scope (assigned_city or assigned_property)
     const assignment = await UserRoleAssignmentModel.create({
       userId: user._id,
       roleId: pmRole._id,

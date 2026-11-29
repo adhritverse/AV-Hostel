@@ -99,6 +99,9 @@ export const updateAdminUserSchema = z
     phone: z.string().trim().optional(),
     avatarAssetId: z.string().trim().optional(),
     status: z.enum(['active', 'suspended', 'pending']).optional(),
+    roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]]).optional(),
+    scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
+    scopeIds: z.array(z.string().trim()).optional(),
   })
   .strict();
 

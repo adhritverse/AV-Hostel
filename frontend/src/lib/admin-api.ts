@@ -170,6 +170,9 @@ export const adminApi = {
       phone?: string;
       avatarAssetId?: string;
       status?: 'active' | 'suspended' | 'pending';
+      roleKey?: string;
+      scopeType?: string;
+      scopeIds?: string[];
     },
     activeRole = 'super_admin'
   ): Promise<AdminUserListItem> {

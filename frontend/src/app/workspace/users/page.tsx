@@ -88,6 +88,8 @@ export default function UsersDirectoryPage() {
   // Edit form state
   const [editDisplayName, setEditDisplayName] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editRoleKey, setEditRoleKey] = useState<RoleKey>(ROLE_KEYS.STUDENT_TENANT);
+  const [editScopeIds, setEditScopeIds] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // KPI Metrics computed from current user list
@@ -338,9 +340,41 @@ export default function UsersDirectoryPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
 
+      // Check if role is changing
+      const currentRole = editingUser.roleAssignments && editingUser.roleAssignments[0]?.roleKey;
+      if (currentRole && currentRole !== editRoleKey) {
+        const confirmChange = window.confirm(
+          `Are you sure you want to change role from "${getRoleLabel(currentRole)}" to "${getRoleLabel(editRoleKey)}"?\n\nThis will replace the previous role and revoke previous permissions.`
+        );
+        if (!confirmChange) {
+          setIsSavingEdit(false);
+          return;
+        }
+      }
+
+      let scopeType: any = undefined;
+      let scopeIds: string[] = [];
+
+      if (editRoleKey === ROLE_KEYS.SUPER_ADMIN) {
+        scopeType = 'platform_all';
+      } else if (editRoleKey === ROLE_KEYS.PLATFORM_MANAGER) {
+        scopeType = 'assigned_city';
+        scopeIds = editScopeIds ? editScopeIds.split(',').map((s) => s.trim()).filter(Boolean) : ['Bengaluru'];
+      } else if (editRoleKey === ROLE_KEYS.HOSTEL_OWNER) {
+        scopeType = 'owned_property';
+      } else if (editRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+        scopeType = 'assigned_property';
+        scopeIds = editScopeIds ? [editScopeIds.trim()] : [];
+      } else {
+        scopeType = 'own_record';
+      }
+
       const updated = await adminApi.updateUser(token, editingUser.id, {
         displayName: editDisplayName.trim() || undefined,
         phone: editPhone.trim() || undefined,
+        roleKey: editRoleKey,
+        scopeType,
+        scopeIds,
       });
 
       setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? updated : u)));
@@ -543,7 +577,7 @@ export default function UsersDirectoryPage() {
               <thead className="bg-slate-50/90 text-[11px] uppercase tracking-wider font-semibold text-slate-500 border-b border-slate-200">
                 <tr>
                   <th className="px-5 py-3 w-[30%]">User Identity</th>
-                  <th className="px-4 py-3 w-[26%]">Assigned Roles</th>
+                  <th className="px-4 py-3 w-[26%]">Assigned Role</th>
                   <th className="px-4 py-3 w-[12%]">Status</th>
                   <th className="px-4 py-3 w-[14%] whitespace-nowrap">Created</th>
                   <th className="px-5 py-3 w-[18%] text-right">Actions</th>
@@ -565,10 +599,7 @@ export default function UsersDirectoryPage() {
                 ) : (
                   users.map((u) => {
                     const isSelf = u.id === currentUser?.id || u.clerkUserId === currentUser?.clerkUserId;
-                    const roles = u.roleAssignments || [];
-                    const maxVisibleRoles = 2;
-                    const visibleRoles = roles.slice(0, maxVisibleRoles);
-                    const overflowCount = roles.length - maxVisibleRoles;
+                    const primaryRole = u.roleAssignments && u.roleAssignments.length > 0 ? u.roleAssignments[0] : null;
 
                     return (
                       <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
@@ -593,37 +624,24 @@ export default function UsersDirectoryPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5 max-w-xs">
-                            {roles.length > 0 ? (
-                              <>
-                                {visibleRoles.map((ra) => (
-                                  <span
-                                    key={ra.id}
-                                    title={`${ra.roleName} (${ra.scopeType})`}
-                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-tight whitespace-nowrap ${
-                                      ra.roleKey === ROLE_KEYS.SUPER_ADMIN
-                                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                        : 'bg-slate-100 text-slate-700 border border-slate-200'
-                                    }`}
-                                  >
-                                    {getRoleLabel(ra.roleKey, ra.roleName)}
-                                  </span>
-                                ))}
-                                {overflowCount > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedUserDetail(u)}
-                                    title={roles.map((r) => r.roleName).join(', ')}
-                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200"
-                                  >
-                                    +{overflowCount}
-                                  </button>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-xs text-slate-400">None</span>
-                            )}
-                          </div>
+                          {primaryRole ? (
+                            <span
+                              title={`${primaryRole.roleName} (${primaryRole.scopeType})`}
+                              className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-tight whitespace-nowrap ${
+                                primaryRole.roleKey === ROLE_KEYS.SUPER_ADMIN
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                  : primaryRole.roleKey === ROLE_KEYS.PLATFORM_MANAGER
+                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : primaryRole.roleKey === ROLE_KEYS.HOSTEL_OWNER
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-slate-100 text-slate-700 border border-slate-200'
+                              }`}
+                            >
+                              {getRoleLabel(primaryRole.roleKey, primaryRole.roleName)}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">Student / Tenant</span>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -665,6 +683,9 @@ export default function UsersDirectoryPage() {
                                 setEditingUser(u);
                                 setEditDisplayName(u.displayName);
                                 setEditPhone(u.phone || '');
+                                const existingRole = u.roleAssignments && u.roleAssignments[0];
+                                setEditRoleKey((existingRole?.roleKey as any) || ROLE_KEYS.STUDENT_TENANT);
+                                setEditScopeIds(existingRole?.scopeIds ? existingRole.scopeIds.join(', ') : '');
                                 setIsEditOpen(true);
                               }}
                               className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
@@ -933,27 +954,27 @@ export default function UsersDirectoryPage() {
 
                 <div className="border-t border-slate-200 pt-4">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Assigned Roles</label>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Assigned Primary Role</label>
                     <Button variant="ghost" size="sm" onClick={() => setRoleModalUser(selectedUserDetail)}>
-                      Manage Roles
+                      Change Role
                     </Button>
                   </div>
                   <div className="space-y-2">
-                    {selectedUserDetail.roleAssignments?.map((ra) => (
-                      <div key={ra.id} className="p-3 bg-slate-50 rounded-lg flex items-center justify-between text-xs">
-                        <div>
-                          <span className="font-semibold text-slate-800">{ra.roleName}</span>
-                          <span className="text-slate-400 block">Scope: {ra.scopeType}</span>
+                    {selectedUserDetail.roleAssignments && selectedUserDetail.roleAssignments.length > 0 ? (
+                      selectedUserDetail.roleAssignments.slice(0, 1).map((ra) => (
+                        <div key={ra.id} className="p-3 bg-slate-50 rounded-lg flex items-center justify-between text-xs border border-slate-200/60">
+                          <div>
+                            <span className="font-semibold text-slate-800">{getRoleLabel(ra.roleKey, ra.roleName)}</span>
+                            <span className="text-slate-400 block">Scope: {ra.scopeType} {ra.scopeIds.length > 0 ? `(${ra.scopeIds.join(', ')})` : ''}</span>
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            Active Primary
+                          </span>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveRole(selectedUserDetail, ra.roleKey)}
-                        >
-                          Revoke
-                        </Button>
-                      </div>
-                    ))}
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">No active role assigned.</p>
+                    )}
                   </div>
                 </div>
 
@@ -1086,6 +1107,47 @@ export default function UsersDirectoryPage() {
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
                   />
                 </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700">Assigned Primary Role (Single Role)</label>
+                  <select
+                    value={editRoleKey}
+                    onChange={(e) => setEditRoleKey(e.target.value as any)}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
+                  >
+                    <option value={ROLE_KEYS.STUDENT_TENANT}>Student / Tenant</option>
+                    <option value={ROLE_KEYS.HOSTEL_OWNER}>Hostel Owner</option>
+                    <option value={ROLE_KEYS.PLATFORM_MANAGER}>Platform Manager</option>
+                    <option value={ROLE_KEYS.PROPERTY_MANAGER_WARDEN}>Property Manager / Warden</option>
+                    <option value={ROLE_KEYS.SUPER_ADMIN}>Super Admin</option>
+                  </select>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Changing the role replaces the previous role assignment immediately.
+                  </p>
+                </div>
+                {editRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">Assigned Cities (Comma-separated)</label>
+                    <input
+                      type="text"
+                      value={editScopeIds}
+                      onChange={(e) => setEditScopeIds(e.target.value)}
+                      placeholder="e.g. Bengaluru, Pune"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
+                    />
+                  </div>
+                )}
+                {editRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN && (
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">Assigned Property ID</label>
+                    <input
+                      type="text"
+                      value={editScopeIds}
+                      onChange={(e) => setEditScopeIds(e.target.value)}
+                      placeholder="Property ObjectId"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
+                    />
+                  </div>
+                )}
                 <div className="flex justify-end gap-2 pt-3">
                   <Button variant="outline" size="sm" type="button" onClick={() => setIsEditOpen(false)}>
                     Cancel
@@ -1104,7 +1166,10 @@ export default function UsersDirectoryPage() {
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 className="text-lg font-bold text-slate-900">Assign Role to {roleModalUser.displayName}</h3>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Change Role for {roleModalUser.displayName}</h3>
+                  <p className="text-xs text-slate-500">Each user has exactly one primary role. Assigning a new role replaces the current role.</p>
+                </div>
                 <button onClick={() => setRoleModalUser(null)} className="text-slate-400 hover:text-slate-600">
                   ✕
                 </button>
@@ -1161,7 +1226,7 @@ export default function UsersDirectoryPage() {
                     Cancel
                   </Button>
                   <Button variant="primary" size="sm" type="submit" disabled={isUpdatingRole}>
-                    {isUpdatingRole ? 'Assigning...' : 'Confirm Assignment'}
+                    {isUpdatingRole ? 'Updating Role...' : 'Confirm Role Replacement'}
                   </Button>
                 </div>
               </form>

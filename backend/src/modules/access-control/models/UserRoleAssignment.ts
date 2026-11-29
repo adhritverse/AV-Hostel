@@ -52,7 +52,8 @@ const userRoleAssignmentSchema = new Schema<IUserRoleAssignment>(
   }
 );
 
-userRoleAssignmentSchema.index({ userId: 1, roleId: 1 });
+// Enforce strict single-role per user: exactly one role assignment per user
+userRoleAssignmentSchema.index({ userId: 1 }, { unique: true });
 
 export const UserRoleAssignmentModel: Model<IUserRoleAssignment> = model<IUserRoleAssignment>(
   'UserRoleAssignment',

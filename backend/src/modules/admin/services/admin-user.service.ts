@@ -4,6 +4,7 @@ import { config } from '../../../config';
 import { UserModel, IUser } from '../../../database/models/users/User';
 import { normalizeEmail } from '../../../shared/email-normalization.utils';
 import { RoleModel, UserRoleAssignmentModel, PermissionGrantModel, IRole } from '../../../database/models/access-control';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { UserAuthorizationContext, RoleKey, ROLE_KEYS, SYSTEM_ROLES, ScopeType } from '../../../authorization/types';
 import { sanitizeUser } from '../../users/services/user.service';
 import { SanitizedUser } from '../../users/types';
@@ -440,27 +441,58 @@ export class AdminUserService {
 
     const effectiveScope = scopeType || defaultScope;
 
-    let assignment = await UserRoleAssignmentModel.findOne({
+    // Self-demotion / modification safeguard: acting user cannot modify their own privileged role
+    if (
+      adminContext &&
+      (targetUser._id.toString() === adminContext.internalUserId ||
+        targetUser.clerkUserId === adminContext.clerkUserId)
+    ) {
+      const currentAssignment = await UserRoleAssignmentModel.findOne({ userId: targetUser._id }).populate<{ roleId: IRole }>('roleId');
+      const currentRoleKey = (currentAssignment?.roleId as IRole)?.key;
+      if (currentRoleKey === ROLE_KEYS.SUPER_ADMIN && roleTyped.key !== ROLE_KEYS.SUPER_ADMIN) {
+        throw new Error('Self-lockout safeguard: Super Admin cannot demote their own account.');
+      }
+    }
+
+    // STRICT SINGLE ROLE ENFORCEMENT:
+    // Atomic role replacement: remove any existing role assignment and grants before establishing the new one.
+    const oldAssignments = await UserRoleAssignmentModel.find({ userId: targetUser._id });
+    const oldAssignmentIds = oldAssignments.map((a) => a._id);
+
+    if (oldAssignmentIds.length > 0) {
+      await PermissionGrantModel.deleteMany({ roleAssignmentId: { $in: oldAssignmentIds } });
+      await UserRoleAssignmentModel.deleteMany({ userId: targetUser._id });
+    }
+
+    await UserRoleAssignmentModel.create({
       userId: targetUser._id,
       roleId: roleTyped._id,
+      scopeType: effectiveScope,
+      scopeIds,
+      isActive: true,
+      assignedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : undefined,
     });
 
-    if (assignment) {
-      assignment.isActive = true;
-      assignment.scopeType = effectiveScope;
-      if (scopeIds.length > 0) {
-        assignment.scopeIds = scopeIds;
+    // Record audit log for authoritative role replacement
+    if (adminContext?.internalUserId) {
+      try {
+        await AuditLogModel.create({
+          actorId: new Types.ObjectId(adminContext.internalUserId),
+          activeRole: adminContext.activeRole,
+          action: 'user.role.replaced',
+          entityType: 'user',
+          entityId: targetUser._id.toString(),
+          reason: 'Admin single role reassignment',
+          after: {
+            newRole: roleTyped.key,
+            scopeType: effectiveScope,
+            scopeIds,
+          },
+          occurredAt: new Date(),
+        });
+      } catch (err) {
+        // Continue even if audit write fails
       }
-      await assignment.save();
-    } else {
-      await UserRoleAssignmentModel.create({
-        userId: targetUser._id,
-        roleId: roleTyped._id,
-        scopeType: effectiveScope,
-        scopeIds,
-        isActive: true,
-        assignedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : undefined,
-      });
     }
 
     return AdminUserService.getUserWithRoles(targetUser._id.toString());
@@ -536,7 +568,7 @@ export class AdminUserService {
   public static async updateUser(
     targetUserId: string,
     dto: UpdateAdminUserDto,
-    _adminContext: UserAuthorizationContext
+    adminContext: UserAuthorizationContext
   ): Promise<AdminUserListItem> {
     if (!Types.ObjectId.isValid(targetUserId)) {
       throw new UserNotFoundError('Invalid user ID.');
@@ -551,6 +583,18 @@ export class AdminUserService {
     if (dto.status !== undefined) user.status = dto.status;
 
     await user.save();
+
+    // If roleKey is provided, atomically update role assignment
+    if (dto.roleKey !== undefined) {
+      await AdminUserService.assignRole(
+        targetUserId,
+        dto.roleKey,
+        dto.scopeType,
+        dto.scopeIds || [],
+        adminContext
+      );
+    }
+
     return AdminUserService.getUserWithRoles(user._id.toString());
   }
 
