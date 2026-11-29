@@ -18,10 +18,11 @@ jobs:
     name: Deploy Backend (Render Web Service)
     needs: [verify]
     runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      BACKEND_URL: ${{ vars.BACKEND_URL || 'https://av-hostel.onrender.com' }}
     steps:
       - name: Validate Deployment Secrets
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
             echo "::error::CRITICAL DEPLOYMENT FAILURE: Secret 'RENDER_DEPLOY_HOOK_URL' is missing or empty."
@@ -30,8 +31,6 @@ jobs:
           fi
 
       - name: Trigger Render Deploy Hook
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
           echo "Triggering Render deployment webhook..."
           HTTP_STATUS=$(curl -s -o /tmp/render_resp.txt -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK_URL")
@@ -43,8 +42,6 @@ jobs:
           echo "Render deployment triggered successfully (HTTP $HTTP_STATUS)."
 
       - name: Verify Backend Health
-        env:
-          BACKEND_URL: ${{ secrets.BACKEND_URL || 'https://av-hostel.onrender.com' }}
         run: |
           HEALTH_URL="${BACKEND_URL%/}/api/v1/health"
           echo "Verifying backend health at $HEALTH_URL..."
@@ -78,6 +75,10 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -88,15 +89,11 @@ jobs:
           node-version: 22
 
       - name: Validate Vercel Secrets
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
         run: |
           MISSING=""
           if [ -z "$VERCEL_TOKEN" ]; then MISSING="${MISSING} VERCEL_TOKEN"; fi
           if [ -z "$VERCEL_ORG_ID" ]; then MISSING="${MISSING} VERCEL_ORG_ID"; fi
-          if [ -z "$VERCEL_PROJECT_ID" ]; then MISSING="${MISSING} VERCEL_PROJECT_ID (or VERCEL_FRONTEND_PROJECT_ID)"; fi
+          if [ -z "$VERCEL_PROJECT_ID" ]; then MISSING="${MISSING} VERCEL_PROJECT_ID"; fi
           if [ -n "$MISSING" ]; then
             echo "::error::CRITICAL DEPLOYMENT FAILURE: Required Vercel secrets are missing:${MISSING}."
             echo "::error::Configure these in GitHub Repository -> Settings -> Secrets and variables -> Actions."
@@ -107,25 +104,13 @@ jobs:
         run: npm install -g vercel@latest
 
       - name: Pull Vercel Environment Information
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build Project Artifacts
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy to Vercel Production
         id: deploy
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
         run: |
           DEPLOYMENT_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "DEPLOYMENT_URL=$DEPLOYMENT_URL" >> $GITHUB_OUTPUT
@@ -133,7 +118,7 @@ jobs:
 
       - name: Verify Frontend Health
         env:
-          DEPLOYMENT_URL: ${{ steps.deploy.outputs.DEPLOYMENT_URL || secrets.FRONTEND_PROD_URL || 'https://av-hostels-23pk.vercel.app' }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.DEPLOYMENT_URL || vars.FRONTEND_PROD_URL || 'https://av-hostels-23pk.vercel.app' }}
         run: |
           PROBE_URL="$DEPLOYMENT_URL"
           if [[ "$PROBE_URL" != http* ]]; then
@@ -168,22 +153,59 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     steps:
-      - name: Evaluate Pipeline Status
+      - name: Generate Pipeline Summary
         run: |
+          VERIFY_RES="${{ needs.verify.result }}"
+          BACKEND_RES="${{ needs.deploy-backend.result }}"
+          FRONTEND_RES="${{ needs.deploy-frontend.result }}"
+
           echo "### 🚀 AV Hostel CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Stage | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "| --- | --- |" >> $GITHUB_STEP_SUMMARY
-          echo "| Quality Gates (CI) | ${{ needs.verify.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Deploy Backend (Render) | ${{ needs.deploy-backend.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Deploy Frontend (Vercel) | ${{ needs.deploy-frontend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Stage | Status | Details |" >> $GITHUB_STEP_SUMMARY
+          echo "| :--- | :--- | :--- |" >> $GITHUB_STEP_SUMMARY
+
+          # Verify stage status
+          if [ "$VERIFY_RES" = "success" ]; then
+            echo "| 🛡️ Quality Gates (CI) | ✅ Success | All linting, unit tests, and compilation passed |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| 🛡️ Quality Gates (CI) | ❌ Failed | Quality gates failed; deployments blocked |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Backend stage status
+          if [ "$BACKEND_RES" = "success" ]; then
+            echo "| ⚙️ Deploy Backend (Render) | ✅ Success | Service deployed and /api/v1/health verified |" >> $GITHUB_STEP_SUMMARY
+          elif [ "$BACKEND_RES" = "skipped" ]; then
+            echo "| ⚙️ Deploy Backend (Render) | ⚪ Skipped | Skipped because upstream Quality Gates failed |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| ⚙️ Deploy Backend (Render) | ❌ Failed | Missing RENDER_DEPLOY_HOOK_URL or health probe failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Frontend stage status
+          if [ "$FRONTEND_RES" = "success" ]; then
+            echo "| 🌐 Deploy Frontend (Vercel) | ✅ Success | Production build deployed and verified |" >> $GITHUB_STEP_SUMMARY
+          elif [ "$FRONTEND_RES" = "skipped" ]; then
+            echo "| 🌐 Deploy Frontend (Vercel) | ⚪ Skipped | Skipped because backend deployment did not succeed |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| 🌐 Deploy Frontend (Vercel) | ❌ Failed | Missing Vercel secrets or deployment probe failed |" >> $GITHUB_STEP_SUMMARY
+          fi
+
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          if [ "${{ needs.verify.result }}" != "success" ] || \
-             [ "${{ needs.deploy-backend.result }}" != "success" ] || \
-             [ "${{ needs.deploy-frontend.result }}" != "success" ]; then
-            echo "❌ **Deployment failed or was skipped due to upstream failure.**" >> $GITHUB_STEP_SUMMARY
-            exit 1
+          # Overall evaluation and actionable guidance
+          if [ "$VERIFY_RES" = "success" ] && [ "$BACKEND_RES" = "success" ] && [ "$FRONTEND_RES" = "success" ]; then
+            echo "🎉 **Deployment Outcome: SUCCESSFUL**" >> $GITHUB_STEP_SUMMARY
+            echo "Both backend and frontend services have been successfully deployed and verified in production." >> $GITHUB_STEP_SUMMARY
           else
-            echo "✅ **All deployments completed and verified successfully!**" >> $GITHUB_STEP_SUMMARY
+            echo "⚠️ **Deployment Outcome: ACTION REQUIRED**" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "One or more deployment steps failed or were skipped:" >> $GITHUB_STEP_SUMMARY
+            if [ "$BACKEND_RES" != "success" ]; then
+              echo "- **Render Backend**: Ensure \`RENDER_DEPLOY_HOOK_URL\` is added to GitHub Repository Secrets (Settings -> Secrets and variables -> Actions)." >> $GITHUB_STEP_SUMMARY
+            fi
+            if [ "$FRONTEND_RES" != "success" ]; then
+              echo "- **Vercel Frontend**: Ensure \`VERCEL_TOKEN\`, \`VERCEL_ORG_ID\`, and \`VERCEL_PROJECT_ID\` are added to GitHub Repository Secrets." >> $GITHUB_STEP_SUMMARY
+            fi
           fi
+
+          echo "Reporting job finished summary generation successfully."
+          exit 0
