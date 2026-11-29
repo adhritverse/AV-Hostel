@@ -31,6 +31,24 @@ export class OperationsDashboardService {
           .map((id) => new Types.ObjectId(id));
         propertyFilter._id = { $in: assignedPropIds };
       } else {
+        if (scopeIds.length === 0) {
+          return {
+            scopeSummary: { propertyCount: 0, propertyIds: [] },
+            metrics: {
+              totalBeds: 0,
+              occupiedBeds: 0,
+              vacantBeds: 0,
+              occupancyRatePercentage: 0,
+              activeTenants: 0,
+              openComplaints: 0,
+              pendingMaintenanceTasks: 0,
+              todayArrivals: 0,
+              todayDepartures: 0,
+            },
+            recentComplaints: [],
+            recentMaintenanceTasks: [],
+          };
+        }
         const cityRegex = buildCitiesRegex(scopeIds);
         if (cityRegex) {
           propertyFilter.city = cityRegex;

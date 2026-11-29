@@ -18,7 +18,6 @@ const userRoleAssignmentSchema = new Schema<IUserRoleAssignment>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true,
     },
     roleId: {
       type: Schema.Types.ObjectId,

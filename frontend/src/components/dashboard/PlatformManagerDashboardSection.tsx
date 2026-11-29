@@ -11,11 +11,12 @@ import { Card } from '../../design-system/Card';
 
 export function PlatformManagerDashboardSection() {
   const { getToken } = useAuth();
-  const { activeWorkspace } = useWorkspace();
+  const { activeWorkspace, activeRoleKey } = useWorkspace();
   const [data, setData] = useState<any | null>(null);
   const [queueCount, setQueueCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
 
   const assignedCities = activeWorkspace?.scopeIds || [];
   const assignedCityDisplay =
@@ -25,21 +26,43 @@ export function PlatformManagerDashboardSection() {
     try {
       setLoading(true);
       setError(null);
+      setQueueError(null);
       const token = (await getToken()) || '';
+      const effectiveRole = activeRoleKey || 'platform_manager';
 
-      const [metricsRes, verificationsRes] = await Promise.all([
-        operationsApi.dashboard.getDashboard(token, undefined, 'platform_manager'),
-        operationsApi.verifications.getQueue(token, { status: 'submitted' }, 'platform_manager'),
+      const [metricsRes, verificationsRes] = await Promise.allSettled([
+        operationsApi.dashboard.getDashboard(token, undefined, effectiveRole),
+        operationsApi.verifications.getQueue(token, { status: 'submitted' }, effectiveRole),
       ]);
 
-      setData(metricsRes);
-      setQueueCount(verificationsRes?.pagination?.total ?? verificationsRes?.queue?.length ?? 0);
+      if (metricsRes.status === 'fulfilled') {
+        setData(metricsRes.value);
+      } else {
+        const metricsErr = metricsRes.reason;
+        setError(
+          metricsErr instanceof Error
+            ? metricsErr.message
+            : 'Failed to load Platform Manager municipal telemetry.'
+        );
+      }
+
+      if (verificationsRes.status === 'fulfilled') {
+        const queueData = verificationsRes.value;
+        setQueueCount(queueData?.pagination?.total ?? queueData?.queue?.length ?? 0);
+      } else {
+        const qErr = verificationsRes.reason;
+        setQueueError(
+          qErr instanceof Error
+            ? qErr.message
+            : 'Missing permission to view property verification queue.'
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Platform Manager municipal telemetry.');
     } finally {
       setLoading(false);
     }
-  }, [getToken]);
+  }, [getToken, activeRoleKey]);
 
   useEffect(() => {
     fetchDashboard();
@@ -129,8 +152,8 @@ export function PlatformManagerDashboardSection() {
           subValue="Registered"
           badge={{ text: 'Jurisdiction', variant: 'blue' }}
           footerLabel="Pending Verification:"
-          footerValue={`${queueCount} submitted`}
-          footerHighlight="text-amber-700"
+          footerValue={queueError ? 'Restricted' : `${queueCount} submitted`}
+          footerHighlight={queueError ? 'text-rose-600' : 'text-amber-700'}
         />
 
         <DashboardStatCard
@@ -174,8 +197,11 @@ export function PlatformManagerDashboardSection() {
             <div>
               <span className="block text-xs font-semibold text-amber-800">Hostel Verifications</span>
               <span className="text-xl font-extrabold text-amber-950 mt-0.5 block">
-                {queueCount} pending
+                {queueError ? 'Restricted' : `${queueCount} pending`}
               </span>
+              {queueError && (
+                <span className="text-[10px] text-rose-600 block mt-0.5">{queueError}</span>
+              )}
             </div>
             <Button href="/workspace/verifications" variant="secondary" size="sm" arrowIcon>
               Audit Queue

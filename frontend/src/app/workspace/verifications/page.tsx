@@ -391,13 +391,23 @@ export default function PropertyVerificationsPage() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReview(item)}
-                          className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-200/70"
-                        >
-                          Review Property
-                        </button>
+                        {item.verificationStatus === 'submitted' || item.verificationStatus === 'under_review' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReview(item)}
+                            className="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-200/70 shadow-2xs"
+                          >
+                            Review Property
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReview(item)}
+                            className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-lg text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-200/80"
+                          >
+                            View Details
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -479,13 +489,23 @@ export default function PropertyVerificationsPage() {
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenReview(item)}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-2xs"
-                    >
-                      Review Property
-                    </button>
+                    {item.verificationStatus === 'submitted' || item.verificationStatus === 'under_review' ? (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReview(item)}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-2xs"
+                      >
+                        Review Property
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReview(item)}
+                        className="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors border border-slate-200"
+                      >
+                        View Details
+                      </button>
+                    )}
                   </div>
                 </div>
               ))
@@ -597,79 +617,120 @@ export default function PropertyVerificationsPage() {
                   </div>
                 )}
 
-                {/* Decision Action Selector */}
-                <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
-                  <h4 className="text-sm font-bold text-[#102A43]">Review Decision:</h4>
-                  <div className="grid grid-cols-3 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setDecisionAction('approve')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
-                        decisionAction === 'approve'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'
-                      }`}
-                    >
-                      ✓ Approve Listing
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDecisionAction('request_changes')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
-                        decisionAction === 'request_changes'
-                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                          : 'bg-white text-amber-700 border-amber-300 hover:bg-amber-50'
-                      }`}
-                    >
-                      ⚠️ Request Changes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDecisionAction('reject')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
-                        decisionAction === 'reject'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                          : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'
-                      }`}
-                    >
-                      ✕ Reject Listing
-                    </button>
-                  </div>
-
-                  {decisionAction && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#102A43]">
-                        Decision Feedback / Reason (Visible to Owner)
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={decisionReason}
-                        onChange={(e) => setDecisionReason(e.target.value)}
-                        placeholder="e.g. Approved following municipal inspection / Please upload clear fire exit certificate..."
-                        className="w-full text-xs p-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#2563EB]"
-                      />
+                {/* Decision Action Selector or Read-Only State */}
+                {selectedProperty.property.verificationStatus === 'submitted' ||
+                selectedProperty.property.verificationStatus === 'under_review' ? (
+                  <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
+                    <h4 className="text-sm font-bold text-[#102A43]">Review Decision:</h4>
+                    <div className="grid grid-cols-3 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setDecisionAction('approve')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                          decisionAction === 'approve'
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                            : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'
+                        }`}
+                      >
+                        ✓ Approve Listing
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDecisionAction('request_changes')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                          decisionAction === 'request_changes'
+                            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                            : 'bg-white text-amber-700 border-amber-300 hover:bg-amber-50'
+                        }`}
+                      >
+                        ⚠️ Request Changes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDecisionAction('reject')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                          decisionAction === 'reject'
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                            : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'
+                        }`}
+                      >
+                        ✕ Reject Listing
+                      </button>
                     </div>
-                  )}
 
-                  <div className="flex justify-end gap-3 pt-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setSelectedProperty(null)}
-                      disabled={submittingDecision}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={handleMakeDecision}
-                      disabled={!decisionAction || submittingDecision}
-                    >
-                      {submittingDecision ? 'Submitting...' : 'Confirm Decision'}
-                    </Button>
+                    {decisionAction && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-[#102A43]">
+                          Decision Feedback / Reason (Visible to Owner)
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={decisionReason}
+                          onChange={(e) => setDecisionReason(e.target.value)}
+                          placeholder="e.g. Approved following municipal inspection / Please upload clear fire exit certificate..."
+                          className="w-full text-xs p-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#2563EB]"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSelectedProperty(null)}
+                        disabled={submittingDecision}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={handleMakeDecision}
+                        disabled={!decisionAction || submittingDecision}
+                      >
+                        {submittingDecision ? 'Submitting...' : 'Confirm Decision'}
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="border-t border-[#E2E8F0] pt-4 space-y-3">
+                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 uppercase tracking-wide block">
+                          Completed Verification
+                        </span>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          This property listing is currently{' '}
+                          <strong className="text-slate-900 font-semibold uppercase">
+                            {selectedProperty.property.verificationStatus}
+                          </strong>{' '}
+                          and cannot receive additional review decisions.
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg capitalize border ${
+                          selectedProperty.property.verificationStatus === 'verified'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : selectedProperty.property.verificationStatus === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {selectedProperty.property.verificationStatus.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-end pt-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSelectedProperty(null)}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : null}
           </div>

@@ -14,6 +14,7 @@ import {
   RoleKey,
   UserAuthorizationContext,
 } from '../../../authorization/types';
+import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { PermissionResolutionService } from '../../../authorization/permission-resolution.service';
 import { CityModel } from '../../../database/models/cities/City';
 import {
@@ -316,25 +317,39 @@ export class PlatformManagerService {
       assignedBy: new Types.ObjectId(adminContext.internalUserId),
     });
 
-    // 4. Create explicit permission grants
+    // 4. Create explicit permission grants (or seed standard baseline if none provided)
     const createdGrants: PlatformManagerPermissionGrant[] = [];
-    if (permissions && permissions.length > 0) {
-      for (const p of permissions) {
-        const grantDoc = await PermissionGrantModel.create({
-          roleAssignmentId: assignment._id,
-          permissionKey: p.permissionKey,
-          effect: p.effect || 'allow',
-          cityId: p.cityId || undefined,
-          grantedBy: new Types.ObjectId(adminContext.internalUserId),
-        });
+    const effectivePermissions =
+      permissions && permissions.length > 0
+        ? permissions
+        : [
+            { permissionKey: SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_VIEW, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_APPROVE, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.OWNER_ONBOARDING_VIEW, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.OWNER_ONBOARDING_MANAGE, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.COMPLAINTS_VIEW, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.AUDIT_LOGS_VIEW, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.REPORTS_VIEW, effect: 'allow' as const },
+            { permissionKey: SYSTEM_PERMISSIONS.MARKETPLACE_LISTINGS_VIEW, effect: 'allow' as const },
+          ];
 
-        createdGrants.push({
-          id: grantDoc._id.toString(),
-          permissionKey: grantDoc.permissionKey,
-          effect: grantDoc.effect,
-          cityId: grantDoc.cityId || undefined,
-        });
-      }
+    for (const p of effectivePermissions) {
+      const grantDoc = await PermissionGrantModel.create({
+        roleAssignmentId: assignment._id,
+        permissionKey: p.permissionKey,
+        effect: p.effect || 'allow',
+        cityId: (p as any).cityId || undefined,
+        grantedBy: new Types.ObjectId(adminContext.internalUserId),
+      });
+
+      createdGrants.push({
+        id: grantDoc._id.toString(),
+        permissionKey: grantDoc.permissionKey,
+        effect: grantDoc.effect,
+        cityId: grantDoc.cityId || undefined,
+      });
     }
 
     return {

@@ -580,7 +580,6 @@ describe('AV-Hostel Access Control & Role/Scope Foundation', () => {
       app.use((req, res, next) => {
         req.auth = {
           userId: 'user_clerk_multi',
-          sessionId: 'session_1',
           claims: {},
         };
         next();
@@ -624,7 +623,6 @@ describe('AV-Hostel Access Control & Role/Scope Foundation', () => {
       app.use((req, res, next) => {
         req.auth = {
           userId: 'user_clerk_single',
-          sessionId: 'session_1',
           claims: {},
         };
         next();

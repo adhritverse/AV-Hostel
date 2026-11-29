@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { apiRouter } from '../src/routes';
 import {
+  VerificationOperationsService,
+  PropertyNotFoundError as OpsPropertyNotFoundError,
+  UnauthorizedReviewerError,
+  InvalidPropertyWorkflowStateError as OpsInvalidPropertyWorkflowStateError,
+} from '../src/modules/operations/services/operations.service';
+import {
   ComplaintService,
   ComplaintNotFoundError,
   InvalidComplaintStateError,
@@ -876,6 +882,290 @@ describe('Hostel Operations, Complaints & Maintenance (Phase 6)', () => {
         assert.equal(data.data.metrics.occupancyRatePercentage, 80);
       } finally {
         OperationsDashboardService.getDashboardData = originalGet;
+      }
+    });
+
+    it('should return operational dashboard metrics for authorized Platform Manager (HTTP 200)', async () => {
+      function createPmContext(): UserAuthorizationContext {
+        const grants = new Map<string, any>();
+        grants.set(SYSTEM_PERMISSIONS.REPORTS_VIEW, { effect: 'allow' });
+
+        return {
+          internalUserId: '609b1f77bcf86cd799439099',
+          clerkUserId: 'clerk_pm_ops_1',
+          email: 'pm.ops@example.com',
+          displayName: 'Platform Manager User',
+          userStatus: 'active',
+          activeRole: ROLE_KEYS.PLATFORM_MANAGER,
+          activeRoleAssignment: {
+            assignmentId: 'assign_pm_ops',
+            roleKey: ROLE_KEYS.PLATFORM_MANAGER,
+            roleName: 'Platform Manager / Sub-Super Admin',
+            scopeType: 'assigned_city',
+            scopeIds: ['Bengaluru'],
+          },
+          availableRoleAssignments: [
+            {
+              assignmentId: 'assign_pm_ops',
+              roleKey: ROLE_KEYS.PLATFORM_MANAGER,
+              roleName: 'Platform Manager / Sub-Super Admin',
+              scopeType: 'assigned_city',
+              scopeIds: ['Bengaluru'],
+            },
+          ],
+          explicitGrants: grants,
+        };
+      }
+
+      const originalGet = OperationsDashboardService.getDashboardData;
+      OperationsDashboardService.getDashboardData = async (ctx) => {
+        assert.equal(ctx.activeRole, ROLE_KEYS.PLATFORM_MANAGER);
+        assert.equal(ctx.activeRoleAssignment.scopeIds[0], 'Bengaluru');
+        return {
+          scopeSummary: {
+            propertyCount: 3,
+            propertyIds: [validPropertyId],
+          },
+          metrics: {
+            totalBeds: 100,
+            occupiedBeds: 75,
+            vacantBeds: 25,
+            occupancyRatePercentage: 75,
+            activeTenants: 75,
+            openComplaints: 2,
+            pendingMaintenanceTasks: 1,
+            todayArrivals: 3,
+            todayDepartures: 1,
+          },
+          recentComplaints: [],
+          recentMaintenanceTasks: [],
+        };
+      };
+
+      try {
+        const app = createTestApp({
+          userId: '609b1f77bcf86cd799439099',
+          userContext: createPmContext(),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(`http://127.0.0.1:${port}/api/v1/operations/dashboard`);
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 200);
+        assert.equal(data.success, true);
+        assert.equal(data.data.metrics.totalBeds, 100);
+        assert.equal(data.data.scopeSummary.propertyCount, 3);
+      } finally {
+        OperationsDashboardService.getDashboardData = originalGet;
+      }
+    });
+  });
+
+  describe('6. Property Verification Queue & Decision APIs (SRS §4.3, §4.7, §7.3)', () => {
+    function createPmVerificationContext(options?: {
+      city?: string;
+      canApprove?: boolean;
+      canReject?: boolean;
+      canView?: boolean;
+    }): UserAuthorizationContext {
+      const grants = new Map<string, any>();
+      if (options?.canView !== false) {
+        grants.set(SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_VIEW, { effect: 'allow' });
+      }
+      if (options?.canApprove) {
+        grants.set(SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_APPROVE, { effect: 'allow' });
+      }
+      if (options?.canReject) {
+        grants.set(SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT, { effect: 'allow' });
+      }
+
+      return {
+        internalUserId: '609b1f77bcf86cd799439099',
+        clerkUserId: 'clerk_pm_ops_1',
+        email: 'pm.ops@example.com',
+        displayName: 'Platform Manager User',
+        userStatus: 'active',
+        activeRole: ROLE_KEYS.PLATFORM_MANAGER,
+        activeRoleAssignment: {
+          assignmentId: 'assign_pm_ops',
+          roleKey: ROLE_KEYS.PLATFORM_MANAGER,
+          roleName: 'Platform Manager / Sub-Super Admin',
+          scopeType: 'assigned_city',
+          scopeIds: [options?.city || 'Bengaluru'],
+        },
+        availableRoleAssignments: [
+          {
+            assignmentId: 'assign_pm_ops',
+            roleKey: ROLE_KEYS.PLATFORM_MANAGER,
+            roleName: 'Platform Manager / Sub-Super Admin',
+            scopeType: 'assigned_city',
+            scopeIds: [options?.city || 'Bengaluru'],
+          },
+        ],
+        explicitGrants: grants,
+      };
+    }
+
+    it('should return verification queue for authorized Platform Manager with view grant (HTTP 200)', async () => {
+      const originalQueue = VerificationOperationsService.getVerificationQueue;
+      VerificationOperationsService.getVerificationQueue = async (ctx, query) => {
+        assert.equal(ctx.activeRole, ROLE_KEYS.PLATFORM_MANAGER);
+        assert.equal(query.status, 'submitted');
+        return {
+          queue: [
+            {
+              id: validPropertyId,
+              name: 'Bengaluru Scholars Hub',
+              slug: 'bengaluru-scholars-hub',
+              city: 'Bengaluru',
+              locality: 'Koramangala',
+              propertyType: 'hostel',
+              genderCategory: 'coed',
+              verificationStatus: 'submitted',
+              submittedAt: new Date(),
+              owner: {
+                id: ownerUserId,
+                userId: ownerUserId,
+                businessName: 'Scholars Hostels LLC',
+              },
+            },
+          ],
+          pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+        };
+      };
+
+      try {
+        const app = createTestApp({
+          userId: '609b1f77bcf86cd799439099',
+          userContext: createPmVerificationContext({ canView: true }),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(`http://127.0.0.1:${port}/api/v1/operations/verifications?status=submitted`);
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 200);
+        assert.equal(data.success, true);
+        assert.equal(data.data.length, 1);
+        assert.equal(data.data[0].verificationStatus, 'submitted');
+      } finally {
+        VerificationOperationsService.getVerificationQueue = originalQueue;
+      }
+    });
+
+    it('should return 403 when Platform Manager lacks verification view permission', async () => {
+      const originalQueue = VerificationOperationsService.getVerificationQueue;
+      VerificationOperationsService.getVerificationQueue = async () => {
+        throw new UnauthorizedReviewerError('Missing permission to view property verification queue.');
+      };
+
+      try {
+        const app = createTestApp({
+          userId: '609b1f77bcf86cd799439099',
+          userContext: createPmVerificationContext({ canView: false }),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(`http://127.0.0.1:${port}/api/v1/operations/verifications`);
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 403);
+        assert.equal(data.success, false);
+        assert.equal(data.error.code, 'FORBIDDEN');
+      } finally {
+        VerificationOperationsService.getVerificationQueue = originalQueue;
+      }
+    });
+
+    it('should reject decision on already verified property with HTTP 400 INVALID_WORKFLOW_STATE', async () => {
+      const originalDecision = VerificationOperationsService.makeVerificationDecision;
+      VerificationOperationsService.makeVerificationDecision = async () => {
+        throw new OpsInvalidPropertyWorkflowStateError(
+          'Property cannot receive decision from current verification status: verified'
+        );
+      };
+
+      try {
+        const app = createTestApp({
+          userId: '609b1f77bcf86cd799439099',
+          userContext: createPmVerificationContext({ canApprove: true }),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(
+          `http://127.0.0.1:${port}/api/v1/operations/verifications/${validPropertyId}/decision`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              decision: 'approve',
+              reason: 'Valid inspection',
+            }),
+          }
+        );
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 400);
+        assert.equal(data.success, false);
+        assert.equal(data.error.code, 'INVALID_WORKFLOW_STATE');
+        assert.match(data.error.message, /Property cannot receive decision from current verification status: verified/);
+      } finally {
+        VerificationOperationsService.makeVerificationDecision = originalDecision;
+      }
+    });
+
+    it('should successfully record approval decision for submitted property within assigned city (HTTP 200)', async () => {
+      const originalDecision = VerificationOperationsService.makeVerificationDecision;
+      VerificationOperationsService.makeVerificationDecision = async (_id, dto, ctx) => {
+        assert.equal(ctx.activeRole, ROLE_KEYS.PLATFORM_MANAGER);
+        assert.equal(dto.decision, 'approve');
+        return {
+          property: {
+            id: validPropertyId,
+            name: 'Bengaluru Scholars Hub',
+            verificationStatus: 'verified',
+          } as any,
+          ownerProfile: null,
+          documents: [],
+        };
+      };
+
+      try {
+        const app = createTestApp({
+          userId: '609b1f77bcf86cd799439099',
+          userContext: createPmVerificationContext({ canApprove: true }),
+        });
+        const server = app.listen(0);
+        const port = (server.address() as any).port;
+
+        const response = await fetch(
+          `http://127.0.0.1:${port}/api/v1/operations/verifications/${validPropertyId}/decision`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              decision: 'approve',
+              reason: 'Meets municipal building and safety standards',
+            }),
+          }
+        );
+        const data: any = await response.json();
+        server.close();
+
+        assert.equal(response.status, 200);
+        assert.equal(data.success, true);
+        assert.equal(data.data.reviewDetail.property.verificationStatus, 'verified');
+      } finally {
+        VerificationOperationsService.makeVerificationDecision = originalDecision;
       }
     });
   });

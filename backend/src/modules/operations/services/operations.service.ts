@@ -89,6 +89,11 @@ export class VerificationOperationsService {
         return scopeIds.includes(propIdStr);
       }
 
+      if (scopeType === 'assigned_city') {
+        if (scopeIds.length === 0) return false;
+        return isCityInAssignedScope(property.city, scopeIds, scopeType);
+      }
+
       return isCityInAssignedScope(
         property.city,
         scopeIds,
@@ -112,6 +117,10 @@ export class VerificationOperationsService {
       const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
       if (scopeType === 'assigned_property') {
         return true;
+      }
+      if (scopeType === 'assigned_city') {
+        if (scopeIds.length === 0) return false;
+        return isCityInAssignedScope(city, scopeIds, scopeType);
       }
       return isCityInAssignedScope(
         city,
@@ -159,10 +168,18 @@ export class VerificationOperationsService {
           };
         }
         mongoFilter._id = { $in: assignedPropIds };
-      } else if (scopeType !== 'platform_all' && scopeIds.length > 0) {
+      } else if (scopeType === 'assigned_city') {
+        if (scopeIds.length === 0) {
+          return {
+            queue: [],
+            pagination: { page, limit, total: 0, totalPages: 0 },
+          };
+        }
         const cityRegex = buildCitiesRegex(scopeIds);
         if (cityRegex) {
           mongoFilter.city = cityRegex;
+        } else {
+          mongoFilter.city = { $in: scopeIds };
         }
       }
     }
