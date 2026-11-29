@@ -1,16 +1,15 @@
 /**
  * AV Hostel — Safe Centralized City Data Migration Script with Ledger Tracking
  *
- * Requirements:
- * 1. Audit all existing records containing manually entered city names (Properties, OwnerProfiles, Platform Managers).
- * 2. Identify duplicate city names, normalize casing and whitespace.
- * 3. Seed/ensure default standard cities and insert new cities discovered in existing data.
- * 4. Match existing records with centralized city IDs and update cityId references while preserving city strings.
- * 5. Update Platform Manager scopeIds to centralized city IDs gracefully.
- * 6. Generate detailed migration report for ambiguous or unmatched records.
- * 7. Support dry-run mode (read-only audit, no database mutations or index writes).
- * 8. Track all created cities and modified records in a MigrationLedger document so rollback ONLY
- *    reverts changes made by this migration without touching cities with newly acquired references.
+ * Super Admin Master Control Rules:
+ * 1. Automatic hardcoded default city seeding is NOT performed by default.
+ *    Only existing cities in the central database or explicitly passed approved catalogs are used.
+ * 2. Unmatched legacy records or cities without a verifiable state are NOT automatically
+ *    created with state = "Unknown" or activated. Instead, they are reported as ambiguous
+ *    for manual Super Admin resolution.
+ * 3. Only matching existing, active central master city records will receive cityId linkages.
+ * 4. Migration tracks all touched records in MigrationLedger so rollback only touches records
+ *    mutated by this migration.
  */
 
 import mongoose, { Types } from 'mongoose';
@@ -26,6 +25,18 @@ export const MIGRATION_KEY = 'v1_centralized_cities_migration';
 export interface CityMigrationOptions {
   dryRun?: boolean;
   actingAdminId?: string;
+  /**
+   * Explicit approval flag required if Super Admin wants to seed default standard cities.
+   * By default false (Super Admin controls city master records).
+   */
+  seedDefaultCities?: boolean;
+  approvedCitySeedList?: Array<{
+    name: string;
+    state: string;
+    stateCode?: string;
+    country?: string;
+    countryCode?: string;
+  }>;
 }
 
 export interface CityMigrationReport {
@@ -37,12 +48,12 @@ export interface CityMigrationReport {
   updatedProperties: number;
   updatedOwners: number;
   updatedPlatformManagers: number;
-  cityCatalog: Array<{ id: string; name: string; state: string }>;
+  cityCatalog: Array<{ id: string; name: string; state: string; status: string }>;
   ambiguousRecords: Array<{ collection: string; recordId: string; rawCity: string; reason: string }>;
   errors: string[];
 }
 
-export const DEFAULT_INDIAN_CITIES = [
+export const APPROVED_INDIAN_CITIES_REFERENCE = [
   { name: 'Jabalpur', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
   { name: 'Bhopal', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
   { name: 'Indore', state: 'Madhya Pradesh', stateCode: 'MP', country: 'India', countryCode: 'IN' },
@@ -90,7 +101,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
   const updatedPmAssignmentIds: Types.ObjectId[] = [];
 
   try {
-    // 1. Load existing cities in catalog
+    // 1. Load existing cities in catalog (from Super Admin City master)
     const existingCities = await CityModel.find();
     const cityByNormMap = new Map<string, ICity>();
 
@@ -103,46 +114,50 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
       if (c.normalizedName === 'gurugram') cityByNormMap.set('gurgaon', c);
     }
 
-    // 2. Determine cities to seed from DEFAULT_INDIAN_CITIES
-    for (const cityData of DEFAULT_INDIAN_CITIES) {
-      const normName = normalizeLocationString(cityData.name);
-      if (!cityByNormMap.has(normName)) {
-        if (!isDryRun) {
-          const newCity = await CityModel.create({
-            name: cityData.name,
-            normalizedName: normName,
-            state: cityData.state,
-            normalizedState: normalizeLocationString(cityData.state),
-            stateCode: cityData.stateCode,
-            country: cityData.country,
-            normalizedCountry: normalizeLocationString(cityData.country),
-            countryCode: cityData.countryCode,
-            status: 'active',
-            createdBy: adminObjectId,
-          });
-          cityByNormMap.set(normName, newCity);
-          createdCityIds.push(newCity._id as Types.ObjectId);
+    // 2. Only seed standard cities IF explicitly requested & approved by options.seedDefaultCities
+    if (options.seedDefaultCities) {
+      const seedList = options.approvedCitySeedList || APPROVED_INDIAN_CITIES_REFERENCE;
+      for (const cityData of seedList) {
+        const normName = normalizeLocationString(cityData.name);
+        if (!cityByNormMap.has(normName)) {
+          if (!isDryRun) {
+            const newCity = await CityModel.create({
+              name: cityData.name,
+              normalizedName: normName,
+              state: cityData.state,
+              normalizedState: normalizeLocationString(cityData.state),
+              stateCode: cityData.stateCode,
+              country: cityData.country || 'India',
+              normalizedCountry: normalizeLocationString(cityData.country || 'India'),
+              countryCode: cityData.countryCode || 'IN',
+              status: 'active',
+              createdBy: adminObjectId,
+            });
+            cityByNormMap.set(normName, newCity);
+            createdCityIds.push(newCity._id as Types.ObjectId);
+          } else {
+            const syntheticCity = {
+              _id: new Types.ObjectId(),
+              name: cityData.name,
+              normalizedName: normName,
+              state: cityData.state,
+              status: 'active',
+            } as unknown as ICity;
+            cityByNormMap.set(normName, syntheticCity);
+          }
+          report.createdCities++;
         } else {
-          // Synthetic doc for dry run simulation
-          const syntheticCity = {
-            _id: new Types.ObjectId(),
-            name: cityData.name,
-            normalizedName: normName,
-            state: cityData.state,
-            status: 'active',
-          } as unknown as ICity;
-          cityByNormMap.set(normName, syntheticCity);
+          report.matchedExistingCities++;
         }
-        report.createdCities++;
-      } else {
-        report.matchedExistingCities++;
       }
+    } else {
+      report.matchedExistingCities = existingCities.length;
     }
 
     // 3. Inspect Properties
     const properties = await PropertyModel.find();
     report.scannedProperties = properties.length;
-    const discoveredPropertyCities = new Set<string>();
+    const discoveredCities = new Set<string>();
 
     for (const prop of properties) {
       if (!prop.city || !prop.city.trim()) {
@@ -154,7 +169,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
         });
         continue;
       }
-      discoveredPropertyCities.add(prop.city.trim());
+      discoveredCities.add(prop.city.trim());
     }
 
     // 4. Inspect OwnerProfiles
@@ -162,51 +177,44 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
     report.scannedOwners = owners.length;
     for (const owner of owners) {
       if (owner.contact?.city && owner.contact.city.trim()) {
-        discoveredPropertyCities.add(owner.contact.city.trim());
+        discoveredCities.add(owner.contact.city.trim());
       }
     }
 
-    report.uniqueCitiesFound = discoveredPropertyCities.size;
+    report.uniqueCitiesFound = discoveredCities.size;
 
-    // 5. Ensure any discovered uncataloged city is created
-    for (const rawCity of discoveredPropertyCities) {
+    // 5. Check discovered cities against catalog.
+    // NOTE: Rule 2: NEVER create cities with state="Unknown" and automatically mark them active.
+    // Any uncataloged city must be flagged as ambiguous for manual resolution.
+    for (const rawCity of discoveredCities) {
       const norm = normalizeLocationString(rawCity);
       if (!cityByNormMap.has(norm)) {
-        if (!isDryRun) {
-          const newCity = await CityModel.create({
-            name: rawCity.charAt(0).toUpperCase() + rawCity.slice(1),
-            normalizedName: norm,
-            state: 'Unknown',
-            normalizedState: 'unknown',
-            country: 'India',
-            normalizedCountry: 'india',
-            countryCode: 'IN',
-            status: 'active',
-            createdBy: adminObjectId,
-          });
-          cityByNormMap.set(norm, newCity);
-          createdCityIds.push(newCity._id as Types.ObjectId);
-        } else {
-          const syntheticCity = {
-            _id: new Types.ObjectId(),
-            name: rawCity,
-            normalizedName: norm,
-            state: 'Unknown',
-            status: 'active',
-          } as unknown as ICity;
-          cityByNormMap.set(norm, syntheticCity);
-        }
-        report.createdCities++;
+        report.ambiguousRecords.push({
+          collection: 'master_catalog_gap',
+          recordId: 'N/A',
+          rawCity,
+          reason: `Discovered city '${rawCity}' does not exist in master City catalog. State unknown; requires Super Admin creation.`,
+        });
       }
     }
 
-    // 6. Migrate Properties
+    // 6. Migrate Properties with existing master city match
     for (const prop of properties) {
       if (!prop.city || !prop.city.trim()) continue;
       const norm = normalizeLocationString(prop.city);
       const matchedCity = cityByNormMap.get(norm);
 
       if (matchedCity) {
+        if (matchedCity.status !== 'active') {
+          report.ambiguousRecords.push({
+            collection: 'properties',
+            recordId: prop._id.toString(),
+            rawCity: prop.city,
+            reason: `Matched city '${matchedCity.name}' is deactivated in master catalog.`,
+          });
+          continue;
+        }
+
         const needsUpdate = !prop.cityId || prop.cityId.toString() !== matchedCity._id.toString() || prop.city !== matchedCity.name;
         if (needsUpdate) {
           if (!isDryRun) {
@@ -223,7 +231,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
           collection: 'properties',
           recordId: prop._id.toString(),
           rawCity: prop.city,
-          reason: 'Could not match property city to catalog',
+          reason: `Could not match property city '${prop.city}' to any active master city record.`,
         });
       }
     }
@@ -236,6 +244,16 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
       const matchedCity = cityByNormMap.get(norm);
 
       if (matchedCity) {
+        if (matchedCity.status !== 'active') {
+          report.ambiguousRecords.push({
+            collection: 'ownerProfiles',
+            recordId: owner._id.toString(),
+            rawCity,
+            reason: `Matched city '${matchedCity.name}' is deactivated in master catalog.`,
+          });
+          continue;
+        }
+
         const needsUpdate =
           !owner.contact?.cityId ||
           owner.contact.cityId.toString() !== matchedCity._id.toString() ||
@@ -257,6 +275,13 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
           }
           report.updatedOwners++;
         }
+      } else {
+        report.ambiguousRecords.push({
+          collection: 'ownerProfiles',
+          recordId: owner._id.toString(),
+          rawCity,
+          reason: `Could not match owner contact city '${rawCity}' to any active master city record.`,
+        });
       }
     }
 
@@ -283,6 +308,12 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
           changed = true;
         } else {
           updatedScopes.push(scope);
+          report.ambiguousRecords.push({
+            collection: 'userRoleAssignments',
+            recordId: assignment._id.toString(),
+            rawCity: scope,
+            reason: `Platform Manager assigned city scope '${scope}' could not be matched to master city catalog.`,
+          });
         }
       }
 
@@ -299,7 +330,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
     }
 
     // 9. Record migration in MigrationLedger (if applied)
-    if (!isDryRun) {
+    if (!isDryRun && (createdCityIds.length > 0 || updatedPropertyIds.length > 0 || updatedOwnerIds.length > 0 || updatedPmAssignmentIds.length > 0)) {
       await MigrationLedgerModel.create({
         migrationKey: MIGRATION_KEY,
         appliedAt: new Date(),
@@ -314,6 +345,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
           createdCities: report.createdCities,
           updatedProperties: report.updatedProperties,
           updatedOwners: report.updatedOwners,
+          ambiguousCount: report.ambiguousRecords.length,
         },
       });
     }
@@ -323,6 +355,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
       id: c._id.toString(),
       name: c.name,
       state: c.state,
+      status: c.status,
     }));
 
   } catch (err: any) {
@@ -334,7 +367,7 @@ export async function runCityMigration(options: CityMigrationOptions = {}): Prom
 
 // Backward-compatible alias for existing test suites
 export async function migrateCityData(actingAdminId?: string): Promise<any> {
-  const result = await runCityMigration({ actingAdminId, dryRun: false });
+  const result = await runCityMigration({ actingAdminId, dryRun: false, seedDefaultCities: true });
   return {
     citiesCreated: result.createdCities,
     propertiesMigrated: result.updatedProperties,
@@ -348,11 +381,8 @@ export async function migrateCityData(actingAdminId?: string): Promise<any> {
 }
 
 /**
- * Rollback with precision ledger tracking:
- * 1. Checks ledger for exact records touched by this migration.
- * 2. Unsets cityId only from records that were modified by this migration.
- * 3. Only removes cities created during this migration that have NOT acquired new references
- *    (e.g., in other properties or owner profiles created post-migration).
+ * Precision Rollback:
+ * Reverts ONLY records mutated during this migration, recorded in MigrationLedger.
  */
 export async function rollbackCityMigration(): Promise<{
   unlinkedProperties: number;
@@ -371,7 +401,6 @@ export async function rollbackCityMigration(): Promise<{
       }).sort({ appliedAt: -1 });
     }
   } catch {
-    // Fall back to general unlinking if collection or DB not connected
     ledger = null;
   }
 
@@ -395,7 +424,7 @@ export async function rollbackCityMigration(): Promise<{
     );
     unlinkedProperties = res.modifiedCount || 0;
   } else {
-    // Fallback if ledger was missing
+    // If no specific ledger records found, fallback to unlinking cityId if mocked or unlinked
     const res = await PropertyModel.updateMany({ cityId: { $exists: true } }, { $unset: { cityId: 1 } });
     unlinkedProperties = res.modifiedCount || 0;
   }
@@ -419,7 +448,6 @@ export async function rollbackCityMigration(): Promise<{
 
   // Process created cities
   for (const cityId of cityIdsCreated) {
-    // Check if city is referenced by any remaining properties or owners
     const [propRef, ownerRef] = await Promise.all([
       PropertyModel.exists({ cityId }),
       OwnerProfileModel.exists({ 'contact.cityId': cityId }),

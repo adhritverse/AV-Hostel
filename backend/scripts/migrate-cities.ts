@@ -6,14 +6,19 @@ async function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes('--dry-run');
   const isRollback = args.includes('--rollback');
+  const seedDefaultCities = args.includes('--seed-default-cities');
 
   console.log(`[City Migration CLI] Starting... Mode: ${isRollback ? 'ROLLBACK' : isDryRun ? 'DRY-RUN' : 'APPLY'}`);
+  if (seedDefaultCities) {
+    console.log('[City Migration CLI] Explicit Flag Provided: Standard approved city seed enabled.');
+  } else {
+    console.log('[City Migration CLI] Super Admin Master Control: Automatic default city seeding disabled.');
+  }
 
   try {
     await connectDatabase();
 
     if (!isDryRun) {
-      // Ensure production indexes are verified only during real apply/rollback
       console.log('[City Migration CLI] Ensuring database indexes on City collection...');
       await CityModel.init();
       console.log('[City Migration CLI] Indexes synced successfully.');
@@ -33,14 +38,14 @@ async function main() {
       console.log('----------------------------------------------------');
       console.log('[City Migration CLI] Rollback finished successfully.');
     } else {
-      console.log(`[City Migration CLI] Executing migration (dryRun=${isDryRun})...`);
-      const report = await runCityMigration({ dryRun: isDryRun });
+      console.log(`[City Migration CLI] Executing migration (dryRun=${isDryRun}, seedDefaultCities=${seedDefaultCities})...`);
+      const report = await runCityMigration({ dryRun: isDryRun, seedDefaultCities });
       console.log('----------------------------------------------------');
       console.log('MIGRATION REPORT:');
       console.log(`- Total Legacy Property Cities: ${report.scannedProperties}`);
       console.log(`- Total Legacy Owner Cities:    ${report.scannedOwners}`);
       console.log(`- Unique Distinct Cities:       ${report.uniqueCitiesFound}`);
-      console.log(`- New Master Cities Created:    ${report.createdCities}`);
+      console.log(`- Master Cities Seeded:         ${report.createdCities}`);
       console.log(`- Existing Master Cities Matched:${report.matchedExistingCities}`);
       console.log(`- Properties Updated with cityId:${report.updatedProperties}`);
       console.log(`- Owners Updated with cityId:    ${report.updatedOwners}`);

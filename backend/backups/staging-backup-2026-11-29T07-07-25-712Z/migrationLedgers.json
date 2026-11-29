@@ -1,0 +1,71 @@
+[
+  {
+    "_id": "6b0bcbaf9aeffaf57ac1c2f6",
+    "migrationKey": "v1_centralized_cities_migration",
+    "appliedAt": "2026-11-29T06:52:31.685Z",
+    "status": "applied",
+    "createdCityIds": [
+      "6b0bcbad9aeffaf57ac1c2d6",
+      "6b0bcbad9aeffaf57ac1c2d7",
+      "6b0bcbad9aeffaf57ac1c2d8",
+      "6b0bcbad9aeffaf57ac1c2d9",
+      "6b0bcbad9aeffaf57ac1c2da",
+      "6b0bcbad9aeffaf57ac1c2db",
+      "6b0bcbad9aeffaf57ac1c2dc",
+      "6b0bcbae9aeffaf57ac1c2dd",
+      "6b0bcbae9aeffaf57ac1c2de",
+      "6b0bcbae9aeffaf57ac1c2df",
+      "6b0bcbae9aeffaf57ac1c2e0",
+      "6b0bcbae9aeffaf57ac1c2e1",
+      "6b0bcbae9aeffaf57ac1c2e2",
+      "6b0bcbae9aeffaf57ac1c2e3",
+      "6b0bcbae9aeffaf57ac1c2e4",
+      "6b0bcbae9aeffaf57ac1c2e5",
+      "6b0bcbae9aeffaf57ac1c2e6",
+      "6b0bcbae9aeffaf57ac1c2e7",
+      "6b0bcbae9aeffaf57ac1c2e8"
+    ],
+    "updatedPropertyIds": [
+      "6b043dfc1e8b4aa6621c6a43",
+      "6b043dfe1e8b4aa6621c6a56",
+      "6b043dff1e8b4aa6621c6a60",
+      "6b043e001e8b4aa6621c6a6a",
+      "6b043e011e8b4aa6621c6a76",
+      "6b043e021e8b4aa6621c6a80"
+    ],
+    "updatedOwnerIds": [
+      "6b043dfc1e8b4aa6621c6a42"
+    ],
+    "updatedPmAssignmentIds": [],
+    "metadata": {
+      "scannedProperties": 6,
+      "scannedOwners": 1,
+      "createdCities": 19,
+      "updatedProperties": 6,
+      "updatedOwners": 1
+    },
+    "createdAt": "2026-11-29T06:52:31.688Z",
+    "updatedAt": "2026-11-29T06:52:31.688Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b0bcbbe620059f9de99f78d",
+    "migrationKey": "v1_centralized_cities_migration",
+    "appliedAt": "2026-11-29T06:52:46.206Z",
+    "status": "applied",
+    "createdCityIds": [],
+    "updatedPropertyIds": [],
+    "updatedOwnerIds": [],
+    "updatedPmAssignmentIds": [],
+    "metadata": {
+      "scannedProperties": 6,
+      "scannedOwners": 1,
+      "createdCities": 0,
+      "updatedProperties": 0,
+      "updatedOwners": 0
+    },
+    "createdAt": "2026-11-29T06:52:46.211Z",
+    "updatedAt": "2026-11-29T06:52:46.211Z",
+    "__v": 0
+  }
+]

@@ -14,63 +14,31 @@ jobs:
     name: Verify Quality Gates
     uses: ./.github/workflows/ci.yml
 
-  deploy-render-backend:
-    name: Deploy Backend (Render)
+  deploy-backend:
+    name: Deploy Backend (Render Web Service)
     needs: [verify]
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render Deploy Hook
-        if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
+      - name: Validate Deployment Secrets
         run: |
-          curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
+            echo "::error::CRITICAL DEPLOYMENT FAILURE: Secret 'RENDER_DEPLOY_HOOK_URL' is missing or empty. Deployment cannot proceed."
+            exit 1
+          fi
 
-  deploy-backend-vercel:
-    name: Deploy Backend (Vercel)
-    needs: [verify]
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel@latest
-
-      - name: Pull Vercel Environment Information
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
-
-      - name: Build Project Artifacts
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
-
-      - name: Deploy to Vercel Production
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
+      - name: Trigger Render Deploy Hook
+        run: |
+          echo "Triggering Render deployment webhook..."
+          HTTP_STATUS=$(curl -s -o response.txt -w "%{http_code}" -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}")
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "::error::Render deployment hook failed with HTTP status $HTTP_STATUS"
+            cat response.txt
+            exit 1
+          fi
+          echo "Render deployment triggered successfully (HTTP $HTTP_STATUS)."
 
   deploy-frontend:
-    name: Deploy Frontend (Vercel)
+    name: Deploy Frontend (Vercel Production)
     needs: [verify]
     runs-on: ubuntu-latest
     defaults:
@@ -85,11 +53,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate Vercel Secrets
+        run: |
+          MISSING=""
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then MISSING="${MISSING} VERCEL_TOKEN"; fi
+          if [ -z "${{ secrets.VERCEL_ORG_ID }}" ]; then MISSING="${MISSING} VERCEL_ORG_ID"; fi
+          if [ -z "${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}" ]; then MISSING="${MISSING} VERCEL_FRONTEND_PROJECT_ID"; fi
+          if [ -n "$MISSING" ]; then
+            echo "::error::CRITICAL DEPLOYMENT FAILURE: Required secrets are missing:${MISSING}. Deployment cannot proceed."
+            exit 1
+          fi
+
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
 
       - name: Pull Vercel Environment Information
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -97,7 +75,6 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
 
       - name: Build Project Artifacts
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -105,7 +82,6 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
 
       - name: Deploy to Vercel Production
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_ORG_ID != '' && env.VERCEL_PROJECT_ID != '' }}
         run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

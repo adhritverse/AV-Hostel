@@ -12,6 +12,8 @@
     "migrate:cities": "tsx scripts/migrate-cities.ts",
     "migrate:cities:dry": "tsx scripts/migrate-cities.ts --dry-run",
     "migrate:cities:rollback": "tsx scripts/migrate-cities.ts --rollback",
+    "backup:staging": "tsx scripts/backup-staging.ts",
+    "restore:staging": "tsx scripts/restore-staging.ts",
     "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "keywords": [],

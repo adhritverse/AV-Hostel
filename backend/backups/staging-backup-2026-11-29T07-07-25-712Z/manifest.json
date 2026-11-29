@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-11-29T07-07-25-712Z",
+  "database": "test",
+  "createdAt": "2026-11-29T07:07:25.930Z",
+  "collections": {
+    "cities": 19,
+    "properties": 6,
+    "ownerProfiles": 1,
+    "userRoleAssignments": 7,
+    "permissionGrants": 10,
+    "bookings": 0,
+    "users": 6,
+    "supportTickets": 0,
+    "migrationLedgers": 2
+  },
+  "verified": true
+}

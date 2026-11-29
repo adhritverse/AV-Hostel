@@ -1,0 +1,102 @@
+[
+  {
+    "_id": "6b0b73549ecd4642a560b0ce",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "permissionKey": "property.verification.view",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:32.884Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:32.884Z"
+  },
+  {
+    "_id": "6b0b73549ecd4642a560b0cf",
+    "permissionKey": "property.verification.approve",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:33.207Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:33.207Z"
+  },
+  {
+    "_id": "6b0b73549ecd4642a560b0d0",
+    "permissionKey": "property.verification.reject",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:33.496Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:33.496Z"
+  },
+  {
+    "_id": "6b0b73559ecd4642a560b0d1",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "permissionKey": "owner.onboarding.view",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:33.665Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:33.665Z"
+  },
+  {
+    "_id": "6b0b73559ecd4642a560b0d2",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "permissionKey": "owner.onboarding.manage",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:33.848Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:33.848Z"
+  },
+  {
+    "_id": "6b0b73559ecd4642a560b0d3",
+    "permissionKey": "operations.complaint.view",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:34.444Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:34.444Z"
+  },
+  {
+    "_id": "6b0b73559ecd4642a560b0d4",
+    "permissionKey": "operations.complaint.manage",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:34.586Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:34.586Z"
+  },
+  {
+    "_id": "6b0b73559ecd4642a560b0d5",
+    "permissionKey": "audit.log.view",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:34.716Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:34.716Z"
+  },
+  {
+    "_id": "6b0b73569ecd4642a560b0d6",
+    "permissionKey": "report.metric.view",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:34.788Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:34.788Z"
+  },
+  {
+    "_id": "6b0b73569ecd4642a560b0d7",
+    "permissionKey": "marketplace.listing.view",
+    "roleAssignmentId": "6b0b696f4be02ea5c9f3cd0e",
+    "__v": 0,
+    "createdAt": "2026-11-29T00:35:34.861Z",
+    "effect": "allow",
+    "grantedBy": "6b0b2670e5fd6e4a1c92224c",
+    "updatedAt": "2026-11-29T00:35:34.861Z"
+  }
+]
