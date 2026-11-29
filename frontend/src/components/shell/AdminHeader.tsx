@@ -174,8 +174,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   }, [pathname, activeWorkspace]);
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-2xs">
-      <div className="px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E2E8F0] shadow-[0_1px_2px_rgb(0,0,0,0.02)]">
+      <div className="px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
         {/* Left: Mobile hamburger + Desktop rail toggle + Breadcrumbs & Titles */}
         <div className="flex items-center gap-3 min-w-0">
           {/* Mobile hamburger */}
@@ -183,9 +183,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             type="button"
             onClick={onOpenMobileNav}
             aria-label="Open navigation menu"
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="lg:hidden p-1.5 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -196,46 +196,46 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               type="button"
               onClick={onToggleCollapse}
               aria-label="Expand sidebar"
-              className="hidden lg:flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="hidden lg:flex p-1.5 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               title="Expand sidebar (⌘+B)"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
               </svg>
             </button>
           )}
 
           {/* Breadcrumbs & Page title */}
-          <div className="flex flex-col min-w-0">
+          <div className="flex flex-col min-w-0 justify-center">
             <AdminBreadcrumbs />
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate mt-0.5">
+            <h1 className="text-sm sm:text-base font-bold text-[#102A43] tracking-tight truncate leading-tight">
               {currentConfig.title}
             </h1>
           </div>
         </div>
 
         {/* Right: Public Site link + Notification bell + RoleBadge + WorkspaceSwitcher + Profile */}
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Public Site button */}
           <Link
             href="/marketplace"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] border border-[#E2E8F0] transition-colors"
           >
             <span>Public Site</span>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
           </Link>
 
           {/* Notification Bell */}
           <Link
             href="/workspace/notifications"
-            className="relative p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="relative p-2 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             title="Notifications"
             aria-label={`Notifications ${unreadNotificationsCount > 0 ? `(${unreadNotificationsCount} unread)` : ''}`}
           >
             <svg
-              className="w-5 h-5"
+              className="w-4.5 h-4.5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -249,7 +249,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               />
             </svg>
             {unreadNotificationsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-xs">
+              <span className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#DC2626] text-[9px] font-bold text-white shadow-2xs">
                 {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
               </span>
             )}
@@ -264,11 +264,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <WorkspaceSwitcher />
 
           {/* Clerk Profile Avatar */}
-          <div className="flex items-center pl-1 border-l border-slate-200">
+          <div className="flex items-center pl-1 border-l border-[#E2E8F0]">
             <UserButton
               appearance={{
                 elements: {
-                  avatarBox: 'w-8 h-8 rounded-lg shadow-2xs border border-slate-200',
+                  avatarBox: 'w-8 h-8 rounded-lg shadow-2xs border border-[#E2E8F0]',
                 },
               }}
             />

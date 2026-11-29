@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '../../components/shell/AppShell';
 import { useWorkspace } from '../../hooks/useWorkspace';
@@ -16,163 +16,125 @@ export default function WorkspacePage() {
     useWorkspace();
   const { isOwner, isStudent, isWarden, isPlatformManager, isSuperAdmin } = usePermissions();
 
+  const [showAccountDetails, setShowAccountDetails] = useState(false);
   const activeRoleKey = activeWorkspace?.roleKey;
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Workspace Identity Ribbon */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200/80">
-          <div>
-            <div className="inline-flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Active Workspace
-              </span>
-              <span className="text-xs text-slate-500 font-mono bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
-                Scope: {activeWorkspace?.scopeType || 'own_record'}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
-              Welcome, {user?.displayName || 'Resident'}
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#64748B]">
-              Operating in <strong className="text-[#2563EB] font-semibold">{activeWorkspace?.roleName}</strong> workspace context.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/workspace/profile"
-              className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-[#172B4D] hover:bg-slate-50 transition-colors shadow-2xs"
-            >
-              Edit Profile
-            </Link>
-            <a
-              href="#quick-actions"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
-            >
-              <span>Quick Actions</span>
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </a>
-          </div>
-        </div>
-
-        {/* Workspace Authority & Multi-Role Context */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-                Workspace Authority & Profile Context
-              </h2>
-              <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md font-semibold border border-emerald-200">
-                Status: {user?.status === 'active' ? 'Active' : user?.status || 'Active'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
-                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-                  Active Role
-                </span>
-                <span className="font-bold text-[#2563EB] text-sm mt-1 block">
-                  {activeWorkspace?.roleName || 'Unassigned'}
-                </span>
+      <div className="space-y-6">
+        {/* Compact Workspace Authority & Profile Context */}
+        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_rgb(0,0,0,0.02)] p-4 transition-all">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            {/* Identity & Status */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#102A43] text-white flex items-center justify-center font-bold text-xs tracking-tight shrink-0 shadow-2xs">
+                {user?.displayName ? user.displayName.slice(0, 2).toUpperCase() : 'AV'}
               </div>
-
-              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
-                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-                  Authority Scope
-                </span>
-                <code className="font-mono text-xs text-slate-800 font-semibold mt-1 block">
-                  {activeWorkspace?.scopeType || 'own_record'}
-                </code>
-              </div>
-
-              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
-                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-                  Primary Email
-                </span>
-                <span className="font-medium text-slate-800 truncate block mt-1">
-                  {user?.email}
-                </span>
-              </div>
-
-              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80">
-                <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-                  Phone Contact
-                </span>
-                <span className="font-medium text-slate-800 block mt-1">
-                  {user?.phone || 'Not provided'}
-                </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-base font-bold text-[#102A43] truncate">
+                    {user?.displayName || 'Authorized User'}
+                  </h1>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+                    {user?.status === 'active' ? 'Active Account' : user?.status || 'Active'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0]">
+                    Scope: {activeWorkspace?.scopeType || 'platform_all'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 mt-0.5 text-xs text-[#64748B] flex-wrap">
+                  <span className="font-medium text-[#2563EB]">{activeWorkspace?.roleName}</span>
+                  <span>•</span>
+                  <span className="truncate">{user?.email}</span>
+                  {user?.phone && (
+                    <>
+                      <span>•</span>
+                      <span>{user?.phone}</span>
+                    </>
+                  )}
+                  <span>•</span>
+                  <span className="text-[#16A34A] flex items-center gap-1 text-[11px]">
+                    <svg className="w-3 h-3 text-[#16A34A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Synced via Clerk
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="p-3.5 bg-blue-50/40 rounded-xl border border-blue-100 text-xs text-slate-600 flex items-center justify-between">
-              <span>
-                Backend synchronization confirmed via Clerk authentication token.
-              </span>
-              <span className="font-mono text-[11px] text-slate-500">
-                ID: {user?.id.substring(0, 8)}...
-              </span>
+            {/* Actions & Role Switcher */}
+            <div className="flex items-center gap-2 self-start lg:self-center shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowAccountDetails(!showAccountDetails)}
+                className="px-2.5 py-1.5 text-xs font-medium text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg transition-colors flex items-center gap-1.5"
+                aria-expanded={showAccountDetails}
+              >
+                <span>{showAccountDetails ? 'Hide Details' : 'Account Details'}</span>
+                <svg
+                  className={`w-3.5 h-3.5 transition-transform ${showAccountDetails ? 'rotate-180' : ''}`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <Link
+                href="/workspace/profile"
+                className="px-2.5 py-1.5 text-xs font-medium text-[#102A43] hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg transition-colors"
+              >
+                Edit Profile
+              </Link>
+              <a
+                href="#quick-actions"
+                className="px-3 py-1.5 text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] rounded-lg transition-colors shadow-2xs inline-flex items-center gap-1"
+              >
+                <span>Quick Actions</span>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </a>
             </div>
           </div>
 
-          {/* Assigned Workspaces / Switcher Card */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] p-6 space-y-4">
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700">Assigned Role Workspaces</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {availableRoles.length > 1
-                  ? 'Switch between your assigned functional roles.'
-                  : 'Your account is currently assigned 1 role.'}
-              </p>
+          {/* Collapsible Account Details */}
+          {showAccountDetails && (
+            <div className="mt-3 pt-3 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs animate-in fade-in slide-in-from-top-1">
+              <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
+                <span className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider block">Active Role</span>
+                <span className="font-semibold text-[#102A43] mt-0.5 block">{activeWorkspace?.roleName || 'Unassigned'}</span>
+              </div>
+              <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
+                <span className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider block">Authority Scope</span>
+                <span className="font-mono text-[11px] text-[#102A43] mt-0.5 block">{activeWorkspace?.scopeType || 'platform_all'}</span>
+              </div>
+              <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
+                <span className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider block">Clerk Sync Token</span>
+                <span className="font-mono text-[11px] text-[#16A34A] mt-0.5 block">Active & Verified ({user?.id ? user.id.slice(0, 10) + '...' : 'Live'})</span>
+              </div>
+              <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
+                <span className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider block">Assigned Roles</span>
+                <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  {availableRoles.map((r) => (
+                    <span
+                      key={r.assignmentId}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                        r.roleKey === activeRoleKey
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-white border border-[#E2E8F0] text-[#64748B]'
+                      }`}
+                    >
+                      {r.roleName}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
-
-            <div className="space-y-2">
-              {availableRoles.map((role) => {
-                const isActive = role.roleKey === activeRoleKey;
-                return (
-                  <div
-                    key={role.assignmentId}
-                    className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
-                      isActive
-                        ? 'bg-blue-50/40 border-[#2563EB] shadow-2xs'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900 truncate">
-                          {role.roleName}
-                        </span>
-                        {isActive && (
-                          <span className="text-[10px] bg-[#2563EB] text-white px-2 py-0.5 rounded-md font-semibold">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-500">
-                        {role.scopeType}
-                      </span>
-                    </div>
-
-                    {!isActive && availableRoles.length > 1 && (
-                      <button
-                        onClick={() => switchWorkspace(role.roleKey)}
-                        disabled={isSwitching}
-                        className="text-xs font-semibold px-3 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
-                      >
-                        {isSwitching ? '...' : 'Switch'}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Super Admin Dashboard View */}
