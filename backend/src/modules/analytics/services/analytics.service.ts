@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { UserModel } from '../../../database/models/users/User';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { BookingModel } from '../../../database/models/bookings/Booking';
@@ -303,6 +304,46 @@ export class AnalyticsService {
       })
     );
 
+    // 6. User Growth - Last 6 months authoritative monthly registrations
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+    sixMonthsAgo.setDate(1);
+    sixMonthsAgo.setHours(0, 0, 0, 0);
+
+    const userGrowthAgg = await UserModel.aggregate<{ _id: string; count: number }>([
+      { $match: { createdAt: { $gte: sixMonthsAgo } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    const userGrowthMap = new Map<string, number>();
+    userGrowthAgg.forEach((item) => {
+      userGrowthMap.set(item._id, item.count);
+    });
+
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const userGrowth: { month: string; label: string; count: number }[] = [];
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - i);
+      const year = d.getFullYear();
+      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
+      const key = `${year}-${monthNum}`;
+      const label = `${monthNames[d.getMonth()]} ${String(year).slice(2)}`;
+      userGrowth.push({
+        month: key,
+        label,
+        count: userGrowthMap.get(key) || 0,
+      });
+    }
+
     return {
       scope: 'platform_all',
       reportingPeriod: {
@@ -310,6 +351,7 @@ export class AnalyticsService {
         endDate: endDate ? endDate.toISOString() : undefined,
         period,
       },
+      userGrowth,
       properties: {
         total: totalProps,
         verified: verifiedProps,

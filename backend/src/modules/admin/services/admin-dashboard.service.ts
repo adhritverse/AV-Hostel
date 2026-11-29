@@ -37,7 +37,15 @@ export class AdminDashboardService {
         },
       ]),
       RoleModel.find({
-        key: { $in: [ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.PLATFORM_MANAGER] },
+        key: {
+          $in: [
+            ROLE_KEYS.SUPER_ADMIN,
+            ROLE_KEYS.PLATFORM_MANAGER,
+            ROLE_KEYS.HOSTEL_OWNER,
+            ROLE_KEYS.PROPERTY_MANAGER_WARDEN,
+            ROLE_KEYS.STUDENT_TENANT,
+          ],
+        },
       }).select('_id key'),
       PropertyModel.aggregate<{ _id: string; count: number }>([
         { $match: { isDeleted: { $ne: true } } },
@@ -89,25 +97,34 @@ export class AdminDashboardService {
       else if (item._id === 'pending') pendingUsers = item.count;
     }
 
-    // 3. Resolve role-based metrics for Owners and Platform Managers
-    const ownerRole = roleDocs.find((r) => r.key === ROLE_KEYS.HOSTEL_OWNER);
+    // 3. Resolve role-based metrics for all platform roles
+    const superAdminRole = roleDocs.find((r) => r.key === ROLE_KEYS.SUPER_ADMIN);
     const pmRole = roleDocs.find((r) => r.key === ROLE_KEYS.PLATFORM_MANAGER);
+    const ownerRole = roleDocs.find((r) => r.key === ROLE_KEYS.HOSTEL_OWNER);
+    const wardenRole = roleDocs.find((r) => r.key === ROLE_KEYS.PROPERTY_MANAGER_WARDEN);
+    const studentRole = roleDocs.find((r) => r.key === ROLE_KEYS.STUDENT_TENANT);
 
     let totalOwners = 0;
     let activeOwners = 0;
     let totalPMs = 0;
     let activePMs = 0;
 
-    const roleIdsToMatch = [ownerRole?._id, pmRole?._id].filter(Boolean);
+    let superAdminUsers = 0;
+    let platformManagerUsers = 0;
+    let hostelOwnerUsers = 0;
+    let wardenUsers = 0;
+    let studentTenantUsers = 0;
 
-    if (roleIdsToMatch.length > 0) {
+    const allRoleIds = roleDocs.map((r) => r._id).filter(Boolean);
+
+    if (allRoleIds.length > 0) {
       const assignmentAggregation = await UserRoleAssignmentModel.aggregate<{
         _id: { roleId: unknown; isActive: boolean };
         userCount: number;
       }>([
         {
           $match: {
-            roleId: { $in: roleIdsToMatch },
+            roleId: { $in: allRoleIds },
           },
         },
         {
@@ -127,8 +144,11 @@ export class AdminDashboardService {
         },
       ]);
 
-      const ownerRoleIdStr = ownerRole?._id.toString();
+      const superAdminRoleIdStr = superAdminRole?._id.toString();
       const pmRoleIdStr = pmRole?._id.toString();
+      const ownerRoleIdStr = ownerRole?._id.toString();
+      const wardenRoleIdStr = wardenRole?._id.toString();
+      const studentRoleIdStr = studentRole?._id.toString();
 
       for (const item of assignmentAggregation) {
         const itemRoleIdStr = (item._id.roleId as { toString(): string }).toString();
@@ -139,11 +159,19 @@ export class AdminDashboardService {
           if (isActive) {
             activeOwners += item.userCount;
           }
+          hostelOwnerUsers += item.userCount;
         } else if (itemRoleIdStr === pmRoleIdStr) {
           totalPMs += item.userCount;
           if (isActive) {
             activePMs += item.userCount;
           }
+          platformManagerUsers += item.userCount;
+        } else if (itemRoleIdStr === superAdminRoleIdStr) {
+          superAdminUsers += item.userCount;
+        } else if (itemRoleIdStr === wardenRoleIdStr) {
+          wardenUsers += item.userCount;
+        } else if (itemRoleIdStr === studentRoleIdStr) {
+          studentTenantUsers += item.userCount;
         }
       }
     }
@@ -157,7 +185,11 @@ export class AdminDashboardService {
       totalProperties += item.count;
       if (item._id === 'verified') {
         verifiedProperties += item.count;
-      } else if (item._id === 'submitted' || item._id === 'under_review') {
+      } else if (
+        item._id === 'submitted' ||
+        item._id === 'under_review' ||
+        item._id === 'changes_requested'
+      ) {
         pendingVerificationProperties += item.count;
       }
     }
@@ -203,6 +235,13 @@ export class AdminDashboardService {
           active: activeUsers,
           suspended: suspendedUsers,
           pending: pendingUsers,
+          roleBreakdown: {
+            superAdmin: superAdminUsers,
+            platformManager: platformManagerUsers,
+            hostelOwner: hostelOwnerUsers,
+            warden: wardenUsers,
+            studentTenant: studentTenantUsers,
+          },
           status: 'available',
         },
         owners: {

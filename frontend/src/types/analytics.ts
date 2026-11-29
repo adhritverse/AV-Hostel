@@ -17,6 +17,11 @@ export interface SuperAdminAnalytics {
     endDate?: string;
     period: string;
   };
+  userGrowth?: {
+    month: string;
+    label: string;
+    count: number;
+  }[];
   properties: {
     total: number;
     verified: number;

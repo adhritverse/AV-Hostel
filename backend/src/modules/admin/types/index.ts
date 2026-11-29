@@ -54,6 +54,13 @@ export interface UsersKpiSummary {
   active: number;
   suspended: number;
   pending: number;
+  roleBreakdown?: {
+    superAdmin: number;
+    platformManager: number;
+    hostelOwner: number;
+    warden: number;
+    studentTenant: number;
+  };
   status: 'available';
 }
 
