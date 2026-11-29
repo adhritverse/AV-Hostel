@@ -49,6 +49,7 @@ export interface IProperty extends Document {
   address: string;
   locality: string;
   city: string;
+  cityId?: Types.ObjectId;
   geo?: IGeoPoint;
   propertyType: PropertyType;
   genderCategory: GenderCategory;
@@ -128,6 +129,11 @@ const propertySchema = new Schema<IProperty>(
       required: true,
       trim: true,
       maxlength: 100,
+      index: true,
+    },
+    cityId: {
+      type: Schema.Types.ObjectId,
+      ref: 'City',
       index: true,
     },
     geo: {
@@ -285,6 +291,7 @@ const propertySchema = new Schema<IProperty>(
 
 // Compound indexes according to SRS §9.2
 propertySchema.index({ city: 1, locality: 1 });
+propertySchema.index({ cityId: 1, status: 1 });
 propertySchema.index({ ownerId: 1, status: 1 });
 propertySchema.index({ city: 1, status: 1, verificationStatus: 1 });
 propertySchema.index({ status: 1, verificationStatus: 1, city: 1 });

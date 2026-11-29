@@ -16,6 +16,7 @@ import { Card } from '../../design-system/Card';
 import { Badge } from '../../design-system/Badge';
 import { Button } from '../../design-system/Button';
 import { getMediaUrl } from '../../lib/media';
+import { CitySelect } from '../../components/common/CitySelect';
 
 export default function MarketplacePage() {
   const { isSignedIn, getToken } = useAuth();
@@ -253,15 +254,14 @@ export default function MarketplacePage() {
 
               {/* City selector */}
               <div>
-                <label className="block text-[11px] font-bold text-[#102A43] uppercase tracking-wider mb-1.5">
-                  City
-                </label>
-                <input
-                  type="text"
+                <CitySelect
+                  label="City"
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Bengaluru, Kota, Delhi"
-                  className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43] min-h-[44px]"
+                  placeholder="All Cities..."
+                  onChange={(selected) => {
+                    setCity(selected ? selected.name : '');
+                    setCurrentPage(1);
+                  }}
                 />
               </div>
 

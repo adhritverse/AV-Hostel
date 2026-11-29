@@ -17,6 +17,7 @@ import { Card } from '../../../../design-system/Card';
 import { Badge } from '../../../../design-system/Badge';
 import { Button } from '../../../../design-system/Button';
 import { documentApi } from '../../../../lib/document-api';
+import { CitySelect } from '../../../../components/common/CitySelect';
 
 export default function OwnerProfilePage() {
   const { getToken } = useAuth();
@@ -527,16 +528,16 @@ export default function OwnerProfilePage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      City
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={100}
+                    <CitySelect
+                      label="City"
                       value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Bengaluru"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
+                      placeholder="Select city..."
+                      onChange={(selected) => {
+                        setCity(selected ? selected.name : '');
+                        if (selected?.state && !stateName) {
+                          setStateName(selected.state);
+                        }
+                      }}
                     />
                   </div>
 

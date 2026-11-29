@@ -15,6 +15,7 @@ export interface IOwnerContact {
   email?: string | null;
   address?: string | null;
   city?: string | null;
+  cityId?: Types.ObjectId | null;
   state?: string | null;
   pincode?: string | null;
 }
@@ -79,6 +80,11 @@ const ownerContactSchema = new Schema<IOwnerContact>(
       type: String,
       trim: true,
       maxlength: 100,
+    },
+    cityId: {
+      type: Schema.Types.ObjectId,
+      ref: 'City',
+      default: null,
     },
     state: {
       type: String,

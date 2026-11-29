@@ -34,7 +34,8 @@ export interface RoleNavItem {
     | 'visitors'
     | 'attendance'
     | 'moveout'
-    | 'documents';
+    | 'documents'
+    | 'locations';
   badge?: string;
   children?: RoleSubNavItem[];
 }
@@ -60,6 +61,15 @@ export const SUPER_ADMIN_NAVIGATION: RoleNavItem[] = [
       { id: 'verification-queue', label: 'Verification Queue', href: '/workspace/verifications' },
       { id: 'owner-kyc', label: 'Owner KYC & Licences', href: '/workspace/owner-kyc' },
       { id: 'properties-list', label: 'All Properties', href: '/workspace/properties' },
+    ],
+  },
+  {
+    id: 'locations-group',
+    label: 'Locations',
+    href: '/workspace/cities',
+    iconName: 'locations',
+    children: [
+      { id: 'city-management', label: 'City Management', href: '/workspace/cities' },
     ],
   },
   { id: 'bookings', label: 'Bookings & Demand', href: '/workspace/bookings', iconName: 'bookings' },

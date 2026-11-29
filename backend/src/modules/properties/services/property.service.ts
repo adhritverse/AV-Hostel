@@ -17,6 +17,7 @@ import {
   generateUploadSignature,
   UploadSignatureResult,
 } from '../../../services/cloudinary.service';
+import { CityModel } from '../../../database/models/cities/City';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
 
 export class PropertyNotFoundError extends Error {
@@ -162,6 +163,21 @@ export class PropertyService {
 
     const slug = await this.generateUniqueSlug(dto.name, dto.city);
 
+    let cityId: Types.ObjectId | undefined = undefined;
+    if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
+      cityId = new Types.ObjectId(dto.cityId);
+    } else {
+      const cityDoc = await CityModel.findOne({
+        $or: [
+          { normalizedName: dto.city.trim().toLowerCase() },
+          { name: new RegExp(`^${dto.city.trim()}$`, 'i') },
+        ],
+      });
+      if (cityDoc) {
+        cityId = cityDoc._id as Types.ObjectId;
+      }
+    }
+
     const property = await PropertyModel.create({
       ownerId: new Types.ObjectId(ownerUserId),
       name: dto.name.trim(),
@@ -169,6 +185,7 @@ export class PropertyService {
       address: dto.address.trim(),
       locality: dto.locality.trim(),
       city: dto.city.trim(),
+      cityId,
       geo: dto.geo ? { type: 'Point', coordinates: dto.geo.coordinates } : undefined,
       propertyType: dto.propertyType || 'hostel',
       genderCategory: dto.genderCategory || 'coed',
@@ -416,7 +433,24 @@ export class PropertyService {
 
     if (dto.address !== undefined) property.address = dto.address.trim();
     if (dto.locality !== undefined) property.locality = dto.locality.trim();
-    if (dto.city !== undefined) property.city = dto.city.trim();
+    if (dto.city !== undefined) {
+      property.city = dto.city.trim();
+      if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
+        property.cityId = new Types.ObjectId(dto.cityId);
+      } else {
+        const cityDoc = await CityModel.findOne({
+          $or: [
+            { normalizedName: property.city.toLowerCase() },
+            { name: new RegExp(`^${property.city}$`, 'i') },
+          ],
+        });
+        if (cityDoc) {
+          property.cityId = cityDoc._id as Types.ObjectId;
+        }
+      }
+    } else if (dto.cityId && Types.ObjectId.isValid(dto.cityId)) {
+      property.cityId = new Types.ObjectId(dto.cityId);
+    }
     if (dto.geo !== undefined) {
       property.geo = { type: 'Point', coordinates: dto.geo.coordinates };
     }

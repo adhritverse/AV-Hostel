@@ -5,6 +5,14 @@ import { validate } from '../../../middleware/validate';
 import { AdminUserController } from '../controllers/admin-user.controller';
 import { PlatformManagerController } from '../controllers/platform-manager.controller';
 import { AdminDashboardController } from '../controllers/admin-dashboard.controller';
+import { CityController } from '../../cities/controllers/city.controller';
+import {
+  cityIdParamSchema,
+  cityQuerySchema,
+  createCitySchema,
+  updateCitySchema,
+  updateCityStatusSchema,
+} from '../../cities/validation/city.validation';
 import {
   objectIdParamSchema,
   adminUserQuerySchema,
@@ -116,4 +124,35 @@ adminRouter.patch(
   '/platform-managers/:id',
   validate({ params: objectIdParamSchema, body: updatePlatformManagerSchema }),
   PlatformManagerController.updatePlatformManager
+);
+
+// Super Admin City Management Routes
+adminRouter.get(
+  '/cities',
+  validate({ query: cityQuerySchema }),
+  CityController.listAdminCities
+);
+
+adminRouter.post(
+  '/cities',
+  validate({ body: createCitySchema }),
+  CityController.createCity
+);
+
+adminRouter.patch(
+  '/cities/:id',
+  validate({ params: cityIdParamSchema, body: updateCitySchema }),
+  CityController.updateCity
+);
+
+adminRouter.patch(
+  '/cities/:id/status',
+  validate({ params: cityIdParamSchema, body: updateCityStatusSchema }),
+  CityController.updateCityStatus
+);
+
+adminRouter.delete(
+  '/cities/:id',
+  validate({ params: cityIdParamSchema }),
+  CityController.deleteCity
 );

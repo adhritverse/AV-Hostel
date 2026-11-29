@@ -1,5 +1,6 @@
 export * from './users';
 export * from './access-control';
+export * from './cities';
 export * from './sessions';
 export * from './owners';
 export * from './properties';

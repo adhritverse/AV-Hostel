@@ -30,6 +30,7 @@ import { notificationRouter } from '../modules/notifications/routes/notification
 import { supportRouter } from '../modules/support/routes/support.routes';
 import { auditRouter } from '../modules/audit/routes/audit.routes';
 import { analyticsRouter } from '../modules/analytics/routes/analytics.routes';
+import { cityPublicRouter } from '../modules/cities/routes/city.routes';
 import { requireAuth } from '../middleware/auth';
 import { sendSuccess } from '../shared/response';
 
@@ -107,6 +108,9 @@ apiRouter.use('/audit-logs', auditRouter);
 // Analytics, Reporting & Business Intelligence routes (Stage 4 Part 4.1)
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/reports', analyticsRouter);
+
+// Public & Authenticated Cities route
+apiRouter.use('/cities', cityPublicRouter);
 
 // Authentication verification endpoint (Task 0.8)
 apiRouter.get('/auth/protected', requireAuth, (req: Request, res: Response) => {

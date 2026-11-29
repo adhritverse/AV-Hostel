@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+
 export const ownerContactSchema = z
   .object({
     phone: z
@@ -31,6 +33,12 @@ export const ownerContactSchema = z
       .string()
       .trim()
       .max(100, 'City cannot exceed 100 characters')
+      .optional()
+      .nullable(),
+    cityId: z
+      .string()
+      .trim()
+      .regex(OBJECT_ID_REGEX, 'Invalid cityId format')
       .optional()
       .nullable(),
     state: z

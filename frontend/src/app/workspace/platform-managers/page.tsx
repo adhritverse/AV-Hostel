@@ -11,6 +11,8 @@ import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
+import { MultiCitySelect } from '../../../components/common/MultiCitySelect';
+import { CitySelect } from '../../../components/common/CitySelect';
 
 const AVAILABLE_PERMISSIONS = [
   { key: 'property.verification.approve', label: 'Property Listing Verifications & Approvals' },
@@ -46,7 +48,7 @@ export default function PlatformManagersPage() {
   const [formPhone, setFormPhone] = useState('');
   const [formClerkId, setFormClerkId] = useState('');
   const [formScopeType, setFormScopeType] = useState<'assigned_city' | 'assigned_property'>('assigned_city');
-  const [formCities, setFormCities] = useState('Bengaluru');
+  const [formCitiesList, setFormCitiesList] = useState<string[]>(['Bengaluru']);
   const [formProperties, setFormProperties] = useState('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([
     'property.verification.approve',
@@ -132,10 +134,7 @@ export default function PlatformManagersPage() {
       return;
     }
 
-    const citiesList = formCities
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
+    const citiesList = formCitiesList;
 
     const propertiesList = formProperties
       .split(',')
@@ -184,7 +183,7 @@ export default function PlatformManagersPage() {
       setFormDisplayName('');
       setFormPhone('');
       setFormClerkId('');
-      setFormCities('Bengaluru');
+      setFormCitiesList(['Bengaluru']);
       setFormProperties('');
       setFormScopeType('assigned_city');
       await fetchManagers();
@@ -287,19 +286,14 @@ export default function PlatformManagersPage() {
         <Card variant="tint" padding="md" rounded="card">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="filter-city" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
-                Filter by Assigned City
-              </label>
-              <input
-                id="filter-city"
-                type="text"
+              <CitySelect
+                label="Filter by Assigned City"
                 value={cityFilter}
-                onChange={(e) => {
-                  setCityFilter(e.target.value);
+                placeholder="All cities (or select to filter)..."
+                onChange={(selected) => {
+                  setCityFilter(selected ? selected.name : '');
                   setCurrentPage(1);
                 }}
-                placeholder="e.g. Bengaluru, Kota, Delhi..."
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
             <div>
@@ -617,17 +611,14 @@ export default function PlatformManagersPage() {
 
                 {formScopeType === 'assigned_city' ? (
                   <div>
-                    <label htmlFor="form-cities" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
-                      Assigned Cities (Comma-separated) *
-                    </label>
-                    <input
-                      id="form-cities"
-                      type="text"
+                    <MultiCitySelect
+                      label="Assigned Cities"
                       required
-                      value={formCities}
-                      onChange={(e) => setFormCities(e.target.value)}
-                      placeholder="Bengaluru, Pune, Kota"
-                      className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      value={formCitiesList}
+                      placeholder="Select authorized cities..."
+                      onChange={(selectedCities) => {
+                        setFormCitiesList(selectedCities.map((c) => c.name));
+                      }}
                     />
                     <span className="text-[10px] text-[#64748B] mt-1 block">
                       Manager will be strictly scoped to properties and verification queues in these cities.

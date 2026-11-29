@@ -7,6 +7,7 @@ import { AppShell } from '../../../../components/shell/AppShell';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import { propertyApi } from '../../../../lib/property-api';
 import { PropertyType, GenderCategory } from '../../../../types/property';
+import { CitySelect } from '../../../../components/common/CitySelect';
 import { Card } from '../../../../design-system/Card';
 import { Badge } from '../../../../design-system/Badge';
 import { Button } from '../../../../design-system/Button';
@@ -261,36 +262,13 @@ export default function NewPropertyPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                    City <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
+                  <CitySelect
+                    label="City"
                     required
-                    minLength={2}
-                    maxLength={100}
-                    placeholder="e.g. Bengaluru"
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    list="city-suggestions"
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
+                    placeholder="Select verified city..."
+                    onChange={(selected) => setCity(selected ? selected.name : '')}
                   />
-                  <datalist id="city-suggestions">
-                    <option value="Bengaluru" />
-                    <option value="Delhi" />
-                    <option value="Mumbai" />
-                    <option value="Pune" />
-                    <option value="Chennai" />
-                    <option value="Hyderabad" />
-                    <option value="Kolkata" />
-                    <option value="Noida" />
-                    <option value="Gurugram" />
-                    <option value="Jaipur" />
-                    <option value="Kota" />
-                    <option value="Dehradun" />
-                    <option value="Indore" />
-                    <option value="Ahmedabad" />
-                  </datalist>
                 </div>
               </div>
             </Card>

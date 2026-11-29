@@ -48,6 +48,11 @@ export const createPropertySchema = z
       .trim()
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters'),
+    cityId: z
+      .string()
+      .trim()
+      .regex(OBJECT_ID_REGEX, 'cityId must be a valid 24-character hexadecimal ObjectId')
+      .optional(),
     geo: geoInputSchema.optional(),
     propertyType: z
       .enum(['hostel', 'pg', 'apartment', 'co_living'], {
@@ -106,6 +111,11 @@ export const updatePropertySchema = z
       .trim()
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters')
+      .optional(),
+    cityId: z
+      .string()
+      .trim()
+      .regex(OBJECT_ID_REGEX, 'cityId must be a valid 24-character hexadecimal ObjectId')
       .optional(),
     geo: geoInputSchema.optional(),
     propertyType: z

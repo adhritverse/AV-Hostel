@@ -14,6 +14,7 @@ import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
+import { CitySelect } from '../../../components/common/CitySelect';
 
 // Helper for compact role badges
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -1192,13 +1193,11 @@ export default function UsersDirectoryPage() {
 
                 {newRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
                   <div>
-                    <label className="text-xs font-semibold text-slate-700">Assigned City Scope</label>
-                    <input
-                      type="text"
+                    <CitySelect
+                      label="Assigned City Scope"
                       value={newRoleScopeIds}
-                      onChange={(e) => setNewRoleScopeIds(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
-                      placeholder="e.g. Bengaluru, Kota"
+                      placeholder="Select city..."
+                      onChange={(selected) => setNewRoleScopeIds(selected ? selected.name : '')}
                     />
                   </div>
                 )}
