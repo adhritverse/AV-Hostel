@@ -6,12 +6,14 @@ interface LogoProps {
   variant?: 'dark' | 'light';
   size?: 'sm' | 'md' | 'lg';
   showBadge?: boolean;
+  hideTaglineOnMobile?: boolean;
 }
 
 export const Logo: React.FC<LogoProps> = ({
   variant = 'dark',
   size = 'md',
   showBadge = false,
+  hideTaglineOnMobile = false,
 }) => {
   const isLight = variant === 'light';
 
@@ -94,6 +96,8 @@ export const Logo: React.FC<LogoProps> = ({
         </div>
         <span
           className={`font-medium tracking-widest uppercase ${subtextSizes[size]} ${
+            hideTaglineOnMobile ? 'hidden xs:inline-block sm:inline-block' : ''
+          } ${
             isLight ? 'text-white/70' : 'text-[#5A7184]'
           }`}
         >
