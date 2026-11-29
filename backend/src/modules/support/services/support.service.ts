@@ -5,6 +5,7 @@ import {
   SupportTicketStatus,
 } from '../../../database/models/support/SupportTicket';
 import { PropertyModel } from '../../../database/models/properties/Property';
+import { CityModel } from '../../../database/models/cities/City';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedSupportTicket,
@@ -139,9 +140,16 @@ export class SupportService {
           { createdBy: new Types.ObjectId(userContext.internalUserId) },
         ];
       } else {
-        // assigned_city scope
+        // assigned_city scope: expand scopeIds to match both city ID and canonical city name
+        const cityObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const matchedCities = await CityModel.find({ _id: { $in: cityObjectIds } }).select('name').lean();
+        const cityNames = matchedCities.map((c) => c.name);
+        const allAllowedScopes = Array.from(new Set([...scopeIds, ...cityNames]));
+
         filter.$or = [
-          { scope: { $in: scopeIds } },
+          { scope: { $in: allAllowedScopes } },
           { createdBy: new Types.ObjectId(userContext.internalUserId) },
         ];
       }
@@ -235,6 +243,13 @@ export class SupportService {
         }).select('city').lean();
         const citiesFromProps = props.map((p) => p.city).filter(Boolean);
         allowedScopes = [...scopeIds, ...citiesFromProps];
+      } else {
+        const cityObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const matchedCities = await CityModel.find({ _id: { $in: cityObjectIds } }).select('name').lean();
+        const cityNames = matchedCities.map((c) => c.name);
+        allowedScopes = Array.from(new Set([...scopeIds, ...cityNames]));
       }
 
       const hasAccess =

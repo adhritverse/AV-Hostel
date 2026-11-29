@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-11-29T06-52-00-773Z",
+  "database": "test",
+  "collections": {
+    "properties": 6,
+    "ownerProfiles": 1,
+    "cities": 0,
+    "userRoleAssignments": 7,
+    "bookings": 0,
+    "users": 6,
+    "migrationLedgers": 0
+  },
+  "createdAt": "2026-11-29T06:52:01.439Z"
+}

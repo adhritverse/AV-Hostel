@@ -25,21 +25,18 @@ describe('Multi-Role Dashboard & Shared Component Integrity', () => {
   });
 
   describe('2. Navigation and Route Mapping', () => {
-    test('Admin navigation includes 12 core sections without fabrication', () => {
-      assert.equal(ADMIN_NAVIGATION.length, 12);
+    test('Admin navigation includes core sections without fabrication', () => {
+      assert.equal(ADMIN_NAVIGATION.length, 9);
       const ids = ADMIN_NAVIGATION.map((n) => n.id);
       assert.deepEqual(ids, [
         'overview',
-        'users',
-        'platform-managers',
-        'owner-kyc',
+        'access-control-group',
         'properties-group',
+        'locations-group',
         'bookings',
         'support',
         'monetization',
-        'metrics',
-        'audit',
-        'settings',
+        'system-intelligence-group',
         'profile',
       ]);
     });

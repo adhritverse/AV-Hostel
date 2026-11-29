@@ -12,15 +12,26 @@ async function main() {
   try {
     await connectDatabase();
 
-    // Ensure production indexes are verified
-    console.log('[City Migration CLI] Ensuring database indexes on City collection...');
-    await CityModel.init();
-    console.log('[City Migration CLI] Indexes synced successfully.');
+    if (!isDryRun) {
+      // Ensure production indexes are verified only during real apply/rollback
+      console.log('[City Migration CLI] Ensuring database indexes on City collection...');
+      await CityModel.init();
+      console.log('[City Migration CLI] Indexes synced successfully.');
+    } else {
+      console.log('[City Migration CLI] DRY-RUN MODE: Database writes and index creations are suppressed.');
+    }
 
     if (isRollback) {
       console.log('[City Migration CLI] Executing rollback...');
       const rollbackResult = await rollbackCityMigration();
-      console.log(`[City Migration CLI] Rollback finished successfully. Affected properties: ${rollbackResult.unlinkedProperties}, Affected owners: ${rollbackResult.unlinkedOwners}`);
+      console.log('----------------------------------------------------');
+      console.log('ROLLBACK REPORT:');
+      console.log(`- Properties unlinked:             ${rollbackResult.unlinkedProperties}`);
+      console.log(`- Owners unlinked:                 ${rollbackResult.unlinkedOwners}`);
+      console.log(`- Unreferenced cities deleted:     ${rollbackResult.deletedUnreferencedCities}`);
+      console.log(`- Cities retained (active refs):   ${rollbackResult.retainedCitiesWithNewReferences}`);
+      console.log('----------------------------------------------------');
+      console.log('[City Migration CLI] Rollback finished successfully.');
     } else {
       console.log(`[City Migration CLI] Executing migration (dryRun=${isDryRun})...`);
       const report = await runCityMigration({ dryRun: isDryRun });
@@ -33,6 +44,7 @@ async function main() {
       console.log(`- Existing Master Cities Matched:${report.matchedExistingCities}`);
       console.log(`- Properties Updated with cityId:${report.updatedProperties}`);
       console.log(`- Owners Updated with cityId:    ${report.updatedOwners}`);
+      console.log(`- Platform Managers Updated:    ${report.updatedPlatformManagers}`);
       if (report.ambiguousRecords.length > 0) {
         console.warn(`- Ambiguous / Unmatched Records: ${report.ambiguousRecords.length}`);
         console.warn(JSON.stringify(report.ambiguousRecords, null, 2));
