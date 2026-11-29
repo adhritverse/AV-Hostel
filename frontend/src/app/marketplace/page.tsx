@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { Navbar } from '../../components/navigation/Navbar';
 import { Footer } from '../../components/landing/Footer';
@@ -19,6 +20,7 @@ import { getMediaUrl } from '../../lib/media';
 import { CitySelect } from '../../components/common/CitySelect';
 
 export default function MarketplacePage() {
+  const router = useRouter();
   const { isSignedIn, getToken } = useAuth();
 
   const [properties, setProperties] = useState<MarketplacePropertyCard[]>([]);
@@ -119,7 +121,7 @@ export default function MarketplacePage() {
     e.preventDefault();
     e.stopPropagation();
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      router.push('/sign-in');
       return;
     }
 

@@ -49,7 +49,6 @@ export function SuperAdminAnalyticsSection({
   const totalBookings = analyticsData?.bookings?.totalBookings ?? kpis?.bookings?.total ?? 0;
   const enquiriesTotal = analyticsData?.bookings?.enquiriesTotal ?? 0;
   const visitsScheduled = analyticsData?.bookings?.visitsScheduled ?? 0;
-  const visitsCompleted = analyticsData?.bookings?.visitsCompleted ?? 0;
 
   // City-wise distribution
   const cityPerformance = analyticsData?.cityPerformance || [];

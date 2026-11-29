@@ -228,3 +228,50 @@ table {
   outline: 2px solid #1769AA;
   outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Clerk Watermark & Development Mode Overrides
+   Hides the "Secured by Clerk" watermark branding, development badge footer,
+   and unifies the authentication card aesthetic with Apple/macOS guidelines.
+   ========================================================================== */
+.cl-footerAction,
+.cl-footer,
+.cl-internal-b3fm6y,
+.cl-internal-1dauvpw,
+.cl-internal-150244w,
+.cl-dev-overlay,
+.cl-development-badge,
+[data-localization-key="badge__developmentMode"],
+a[href*="clerk.com"] {
+  display: none !important;
+}
+
+/* Remove default Clerk card outer border/box-shadow so our native wrapper controls it */
+.cl-card {
+  box-shadow: none !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Align Clerk primary input fields and buttons with native macOS rounded styling */
+.cl-formButtonPrimary {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.15s ease-in-out !important;
+}
+
+.cl-formButtonPrimary:hover {
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 12px 0 rgba(37, 99, 235, 0.2) !important;
+}
+
+.cl-formFieldInput {
+  border-radius: 0.5rem !important;
+  border-color: #E2E8F0 !important;
+  transition: all 0.15s ease-in-out !important;
+}
+
+.cl-formFieldInput:focus {
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+

@@ -154,7 +154,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 }) => {
   const pathname = usePathname();
   const { user } = useUser();
-  const { signOut, openUserProfile } = useClerk();
+  const { signOut } = useClerk();
   const {
     activeWorkspace,
     activeRoleKey,

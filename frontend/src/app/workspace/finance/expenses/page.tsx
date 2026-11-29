@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
-import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../../context/WorkspaceContext';
 import { expenseApi } from '../../../../lib/expense-api';
@@ -123,8 +122,8 @@ function ExpensesContent() {
           // Non-critical if summary fails
         }
       }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load expense records.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load expense records.');
     } finally {
       setIsLoading(false);
     }
@@ -183,8 +182,8 @@ function ExpensesContent() {
       setFormReferenceNumber('');
       setFormReceiptUrl('');
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to record expense.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to record expense.');
     } finally {
       setIsSubmitting(false);
     }
@@ -198,8 +197,8 @@ function ExpensesContent() {
       await expenseApi.verifyExpense(expenseId, { action }, token, activeRoleKey);
       setSuccessMessage(`Expense ${action === 'verify' ? 'verified' : 'rejected'} successfully.`);
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to update expense status.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update expense status.');
     }
   };
 
@@ -226,8 +225,8 @@ function ExpensesContent() {
       setSelectedExpenseForReverse(null);
       setReversalReason('');
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to reverse expense.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reverse expense.');
     } finally {
       setIsSubmitting(false);
     }
@@ -612,7 +611,7 @@ function ExpensesContent() {
                   </label>
                   <select
                     value={formPaymentMode}
-                    onChange={(e) => setFormPaymentMode(e.target.value as any)}
+                    onChange={(e) => setFormPaymentMode(e.target.value as 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'card' | 'other')}
                     className="w-full border border-slate-300 rounded-lg p-2"
                   >
                     <option value="bank_transfer">Bank Transfer / NEFT</option>

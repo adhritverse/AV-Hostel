@@ -31,7 +31,6 @@ export function CitySelect({
   label,
   required = false,
   showState = true,
-  valueMode = 'name',
   id,
   autoFocus = false,
 }: CitySelectProps) {
@@ -61,9 +60,9 @@ export function CitySelect({
         if (isMounted) {
           setCities(data);
         }
-      } catch (err: any) {
+      } catch (err) {
         if (isMounted) {
-          setFetchError(err.message || 'Failed to load cities');
+          setFetchError(err instanceof Error ? err.message : 'Failed to load cities');
         }
       } finally {
         if (isMounted) {

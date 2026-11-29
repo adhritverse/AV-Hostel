@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { AppShell } from '../../../components/shell/AppShell';
-import { useWorkspace } from '../../../hooks/useWorkspace';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { adminApi } from '../../../lib/admin-api';
 import { PlatformManagerSummary, AdminUserListItem } from '../../../types/admin';
@@ -304,7 +303,7 @@ export default function PlatformManagersPage() {
                 id="filter-status"
                 value={statusFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value as any);
+                  setStatusFilter(e.target.value as 'active' | 'suspended' | 'pending' | '');
                   setCurrentPage(1);
                 }}
                 className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"

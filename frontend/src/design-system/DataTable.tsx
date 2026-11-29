@@ -52,7 +52,7 @@ export function DataTable<T>({
             <tr key={keyExtractor(row)} className="hover:bg-slate-50/60 transition-colors">
               {columns.map((col) => (
                 <td key={col.key} className={`px-4 py-3.5 whitespace-nowrap ${col.className || ''}`}>
-                  {col.render ? col.render(row) : (row as any)[col.key]}
+                  {col.render ? col.render(row) : (row as Record<string, unknown>)[col.key] as React.ReactNode}
                 </td>
               ))}
             </tr>

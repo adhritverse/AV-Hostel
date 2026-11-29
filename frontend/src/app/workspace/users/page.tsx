@@ -14,7 +14,7 @@ import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
-import { CitySelect } from '../../../components/common/CitySelect';
+import { MultiCitySelect } from '../../../components/common/MultiCitySelect';
 
 // Helper for compact role badges
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -210,35 +210,6 @@ export default function UsersDirectoryPage() {
       setActionSuccess(res.message);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete user.');
-    } finally {
-      setUpdatingUserId(null);
-    }
-  };
-
-  // Targeted role revocation without full reload
-  const handleRemoveRole = async (targetUser: AdminUserListItem, roleKey: string) => {
-    setUpdatingUserId(targetUser.id);
-    setError(null);
-    setActionSuccess(null);
-
-    try {
-      const token = await getToken();
-      if (!token) throw new Error('Authentication session required.');
-
-      const res = await adminApi.removeUserRole(token, targetUser.id, roleKey);
-
-      setUsers((prev) =>
-        prev.map((u) => (u.id === targetUser.id ? { ...u, roleAssignments: res.user.roleAssignments } : u))
-      );
-      if (selectedUserDetail?.id === targetUser.id) {
-        setSelectedUserDetail((prev) =>
-          prev ? { ...prev, roleAssignments: res.user.roleAssignments } : null
-        );
-      }
-
-      setActionSuccess(`Role "${roleKey}" revoked from "${targetUser.displayName}".`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to revoke role.');
     } finally {
       setUpdatingUserId(null);
     }
@@ -534,7 +505,7 @@ export default function UsersDirectoryPage() {
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
+              onChange={(e) => setStatusFilter(e.target.value as 'active' | 'suspended' | 'pending' | '')}
               className="px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">All Statuses</option>
@@ -544,7 +515,7 @@ export default function UsersDirectoryPage() {
             </select>
             <select
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as any)}
+              onChange={(e) => setRoleFilter(e.target.value as RoleKey | '')}
               className="px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">All Roles</option>
@@ -685,7 +656,7 @@ export default function UsersDirectoryPage() {
                                 setEditDisplayName(u.displayName);
                                 setEditPhone(u.phone || '');
                                 const existingRole = u.roleAssignments && u.roleAssignments[0];
-                                setEditRoleKey((existingRole?.roleKey as any) || ROLE_KEYS.STUDENT_TENANT);
+                                setEditRoleKey((existingRole?.roleKey as RoleKey) || ROLE_KEYS.STUDENT_TENANT);
                                 setEditScopeIds(existingRole?.scopeIds ? existingRole.scopeIds.join(', ') : '');
                                 setIsEditOpen(true);
                               }}
@@ -849,6 +820,9 @@ export default function UsersDirectoryPage() {
                             setEditingUser(u);
                             setEditDisplayName(u.displayName);
                             setEditPhone(u.phone || '');
+                            const existingRole = u.roleAssignments && u.roleAssignments[0];
+                            setEditRoleKey((existingRole?.roleKey as RoleKey) || ROLE_KEYS.STUDENT_TENANT);
+                            setEditScopeIds(existingRole?.scopeIds ? existingRole.scopeIds.join(', ') : '');
                             setIsEditOpen(true);
                           }}
                           className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium text-[11px]"
@@ -1055,7 +1029,7 @@ export default function UsersDirectoryPage() {
                   <label className="text-xs font-semibold text-slate-700">Initial Role</label>
                   <select
                     value={createRoleKey}
-                    onChange={(e) => setCreateRoleKey(e.target.value as any)}
+                    onChange={(e) => setCreateRoleKey(e.target.value as RoleKey)}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
                   >
                     <option value={ROLE_KEYS.STUDENT_TENANT}>Student / Tenant</option>
@@ -1112,7 +1086,7 @@ export default function UsersDirectoryPage() {
                   <label className="text-xs font-semibold text-slate-700">Assigned Primary Role (Single Role)</label>
                   <select
                     value={editRoleKey}
-                    onChange={(e) => setEditRoleKey(e.target.value as any)}
+                    onChange={(e) => setEditRoleKey(e.target.value as RoleKey)}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
                   >
                     <option value={ROLE_KEYS.STUDENT_TENANT}>Student / Tenant</option>
@@ -1127,26 +1101,35 @@ export default function UsersDirectoryPage() {
                 </div>
                 {editRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
                   <div>
-                    <label className="text-xs font-semibold text-slate-700">Assigned Cities (Comma-separated)</label>
-                    <input
-                      type="text"
-                      value={editScopeIds}
-                      onChange={(e) => setEditScopeIds(e.target.value)}
-                      placeholder="e.g. Bengaluru, Pune"
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
+                    <MultiCitySelect
+                      label="Assigned Cities"
+                      required
+                      value={editScopeIds ? editScopeIds.split(',').map((s) => s.trim()).filter(Boolean) : []}
+                      placeholder="Select authorized cities..."
+                      onChange={(selectedCities) => {
+                        setEditScopeIds(selectedCities.map((c) => c.name).join(', '));
+                      }}
                     />
+                    <span className="text-[10px] text-slate-500 mt-1 block">
+                      Platform Manager will be granted oversight across these selected cities.
+                    </span>
                   </div>
                 )}
                 {editRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN && (
                   <div>
-                    <label className="text-xs font-semibold text-slate-700">Assigned Property ID</label>
-                    <input
-                      type="text"
+                    <label className="text-xs font-semibold text-slate-700">Assigned Property</label>
+                    <select
                       value={editScopeIds}
                       onChange={(e) => setEditScopeIds(e.target.value)}
-                      placeholder="Property ObjectId"
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
-                    />
+                    >
+                      <option value="">Select Property</option>
+                      {availableProperties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.city})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 )}
                 <div className="flex justify-end gap-2 pt-3">
@@ -1180,7 +1163,7 @@ export default function UsersDirectoryPage() {
                   <label className="text-xs font-semibold text-slate-700">Role</label>
                   <select
                     value={newRoleKey}
-                    onChange={(e) => setNewRoleKey(e.target.value as any)}
+                    onChange={(e) => setNewRoleKey(e.target.value as RoleKey)}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 mt-1"
                   >
                     <option value={ROLE_KEYS.PLATFORM_MANAGER}>Platform Manager</option>
@@ -1193,12 +1176,18 @@ export default function UsersDirectoryPage() {
 
                 {newRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
                   <div>
-                    <CitySelect
+                    <MultiCitySelect
                       label="Assigned City Scope"
-                      value={newRoleScopeIds}
-                      placeholder="Select city..."
-                      onChange={(selected) => setNewRoleScopeIds(selected ? selected.name : '')}
+                      required
+                      value={newRoleScopeIds ? newRoleScopeIds.split(',').map((s) => s.trim()).filter(Boolean) : []}
+                      placeholder="Select authorized cities..."
+                      onChange={(selectedCities) => {
+                        setNewRoleScopeIds(selectedCities.map((c) => c.name).join(', '));
+                      }}
                     />
+                    <span className="text-[10px] text-slate-500 mt-1 block">
+                      Platform Manager will be granted oversight across these selected cities.
+                    </span>
                   </div>
                 )}
 

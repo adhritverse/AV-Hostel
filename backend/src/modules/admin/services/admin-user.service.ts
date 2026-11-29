@@ -6,6 +6,7 @@ import { normalizeEmail } from '../../../shared/email-normalization.utils';
 import { RoleModel, UserRoleAssignmentModel, PermissionGrantModel, IRole } from '../../../database/models/access-control';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { UserAuthorizationContext, RoleKey, ROLE_KEYS, SYSTEM_ROLES, ScopeType } from '../../../authorization/types';
+import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { sanitizeUser } from '../../users/services/user.service';
 import { SanitizedUser } from '../../users/types';
 import { AdminUserListItem, PaginationInfo, UserRoleAssignmentSummary } from '../types';
@@ -464,7 +465,7 @@ export class AdminUserService {
       await UserRoleAssignmentModel.deleteMany({ userId: targetUser._id });
     }
 
-    await UserRoleAssignmentModel.create({
+    const newAssignment = await UserRoleAssignmentModel.create({
       userId: targetUser._id,
       roleId: roleTyped._id,
       scopeType: effectiveScope,
@@ -472,6 +473,34 @@ export class AdminUserService {
       isActive: true,
       assignedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : undefined,
     });
+
+    // If assigned role is PLATFORM_MANAGER and no grants exist yet, seed standard baseline grants
+    if (roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER) {
+      const pmBaselinePermissions = [
+        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_VIEW,
+        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_APPROVE,
+        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT,
+        SYSTEM_PERMISSIONS.OWNER_ONBOARDING_VIEW,
+        SYSTEM_PERMISSIONS.OWNER_ONBOARDING_MANAGE,
+        SYSTEM_PERMISSIONS.COMPLAINTS_VIEW,
+        SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE,
+        SYSTEM_PERMISSIONS.AUDIT_LOGS_VIEW,
+        SYSTEM_PERMISSIONS.REPORTS_VIEW,
+        SYSTEM_PERMISSIONS.MARKETPLACE_LISTINGS_VIEW,
+      ];
+      for (const permKey of pmBaselinePermissions) {
+        await PermissionGrantModel.findOneAndUpdate(
+          { roleAssignmentId: newAssignment._id, permissionKey: permKey },
+          {
+            roleAssignmentId: newAssignment._id,
+            permissionKey: permKey,
+            effect: 'allow',
+            grantedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : targetUser._id,
+          },
+          { upsert: true, new: true }
+        );
+      }
+    }
 
     // Record audit log for authoritative role replacement
     if (adminContext?.internalUserId) {

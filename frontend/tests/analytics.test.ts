@@ -13,11 +13,11 @@ describe('Frontend Analytics & Business Intelligence API Client', () => {
   it('getOverview should format query parameters properly', async () => {
     const originalFetch = globalThis.fetch;
     let interceptedUrl = '';
-    let interceptedHeaders: any = {};
+    let interceptedHeaders: Record<string, string> = {};
 
-    globalThis.fetch = async (url: any, init: any) => {
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       interceptedUrl = url.toString();
-      interceptedHeaders = init?.headers || {};
+      interceptedHeaders = (init?.headers as Record<string, string>) || {};
       return {
         ok: true,
         status: 200,
@@ -28,11 +28,11 @@ describe('Frontend Analytics & Business Intelligence API Client', () => {
             properties: { total: 5, verified: 4 },
           },
         }),
-      } as any;
-    };
+      } as unknown as Response;
+    }) as typeof globalThis.fetch;
 
     try {
-      const result: any = await analyticsApi.getOverview(
+      const result = await analyticsApi.getOverview(
         'mock-token',
         { period: '7d', city: 'Indore' },
         ROLE_KEYS.SUPER_ADMIN

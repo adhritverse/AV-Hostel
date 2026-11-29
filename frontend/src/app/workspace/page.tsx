@@ -12,8 +12,7 @@ import { WardenDashboardSection } from '../../components/dashboard/WardenDashboa
 import { StudentDashboardSection } from '../../components/dashboard/StudentDashboardSection';
 
 export default function WorkspacePage() {
-  const { user, activeWorkspace, availableRoles, switchWorkspace, isSwitching } =
-    useWorkspace();
+  const { user, activeWorkspace, availableRoles } = useWorkspace();
   const { isOwner, isStudent, isWarden, isPlatformManager, isSuperAdmin } = usePermissions();
 
   const [showAccountDetails, setShowAccountDetails] = useState(false);

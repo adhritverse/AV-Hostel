@@ -21,7 +21,6 @@ export function SuperAdminDashboardSection() {
   // Core metrics telemetry state
   const [data, setData] = useState<SuperAdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Platform Analytics state
@@ -37,10 +36,9 @@ export function SuperAdminDashboardSection() {
 
   // 1. Fetch Authoritative Super Admin Telemetry
   const fetchDashboard = useCallback(
-    async (isRefresh = false) => {
+    async () => {
       try {
-        if (isRefresh) setRefreshing(true);
-        else setLoading(true);
+        setLoading(true);
         setError(null);
 
         const token = (await getToken()) || '';
@@ -50,7 +48,6 @@ export function SuperAdminDashboardSection() {
         setError(err instanceof Error ? err.message : 'Failed to load Super Admin dashboard telemetry.');
       } finally {
         setLoading(false);
-        setRefreshing(false);
       }
     },
     [getToken]
@@ -85,7 +82,7 @@ export function SuperAdminDashboardSection() {
 
   // Manual refresh trigger
   const handleRefresh = useCallback(() => {
-    fetchDashboard(true);
+    fetchDashboard();
     fetchAnalytics(analyticsPeriod);
   }, [fetchDashboard, fetchAnalytics, analyticsPeriod]);
 
@@ -100,7 +97,7 @@ export function SuperAdminDashboardSection() {
 
   // Initial load
   useEffect(() => {
-    fetchDashboard(false);
+    fetchDashboard();
     fetchAnalytics(analyticsPeriod);
   }, [fetchDashboard, fetchAnalytics, analyticsPeriod]);
 

@@ -776,6 +776,7 @@ export default function EditPropertyPage() {
 
                         {filePreview ? (
                           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={filePreview}
                               alt="Selected preview"
@@ -991,6 +992,7 @@ export default function EditPropertyPage() {
                       >
                         <div className="w-full h-28 bg-[#E2E8F0]/60 rounded-xl overflow-hidden flex items-center justify-center text-xl relative">
                           {isImageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={imageUrl}
                               alt={item.caption || 'Property image'}

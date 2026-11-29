@@ -86,8 +86,8 @@ function ServicesContent() {
           setLaundryRequests(lRes.requests || []);
         }
       }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load property service operations.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load property service operations.');
     } finally {
       setIsLoading(false);
     }
@@ -118,8 +118,8 @@ function ServicesContent() {
       setShowCreateTaskModal(false);
       setHkTitle('');
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to schedule task.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to schedule task.');
     }
   };
 
@@ -129,8 +129,8 @@ function ServicesContent() {
       await servicesApi.updateHousekeepingTask(taskId, { status }, token, activeRoleKey);
       setSuccessMessage('Housekeeping task status updated.');
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to update task.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update task.');
     }
   };
 
@@ -153,8 +153,8 @@ function ServicesContent() {
       setSuccessMessage('Food service configuration saved.');
       setIsEditingFood(false);
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to update food service config.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update food service config.');
     }
   };
 
@@ -177,8 +177,8 @@ function ServicesContent() {
       setSuccessMessage('Laundry request logged successfully.');
       setShowCreateLaundryModal(false);
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to create laundry request.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create laundry request.');
     }
   };
 
@@ -188,8 +188,8 @@ function ServicesContent() {
       await servicesApi.updateLaundryStatus(reqId, { status }, token, activeRoleKey);
       setSuccessMessage('Laundry status updated.');
       loadData();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to update status.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update status.');
     }
   };
 
@@ -371,7 +371,7 @@ function ServicesContent() {
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">Service Type</label>
                 <select
                   value={foodServiceType}
-                  onChange={(e) => setFoodServiceType(e.target.value as any)}
+                  onChange={(e) => setFoodServiceType(e.target.value as 'in_house_mess' | 'catering_partner' | 'none')}
                   className="w-full border border-slate-300 rounded-lg p-2"
                 >
                   <option value="none">No Food Service</option>
@@ -509,7 +509,7 @@ function ServicesContent() {
                   <label className="block text-slate-700 font-semibold mb-1">Location</label>
                   <select
                     value={hkLocationType}
-                    onChange={(e) => setHkLocationType(e.target.value as any)}
+                    onChange={(e) => setHkLocationType(e.target.value as 'room' | 'floor' | 'common_area' | 'washroom' | 'dining')}
                     className="w-full border rounded-lg p-2"
                   >
                     <option value="room">Room</option>
@@ -523,7 +523,7 @@ function ServicesContent() {
                   <label className="block text-slate-700 font-semibold mb-1">Priority</label>
                   <select
                     value={hkPriority}
-                    onChange={(e) => setHkPriority(e.target.value as any)}
+                    onChange={(e) => setHkPriority(e.target.value as 'low' | 'medium' | 'high' | 'urgent')}
                     className="w-full border rounded-lg p-2"
                   >
                     <option value="low">Low</option>
@@ -578,7 +578,7 @@ function ServicesContent() {
                 <label className="block text-slate-700 font-semibold mb-1">Service Type</label>
                 <select
                   value={laundryServiceType}
-                  onChange={(e) => setLaundryServiceType(e.target.value as any)}
+                  onChange={(e) => setLaundryServiceType(e.target.value as 'regular_wash' | 'wash_and_iron' | 'dry_cleaning')}
                   className="w-full border rounded-lg p-2"
                 >
                   <option value="regular_wash">Regular Wash & Fold</option>

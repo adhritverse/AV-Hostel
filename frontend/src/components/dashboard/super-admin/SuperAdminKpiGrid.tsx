@@ -1,5 +1,5 @@
 import React from 'react';
-import { SuperAdminDashboardKpis, SuperAdminDashboardData } from '../../../types/admin';
+import { SuperAdminDashboardData } from '../../../types/admin';
 import { SuperAdminAnalytics } from '../../../types/analytics';
 import { DashboardMetricCard } from './DashboardMetricCard';
 import { DashboardSectionHeader } from './DashboardSectionHeader';

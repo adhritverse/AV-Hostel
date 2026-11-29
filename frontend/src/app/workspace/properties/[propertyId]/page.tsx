@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { AppShell } from '@/components/shell/AppShell';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -14,9 +14,8 @@ import { formatDate } from '@/lib/format';
 
 export default function PropertyDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const { getToken } = useAuth();
-  const { isOwner, isSuperAdmin, isPlatformManager, isWarden, activeRole } = usePermissions();
+  const { isOwner, isSuperAdmin, activeRole } = usePermissions();
 
   const propertyId = params.propertyId as string;
 
@@ -318,6 +317,7 @@ export default function PropertyDetailPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {property.media.map((m: PropertyMedia) => (
                     <div key={m.id || m.assetId} className="relative rounded-lg overflow-hidden border border-slate-200 group bg-slate-50 aspect-video flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={`https://res.cloudinary.com/rbxeal7i/image/upload/c_fill,w_300,h_200,q_auto,f_auto/${m.assetId}`}
                         alt={m.caption || 'Property image'}

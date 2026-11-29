@@ -8,7 +8,7 @@ import {
 export const servicesApi = {
   // Housekeeping
   async createHousekeepingTask(
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<SanitizedHousekeepingTask> {
@@ -28,7 +28,7 @@ export const servicesApi = {
     params: { propertyId?: string; status?: string; priority?: string; page?: number; limit?: number } = {},
     token?: string | null,
     activeRole?: string | null
-  ): Promise<{ tasks: SanitizedHousekeepingTask[]; pagination?: any }> {
+  ): Promise<{ tasks: SanitizedHousekeepingTask[]; pagination?: unknown }> {
     const query = new URLSearchParams();
     if (params.propertyId) query.set('propertyId', params.propertyId);
     if (params.status) query.set('status', params.status);
@@ -50,7 +50,7 @@ export const servicesApi = {
 
   async updateHousekeepingTask(
     id: string,
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<SanitizedHousekeepingTask> {
@@ -85,7 +85,7 @@ export const servicesApi = {
 
   async updateFoodConfig(
     propertyId: string,
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<PropertyFoodConfig> {
@@ -103,7 +103,7 @@ export const servicesApi = {
 
   // Laundry
   async createLaundryRequest(
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<SanitizedLaundryRequest> {
@@ -123,7 +123,7 @@ export const servicesApi = {
     params: { propertyId?: string; tenantId?: string; status?: string; page?: number; limit?: number } = {},
     token?: string | null,
     activeRole?: string | null
-  ): Promise<{ requests: SanitizedLaundryRequest[]; pagination?: any }> {
+  ): Promise<{ requests: SanitizedLaundryRequest[]; pagination?: unknown }> {
     const query = new URLSearchParams();
     if (params.propertyId) query.set('propertyId', params.propertyId);
     if (params.tenantId) query.set('tenantId', params.tenantId);
@@ -145,7 +145,7 @@ export const servicesApi = {
 
   async updateLaundryStatus(
     id: string,
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<SanitizedLaundryRequest> {

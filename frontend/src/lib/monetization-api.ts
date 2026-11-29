@@ -19,7 +19,7 @@ export const monetizationApi = {
     return res.plans;
   },
 
-  async createPlan(payload: any, token?: string | null, activeRole?: string | null): Promise<SubscriptionPlan> {
+  async createPlan(payload: Partial<SubscriptionPlan>, token?: string | null, activeRole?: string | null): Promise<SubscriptionPlan> {
     const res = await apiFetch<{ plan: SubscriptionPlan }>(
       '/api/v1/monetization/plans',
       {
@@ -37,7 +37,7 @@ export const monetizationApi = {
     params: { ownerId?: string; status?: string; page?: number; limit?: number } = {},
     token?: string | null,
     activeRole?: string | null
-  ): Promise<{ subscriptions: Subscription[]; pagination?: any }> {
+  ): Promise<{ subscriptions: Subscription[]; pagination?: unknown }> {
     const query = new URLSearchParams();
     if (params.ownerId) query.set('ownerId', params.ownerId);
     if (params.status) query.set('status', params.status);
@@ -56,7 +56,7 @@ export const monetizationApi = {
     return { subscriptions: res.data || [], pagination: res.meta?.pagination };
   },
 
-  async assignSubscription(payload: any, token?: string | null, activeRole?: string | null): Promise<Subscription> {
+  async assignSubscription(payload: Record<string, unknown>, token?: string | null, activeRole?: string | null): Promise<Subscription> {
     const res = await apiFetch<{ subscription: Subscription }>(
       '/api/v1/monetization/subscriptions',
       {
@@ -71,7 +71,7 @@ export const monetizationApi = {
 
   async changeSubscriptionPlan(
     id: string,
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<Subscription> {
@@ -92,7 +92,7 @@ export const monetizationApi = {
     params: { ownerId?: string; propertyId?: string; status?: string; page?: number; limit?: number } = {},
     token?: string | null,
     activeRole?: string | null
-  ): Promise<{ commissions: Commission[]; pagination?: any }> {
+  ): Promise<{ commissions: Commission[]; pagination?: unknown }> {
     const query = new URLSearchParams();
     if (params.ownerId) query.set('ownerId', params.ownerId);
     if (params.propertyId) query.set('propertyId', params.propertyId);
@@ -112,7 +112,7 @@ export const monetizationApi = {
     return { commissions: res.data || [], pagination: res.meta?.pagination };
   },
 
-  async calculateCommission(payload: any, token?: string | null, activeRole?: string | null): Promise<Commission> {
+  async calculateCommission(payload: Record<string, unknown>, token?: string | null, activeRole?: string | null): Promise<Commission> {
     const res = await apiFetch<{ commission: Commission }>(
       '/api/v1/monetization/commissions/calculate',
       {
@@ -127,7 +127,7 @@ export const monetizationApi = {
 
   async updateCommissionStatus(
     id: string,
-    payload: any,
+    payload: Record<string, unknown>,
     token?: string | null,
     activeRole?: string | null
   ): Promise<Commission> {

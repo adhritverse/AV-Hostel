@@ -1,11 +1,6 @@
 import { apiFetch, API_BASE_URL } from './api-client';
 import {
   AnyAnalyticsResponse,
-  SuperAdminAnalytics,
-  PlatformManagerAnalytics,
-  OwnerAnalytics,
-  WardenAnalytics,
-  StudentAnalytics,
   MetricDefinition,
   ExportReportType,
 } from '../types/analytics';

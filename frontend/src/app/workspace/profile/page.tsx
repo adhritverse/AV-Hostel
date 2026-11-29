@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { AppShell } from '../../../components/shell/AppShell';
@@ -9,12 +9,11 @@ import { usePermissions } from '../../../hooks/usePermissions';
 import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
-import { ROLE_KEYS } from '../../../types/auth';
 
 type ActiveTab = 'profile' | 'security' | 'sessions' | 'developer';
 
 export default function NativeProfilePage() {
-  const { user: clerkUser, isLoaded: isClerkLoaded } = useUser();
+  const { user: clerkUser } = useUser();
   const { signOut } = useClerk();
   const { user: dbUser, updateProfile, activeRoleKey } = useWorkspace();
   const { isSuperAdmin } = usePermissions();
@@ -74,7 +73,7 @@ export default function NativeProfilePage() {
   }, [clerkUser, dbUser]);
 
   // Load User Active Sessions from Clerk
-  const loadSessions = async () => {
+  const loadSessions = useCallback(async () => {
     if (!clerkUser) return;
     try {
       setIsLoadingSessions(true);
@@ -86,13 +85,13 @@ export default function NativeProfilePage() {
     } finally {
       setIsLoadingSessions(false);
     }
-  };
+  }, [clerkUser]);
 
   useEffect(() => {
     if (activeTab === 'sessions') {
       void loadSessions();
     }
-  }, [activeTab, clerkUser]);
+  }, [activeTab, loadSessions]);
 
   // Handle Personal Details Update
   const handleProfileSubmit = async (e: React.FormEvent) => {

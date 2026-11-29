@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { Navbar } from '../../components/navigation/Navbar';
 import { Footer } from '../../components/landing/Footer';
 import { Badge } from '../../design-system/Badge';

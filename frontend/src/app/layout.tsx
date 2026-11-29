@@ -29,7 +29,9 @@ export default function RootLayout({
           fontFamily: 'inherit',
         },
         elements: {
-          card: 'rounded-xl shadow-xs border border-[#E2E8F0] bg-white',
+          footer: 'hidden',
+          footerAction: 'hidden',
+          card: 'rounded-xl shadow-none border-0 bg-transparent',
           formButtonPrimary: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium rounded-lg',
           headerTitle: 'text-[#102A43] font-semibold text-xl tracking-tight',
           headerSubtitle: 'text-[#64748B] text-xs font-normal',

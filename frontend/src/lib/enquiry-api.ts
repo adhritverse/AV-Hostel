@@ -54,13 +54,14 @@ export const enquiryApi = {
       activeRole,
     });
 
+    const dataRecord = env.data as unknown as Record<string, unknown> | undefined;
     const enquiries = Array.isArray(env.data)
       ? env.data
-      : Array.isArray((env.data as any)?.enquiries)
-      ? (env.data as any).enquiries
+      : Array.isArray(dataRecord?.enquiries)
+      ? (dataRecord?.enquiries as SanitizedEnquiry[])
       : [];
 
-    const pagination = (env.meta?.pagination || (env.data as any)?.pagination || {
+    const pagination = (env.meta?.pagination || (dataRecord?.pagination as EnquiryPaginationInfo) || {
       page: query?.page || 1,
       limit: query?.limit || 20,
       total: enquiries.length,

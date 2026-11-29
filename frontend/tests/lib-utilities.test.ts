@@ -2,7 +2,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SYSTEM_PERMISSIONS,
-  ROLE_DEFAULT_PERMISSIONS,
   checkPermission,
 } from '../src/lib/permissions';
 import { getMediaUrl } from '../src/lib/media';

@@ -3,7 +3,7 @@
  * Aligned with backend /api/v1/marketplace and /api/v1/saved-properties endpoints (SRS §6.5, §7.5).
  */
 
-import { apiFetch, apiFetchEnvelope, API_BASE_URL, buildApiUrl, ApiError } from './api-client';
+import { apiFetch, apiFetchEnvelope, buildApiUrl, ApiError } from './api-client';
 import {
   MarketplaceListResponse,
   MarketplacePropertyDetail,
@@ -177,13 +177,14 @@ export const marketplaceApi = {
       activeRole,
     });
 
+    const dataRecord = env.data as unknown as Record<string, unknown> | undefined;
     const savedProperties = Array.isArray(env.data)
       ? env.data
-      : Array.isArray((env.data as any)?.savedProperties)
-      ? (env.data as any).savedProperties
+      : Array.isArray(dataRecord?.savedProperties)
+      ? (dataRecord?.savedProperties as SavedPropertyItem[])
       : [];
 
-    const pagination = (env.meta?.pagination || (env.data as any)?.pagination || {
+    const pagination = (env.meta?.pagination || (dataRecord?.pagination as MarketplacePaginationInfo) || {
       page,
       limit,
       total: savedProperties.length,

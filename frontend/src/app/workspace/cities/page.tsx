@@ -61,8 +61,8 @@ export default function CityManagementPage() {
       });
 
       setCities(response.cities);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load cities');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load cities');
     } finally {
       setLoading(false);
     }
@@ -141,8 +141,8 @@ export default function CityManagementPage() {
 
       setIsModalOpen(false);
       fetchCities();
-    } catch (err: any) {
-      setModalError(err.message || 'Failed to save city');
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Failed to save city');
     } finally {
       setModalSubmitting(false);
     }
@@ -171,8 +171,8 @@ export default function CityManagementPage() {
       });
       setDeactivatingCity(null);
       fetchCities();
-    } catch (err: any) {
-      setBannerMessage({ type: 'error', text: err.message || 'Failed to update city status' });
+    } catch (err) {
+      setBannerMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to update city status' });
     } finally {
       setDeactivateLoading(false);
     }
@@ -275,7 +275,7 @@ export default function CityManagementPage() {
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
             className="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 outline-none focus:border-[#2563EB]"
           >
             <option value="all">All Statuses</option>
@@ -552,7 +552,7 @@ export default function CityManagementPage() {
                 </label>
                 <select
                   value={formStatus}
-                  onChange={(e) => setFormStatus(e.target.value as any)}
+                  onChange={(e) => setFormStatus(e.target.value as 'active' | 'inactive')}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-[#2563EB] bg-white"
                 >
                   <option value="active">Active (Available across all forms)</option>

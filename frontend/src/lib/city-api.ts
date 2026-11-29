@@ -67,12 +67,12 @@ export const cityApi = {
           );
         }
 
-        const cities = (json.data || []).map((c: any) => ({
-          id: c._id || c.id,
-          name: c.name,
-          state: c.state,
-          stateCode: c.stateCode,
-          country: c.country,
+        const cities = (json.data || []).map((c: Record<string, unknown>) => ({
+          id: (c._id || c.id) as string,
+          name: c.name as string,
+          state: c.state as string,
+          stateCode: c.stateCode as string,
+          country: c.country as string,
           countryCode: c.countryCode,
           status: c.status,
         }));
@@ -138,12 +138,12 @@ export const cityApi = {
     }
 
     return {
-      cities: (json.data || []).map((c: any) => ({
-        id: c._id || c.id,
-        name: c.name,
-        normalizedName: c.normalizedName,
-        state: c.state,
-        stateCode: c.stateCode,
+      cities: (json.data || []).map((c: Record<string, unknown>) => ({
+        id: (c._id || c.id) as string,
+        name: c.name as string,
+        normalizedName: c.normalizedName as string,
+        state: c.state as string,
+        stateCode: c.stateCode as string,
         country: c.country,
         countryCode: c.countryCode,
         status: c.status,

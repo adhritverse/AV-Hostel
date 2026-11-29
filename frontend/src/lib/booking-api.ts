@@ -63,13 +63,14 @@ export const bookingApi = {
       activeRole,
     });
 
+    const dataRecord = env.data as unknown as Record<string, unknown> | undefined;
     const bookings = Array.isArray(env.data)
       ? env.data
-      : Array.isArray((env.data as any)?.bookings)
-      ? (env.data as any).bookings
+      : Array.isArray(dataRecord?.bookings)
+      ? (dataRecord?.bookings as SanitizedBooking[])
       : [];
 
-    const pagination = (env.meta?.pagination || (env.data as any)?.pagination || {
+    const pagination = (env.meta?.pagination || (dataRecord?.pagination as BookingPaginationInfo) || {
       page: query?.page || 1,
       limit: query?.limit || 20,
       total: bookings.length,

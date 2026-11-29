@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import {
-  RoleNavItem,
   getNavigationForRole,
   isRouteActive,
   isGroupActive,
