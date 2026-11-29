@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '@/components/shell/AppShell';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { analyticsApi } from '@/lib/analytics-api';
 import { ROLE_KEYS } from '@/types/auth';
@@ -66,7 +65,7 @@ export default function WorkspaceAnalyticsPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
         {/* Header Band */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 pb-5">
@@ -197,6 +196,6 @@ export default function WorkspaceAnalyticsPage() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

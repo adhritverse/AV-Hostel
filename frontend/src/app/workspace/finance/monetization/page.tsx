@@ -14,7 +14,6 @@ import { Badge } from '../../../../design-system/Badge';
 import { Button } from '../../../../design-system/Button';
 import { ROLE_KEYS } from '../../../../types/auth';
 import { formatMinorUnitsToInr, formatDate } from '../../../../lib/format';
-import { AppShell } from '../../../../components/shell/AppShell';
 
 type MonetizationTab = 'plans' | 'subscriptions' | 'commissions';
 
@@ -240,10 +239,10 @@ function MonetizationContent() {
 
 export default function MonetizationPage() {
   return (
-    <AppShell>
+    <>
       <Suspense fallback={<div className="p-6 text-xs text-[#64748B]">Loading Monetization...</div>}>
         <MonetizationContent />
       </Suspense>
-    </AppShell>
+    </>
   );
 }

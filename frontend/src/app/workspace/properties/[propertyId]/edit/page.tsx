@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../../../components/shell/AppShell';
 import { usePermissions } from '../../../../../hooks/usePermissions';
 import { propertyApi } from '../../../../../lib/property-api';
 import {
@@ -393,7 +392,7 @@ export default function EditPropertyPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-4xl">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -1081,6 +1080,6 @@ export default function EditPropertyPage() {
           </form>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

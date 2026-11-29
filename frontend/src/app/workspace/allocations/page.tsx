@@ -18,10 +18,18 @@ import {
 } from '../../../types/allocation';
 import { SanitizedTenant } from '../../../types/tenant';
 import { Property, Bed, Room } from '../../../types/property';
-import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerMetricCard,
+  PropertyManagerFilterBar,
+  PropertyManagerStatusBadge,
+  PropertyManagerEmptyState,
+  PropertyManagerLoadingState,
+  PropertyManagerPropertySelector,
+} from '../../../components/property-manager';
 
 function AllocationsContent() {
   const searchParams = useSearchParams();
@@ -372,50 +380,52 @@ function AllocationsContent() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
-        <div>
-          <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-              {canManage ? 'Hostel Inventory Operations' : 'My Resident Stay'}
-            </span>
-            <span className="text-xs text-slate-500 font-mono">({total} records)</span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Bed Allocations & Occupancy
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            {canManage
-              ? 'Manage resident bed assignments, transfers, occupancy and check-outs with full historical auditing.'
-              : 'Details of your assigned room, bed number, move-in check-in dates, and active residency.'}
-          </p>
-        </div>
-
-        {canManage && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={fetchAllocations}
-              disabled={isLoading}
-            >
-              Refresh
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowAllocateModal(true)}
-              arrowIcon
-            >
-              Allocate Bed
-            </Button>
-          </div>
-        )}
-      </div>
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Bed Allocations & Occupancy"
+        subtitle={
+          canManage
+            ? 'Manage resident bed assignments, transfers, occupancy, and check-outs with full audit integrity.'
+            : 'Details of your assigned room, bed number, move-in check-in dates, and active residency.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Allocations' },
+        ]}
+        badge={
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200">
+            {total} Total Allocations
+          </span>
+        }
+        actions={
+          canManage && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={fetchAllocations}
+                disabled={isLoading}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAllocateModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Allocate Bed</span>
+              </button>
+            </div>
+          )
+        }
+      />
 
       {/* Success / Error Alerts */}
       {successMessage && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex justify-between items-center">
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex justify-between items-center animate-in fade-in">
           <span>{successMessage}</span>
           <button onClick={() => setSuccessMessage(null)} className="font-bold hover:underline">
             ✕
@@ -424,7 +434,7 @@ function AllocationsContent() {
       )}
 
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex justify-between items-center">
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex justify-between items-center animate-in fade-in">
           <span>{error}</span>
           <div className="flex items-center gap-2">
             <button onClick={fetchAllocations} className="font-semibold underline">
@@ -438,86 +448,78 @@ function AllocationsContent() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_8px_rgb(0,0,0,0.02)]">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Total Allocations</span>
-          <p className="text-xl font-bold text-slate-900 mt-1">{kpis.total}</p>
-        </div>
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_8px_rgb(0,0,0,0.02)]">
-          <span className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider block">Active Occupancy</span>
-          <p className="text-xl font-bold text-emerald-600 mt-1">{kpis.active}</p>
-        </div>
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_8px_rgb(0,0,0,0.02)]">
-          <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wider block">Transferred</span>
-          <p className="text-xl font-bold text-blue-600 mt-1">{kpis.transferred}</p>
-        </div>
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_8px_rgb(0,0,0,0.02)]">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Checked Out</span>
-          <p className="text-xl font-bold text-slate-700 mt-1">{kpis.completed}</p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <PropertyManagerMetricCard
+          label="Total Allocations"
+          value={kpis.total}
+          badge={{ text: 'Inventory', variant: 'slate' }}
+        />
+        <PropertyManagerMetricCard
+          label="Active Occupancy"
+          value={kpis.active}
+          badge={{ text: 'Occupied', variant: 'emerald' }}
+          footerLabel="Current Residents:"
+          footerValue={`${kpis.active} active`}
+          footerHighlight="text-emerald-700"
+        />
+        <PropertyManagerMetricCard
+          label="Transferred Stays"
+          value={kpis.transferred}
+          badge={{ text: 'Transfers', variant: 'blue' }}
+        />
+        <PropertyManagerMetricCard
+          label="Checked Out"
+          value={kpis.completed}
+          badge={{ text: 'Departures', variant: 'slate' }}
+        />
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-[0_2px_8px_rgb(0,0,0,0.02)] space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Status Tabs */}
-          <div className="flex flex-wrap gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200/70">
-            {(['all', 'active', 'transferred', 'completed', 'cancelled'] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setStatusFilter(tab)}
-                className={`text-xs font-semibold px-2.5 py-1 rounded-md capitalize transition-colors ${
-                  statusFilter === tab
-                    ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab === 'all' ? 'All Allocations' : tab}
-              </button>
-            ))}
-          </div>
-
-          {/* Property Selector & Search box */}
-          <div className="flex flex-wrap items-center gap-2">
-            {properties.length > 1 && (
-              <select
-                value={propertyFilter}
-                onChange={(e) => setPropertyFilter(e.target.value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-              >
-                <option value="all">All Assigned Properties</option>
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search tenant, bed, room..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="text-xs pl-7 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 placeholder-slate-400 w-44 sm:w-56 focus:outline-none focus:bg-white focus:border-blue-500"
-              />
-              <svg className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+      <PropertyManagerFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search tenant, bed, room..."
+        filters={
+          <>
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+              {(['all', 'active', 'transferred', 'completed', 'cancelled'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setStatusFilter(tab)}
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md capitalize transition-colors ${
+                    statusFilter === tab
+                      ? 'bg-white text-[#2563EB] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab === 'all' ? 'All' : tab}
+                </button>
+              ))}
             </div>
 
-            {(statusFilter !== 'all' || propertyFilter !== 'all' || searchQuery) && (
-              <button
-                onClick={clearAllFilters}
-                className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1"
-              >
-                Clear All
-              </button>
+            {properties.length > 1 && (
+              <PropertyManagerPropertySelector
+                properties={properties}
+                selectedPropertyId={propertyFilter}
+                onChange={setPropertyFilter}
+                allLabel="All Properties"
+              />
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          (statusFilter !== 'all' || propertyFilter !== 'all' || searchQuery) ? (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1"
+            >
+              Clear All
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Allocations Table / Cards View */}
       {isLoading ? (

@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../hooks/useWorkspace';
-import { AppShell } from '../../../components/shell/AppShell';
 import { notificationApi } from '../../../lib/notification-api';
 import {
   SanitizedNotification,
@@ -335,8 +334,8 @@ function NotificationsContent() {
 
 export default function NotificationsPage() {
   return (
-    <AppShell>
+    <>
       <NotificationsContent />
-    </AppShell>
+    </>
   );
 }

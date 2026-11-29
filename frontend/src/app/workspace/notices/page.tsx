@@ -20,6 +20,11 @@ import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { ROLE_KEYS } from '../../../types/auth';
 import { formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+  PropertyManagerPropertySelector,
+} from '../../../components/property-manager';
 
 function NoticesContent() {
   const { getToken } = useAuth();
@@ -264,33 +269,39 @@ function NoticesContent() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-        <div>
-          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-            Hostel Bulletin & Communications
+    <div className="space-y-6">
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Hostel Notice Board"
+        subtitle={
+          isTenant
+            ? 'Stay updated on community announcements, maintenance schedules, and hostel rules.'
+            : 'Publish building announcements, emergency circulars, and scheduled service notices across assigned hostels.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Notices' },
+        ]}
+        badge={
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200">
+            {noticeTotal} Notices
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
-            Notice Board
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            {isTenant
-              ? 'Stay updated on community announcements, maintenance schedules, and hostel rules.'
-              : 'Publish building announcements, emergency circulars, and scheduled service notices.'}
-          </p>
-        </div>
-
-        {canManageNotices && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowCreateModal(true)}
-          >
-            + Publish Notice
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          canManageNotices && (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Publish Notice</span>
+            </button>
+          )
+        }
+      />
 
       {/* Global Alerts */}
       {error && (

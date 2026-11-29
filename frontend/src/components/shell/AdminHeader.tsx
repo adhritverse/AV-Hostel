@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { AdminBreadcrumbs } from './AdminBreadcrumbs';
 import { useWorkspace } from '../../hooks/useWorkspace';
-import { RoleKey } from '../../types/auth';
+import { RoleKey, ROLE_KEYS } from '../../types/auth';
 
 interface AdminHeaderProps {
   unreadNotificationsCount?: number;
@@ -15,7 +15,7 @@ interface AdminHeaderProps {
   onToggleCollapse: () => void;
 }
 
-const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
+const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string; roleOverrides?: Partial<Record<RoleKey, { title: string; subtitle?: string }>> }> = {
   '/admin': {
     title: 'Platform Command Center',
     subtitle: 'System telemetry, KPI benchmarks, and pending triage workflows',
@@ -23,6 +23,24 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   '/workspace': {
     title: 'Workspace Command',
     subtitle: 'Operational dashboard, telemetry, and live action queues',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Property Operations Command',
+        subtitle: 'Live hostel occupancy, roll call attendance, resident triage & facility tasks',
+      },
+      [ROLE_KEYS.HOSTEL_OWNER]: {
+        title: 'Property Owner Hub',
+        subtitle: 'Portfolio revenue, inventory occupancy, tenant leases, and business analytics',
+      },
+      [ROLE_KEYS.PLATFORM_MANAGER]: {
+        title: 'City Operations Command',
+        subtitle: 'Municipal property verifications, KYC audits, and assigned region telemetry',
+      },
+      [ROLE_KEYS.STUDENT_TENANT]: {
+        title: 'Resident Living Hub',
+        subtitle: 'Active bed stay, rental agreement, room maintenance, and monthly dues',
+      },
+    },
   },
   '/marketplace': {
     title: 'Explore Hostels',
@@ -51,6 +69,12 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   '/workspace/properties': {
     title: 'Hostel Properties & Inventory',
     subtitle: 'Property registry, room capacity, and active bed inventory',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Assigned Hostels & Inventory',
+        subtitle: 'Assigned properties, buildings, room layouts, and bed occupancy',
+      },
+    },
   },
   '/workspace/bookings': {
     title: 'Bookings & Demand Management',
@@ -66,27 +90,63 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   },
   '/workspace/tenants': {
     title: 'Tenant Directory & KYC',
-    subtitle: 'Resident profiles, identity documents, and tenancy verification',
+    subtitle: 'Resident profiles, identity documents, emergency contacts, and tenancy status',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Resident Tenant Directory',
+        subtitle: 'Verified resident student roster, emergency contacts, and KYC dossiers',
+      },
+    },
   },
   '/workspace/allocations': {
-    title: 'Room & Bed Allocations',
-    subtitle: 'Bed inventory assignments, check-ins, transfers, and checkouts',
+    title: 'Bed Allocations & Occupancy',
+    subtitle: 'Bed inventory assignments, check-ins, resident transfers, and departures',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Bed Allocations & Stays',
+        subtitle: 'Live room and bed assignments, room transfers, and check-outs across assigned hostels',
+      },
+    },
   },
   '/workspace/agreements': {
     title: 'Rental Agreements',
-    subtitle: 'Lease contracts, legal terms, and attached signed documents',
+    subtitle: 'Tenancy contracts, legal terms, and attached signed lease documents',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Rental Agreements & Leases',
+        subtitle: 'Resident stay agreements, contract durations, and signed document status',
+      },
+    },
   },
   '/workspace/attendance': {
     title: 'Roll Call Attendance',
-    subtitle: 'Daily resident roll-call logs and presence tracking',
+    subtitle: 'Daily resident roll-call logs, night curfews, and presence tracking',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Daily Roll Call Attendance',
+        subtitle: 'Nightly resident roll-call logs, overnight leave approvals, and student presence',
+      },
+    },
   },
   '/workspace/visitors': {
     title: 'Visitor Passes & Security',
-    subtitle: 'Visitor entry logs, approval passes, and check-in verifications',
+    subtitle: 'Visitor entry logs, approval passes, check-in verifications, and gate security',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Visitor Passes & Gate Control',
+        subtitle: 'Gate security logs, guest check-ins, visitor pass authorizations, and departures',
+      },
+    },
   },
   '/workspace/finance': {
     title: 'Finances & Invoices',
     subtitle: 'Rent payments, billing statements, and collection ledger',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Finances & Resident Dues',
+        subtitle: 'Resident invoice statuses, pending dues, and payment claim verifications',
+      },
+    },
   },
   '/workspace/finance/expenses': {
     title: 'Operational Expenses',
@@ -98,51 +158,55 @@ const PAGE_TITLE_MAP: Record<string, { title: string; subtitle?: string }> = {
   },
   '/workspace/operations': {
     title: 'Operations & Maintenance',
-    subtitle: 'Resident complaints triage, work orders, and repairs',
+    subtitle: 'Maintenance tickets, resident complaints, and repair task workflows',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Operations & Maintenance Command',
+        subtitle: 'Resident complaint triage, maintenance work orders, and repairs',
+      },
+    },
   },
   '/workspace/operations/services': {
-    title: 'Housekeeping & Laundry',
-    subtitle: 'Daily cleaning checklists and laundry batch operations',
+    title: 'Housekeeping & Services',
+    subtitle: 'Facility cleaning schedules, food mess configurations, and laundry batches',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Housekeeping & Facility Living',
+        subtitle: 'Daily room & common area cleaning, meal schedules, and laundry requests',
+      },
+    },
   },
   '/workspace/notices': {
-    title: 'Hostel Notice Board',
-    subtitle: 'Resident announcements, guidelines, and urgent notifications',
+    title: 'Notice Board Announcements',
+    subtitle: 'Broadcast hostel announcements, curfews, maintenance warnings, and events',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Hostel Notice Board',
+        subtitle: 'Publish student notices, curfew updates, housekeeping announcements, and emergency alerts',
+      },
+    },
   },
   '/workspace/move-out': {
-    title: 'Move-Out & Settlement',
-    subtitle: 'Move-out requests, room inspections, and deposit settlements',
-  },
-  '/workspace/documents': {
-    title: 'Resident Documents',
-    subtitle: 'Identity verification credentials and tenancy legal documents',
+    title: 'Move-Out Inspections & Checkout',
+    subtitle: 'Resident departure requests, room physical inspections, and key handovers',
+    roleOverrides: {
+      [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: {
+        title: 'Move-Out Room Inspections',
+        subtitle: 'Inspect room condition, inventory checklist, and record checkout before security release',
+      },
+    },
   },
   '/workspace/support': {
-    title: 'Support & Dispute Desk',
-    subtitle: 'Manage cross-role support tickets, incident priority, and resolutions',
-  },
-  '/workspace/metrics': {
-    title: 'Analytics & Business Intelligence',
-    subtitle: 'Occupancy telemetry, operational velocity, and reports',
-  },
-  '/workspace/audit': {
-    title: 'System Audit & Compliance Stream',
-    subtitle: 'Immutable record of platform mutations, security changes, and approvals',
-  },
-  '/workspace/settings': {
-    title: 'System Health & Diagnostics',
-    subtitle: 'Runtime telemetry, database connection health, and infrastructure parameters',
+    title: 'Help & Support Center',
+    subtitle: 'Technical assistance, dispute resolution, and platform enquiry tickets',
   },
   '/workspace/profile': {
-    title: 'Account & Security Profile',
-    subtitle: 'Manage identity credentials, active workspaces, and security sessions',
-  },
-  '/workspace/owner/profile': {
-    title: 'Commercial Entity & KYC Profile',
-    subtitle: 'Business registrations, trade licenses, and tax identification',
+    title: 'Account Profile & Security',
+    subtitle: 'Manage personal details, login credentials, sessions, and notification preferences',
   },
   '/workspace/notifications': {
     title: 'Notification Center',
-    subtitle: 'Operational alerts, system notices, and triage queue dispatches',
+    subtitle: 'Operational alerts, system notices, and urgent message broadcasts',
   },
 };
 
@@ -182,28 +246,42 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     setIsProfileOpen(false);
   }, [pathname]);
 
-  // Match title configuration
+  // Match title configuration with role-specific customization
   const currentConfig = React.useMemo(() => {
-    if (PAGE_TITLE_MAP[pathname]) {
-      return PAGE_TITLE_MAP[pathname];
-    }
-    // Prefix match for dynamic routes (e.g. /workspace/properties/[id])
-    for (const [prefix, config] of Object.entries(PAGE_TITLE_MAP)) {
-      if (pathname.startsWith(`${prefix}/`)) {
-        return config;
+    let base = PAGE_TITLE_MAP[pathname];
+    if (!base) {
+      for (const [prefix, config] of Object.entries(PAGE_TITLE_MAP)) {
+        if (pathname.startsWith(`${prefix}/`)) {
+          base = config;
+          break;
+        }
       }
     }
+
+    if (base) {
+      if (activeRoleKey && base.roleOverrides?.[activeRoleKey]) {
+        return {
+          title: base.roleOverrides[activeRoleKey]!.title,
+          subtitle: base.roleOverrides[activeRoleKey]!.subtitle || base.subtitle,
+        };
+      }
+      return {
+        title: base.title,
+        subtitle: base.subtitle,
+      };
+    }
+
     return {
       title: activeWorkspace?.roleName || 'Workspace',
-      subtitle: `Scope: ${activeWorkspace?.scopeType || 'own_record'}`,
+      subtitle: `Scope: ${activeWorkspace?.scopeType || 'assigned_property'}`,
     };
-  }, [pathname, activeWorkspace]);
+  }, [pathname, activeRoleKey, activeWorkspace]);
 
   const userDisplayName =
-    user?.fullName || user?.firstName || user?.username || 'Super Admin';
+    user?.fullName || user?.firstName || user?.username || 'Property Manager';
   const userEmail =
-    user?.primaryEmailAddress?.emailAddress || 'admin@avhostel.com';
-  const userInitials = (userDisplayName || 'A').charAt(0).toUpperCase();
+    user?.primaryEmailAddress?.emailAddress || 'warden@avhostel.com';
+  const userInitials = (userDisplayName || 'P').charAt(0).toUpperCase();
 
   const handleRoleSwitch = async (roleKey: RoleKey) => {
     if (roleKey === activeRoleKey) {
@@ -215,6 +293,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       setIsProfileOpen(false);
     }
   };
+
+  const isWarden = activeRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN;
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-colors">
@@ -253,15 +333,22 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <div className="hidden sm:block">
               <AdminBreadcrumbs />
             </div>
-            <h1 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight truncate leading-tight mt-0.5">
-              {currentConfig.title}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight truncate leading-tight mt-0.5">
+                {currentConfig.title}
+              </h1>
+              {isWarden && (
+                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                  Operations
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Right Area: Minimal Apple-inspired action cluster */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* 1. Public Site Link (Icon-button on tablet/mobile, compact on desktop) */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* 1. Public Site Link */}
           <Link
             href="/marketplace"
             title="Open Public Marketplace"
@@ -300,7 +387,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             )}
           </Link>
 
-          {/* 3. User Profile Avatar with Apple-Style Dropdown Menu */}
+          {/* 3. User Profile Avatar with Dropdown Menu */}
           <div className="relative ml-1" ref={dropdownRef}>
             <button
               type="button"
@@ -337,10 +424,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   </p>
                   <div className="flex items-center gap-1.5 mt-2">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                      {activeWorkspace?.roleName || 'Super Admin'}
+                      {activeWorkspace?.roleName || 'Property Operations'}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">
-                      {activeWorkspace?.scopeType === 'platform_all' ? 'AV Platform' : activeWorkspace?.scopeType}
+                      {activeWorkspace?.scopeType || 'assigned_property'}
                     </span>
                   </div>
                 </div>
@@ -349,7 +436,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 {availableRoles.length > 1 && (
                   <div className="px-3 py-2 border-b border-slate-100">
                     <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1 mb-1">
-                      Switch Role ({availableRoles.length})
+                      Switch Workspace ({availableRoles.length})
                     </p>
                     <div className="space-y-0.5">
                       {workspaces.map((ws) => {

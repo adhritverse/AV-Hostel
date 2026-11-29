@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../components/shell/AppShell';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { propertyApi } from '../../../lib/property-api';
 import { Property, PropertyVerificationStatus, PropertyStatus } from '../../../types/property';
@@ -170,7 +169,7 @@ export default function PropertiesListPage() {
   const activeCount = properties.filter((p) => p.status === 'active').length;
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -449,6 +448,6 @@ export default function PropertiesListPage() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

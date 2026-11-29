@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../hooks/useWorkspace';
-import { AppShell } from '../../../components/shell/AppShell';
 import { supportApi } from '../../../lib/support-api';
 import {
   SanitizedSupportTicket,
@@ -18,6 +17,10 @@ import { ROLE_KEYS } from '../../../types/auth';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+} from '../../../components/property-manager';
 
 const CATEGORIES: { label: string; value: SupportTicketCategory | 'all' }[] = [
   { label: 'All Categories', value: 'all' },
@@ -220,23 +223,27 @@ function SupportContent() {
 
   return (
     <div className="space-y-6">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-[#102A43]">Support & Help Desk</h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            Submit service requests, report platform issues, and track official support resolutions.
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => setShowCreateModal(true)}
-        >
-          + Submit Support Ticket
-        </Button>
-      </div>
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Support & Help Desk"
+        subtitle="Submit service requests, report platform issues, and track official support resolutions."
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Support' },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Submit Ticket</span>
+          </button>
+        }
+      />
 
       {/* Error state */}
       {error && (
@@ -666,8 +673,8 @@ function SupportContent() {
 
 export default function SupportPage() {
   return (
-    <AppShell>
+    <>
       <SupportContent />
-    </AppShell>
+    </>
   );
 }

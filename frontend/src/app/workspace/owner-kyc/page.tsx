@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '@/components/shell/AppShell';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { Card } from '@/design-system/Card';
 import { Button } from '@/design-system/Button';
@@ -114,7 +113,7 @@ export default function OwnerKycReviewPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
         {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E2E8F0] pb-6">
@@ -434,6 +433,6 @@ export default function OwnerKycReviewPage() {
         </div>
       )}
       </div>
-    </AppShell>
+    </>
   );
 }

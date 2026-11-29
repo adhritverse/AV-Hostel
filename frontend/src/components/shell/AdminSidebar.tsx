@@ -9,6 +9,7 @@ import {
   isRouteActive,
   isGroupActive,
 } from './AdminNavigation';
+import { ROLE_KEYS } from '../../types/auth';
 
 interface AdminSidebarProps {
   collapsed: boolean;
@@ -162,8 +163,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   className = '',
 }) => {
   const pathname = usePathname();
-  const { activeWorkspace, activeRoleKey } = useWorkspace();
+  const { activeRoleKey, activeWorkspace } = useWorkspace();
+
   const navigationItems = getNavigationForRole(activeRoleKey);
+  const isPropertyManager = activeRoleKey === ROLE_KEYS.PROPERTY_MANAGER_WARDEN;
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
@@ -182,12 +185,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <aside
-      className={`bg-white text-[#172B4D] transition-all duration-300 ease-in-out flex flex-col shrink-0 h-screen h-[100dvh] sticky top-0 overflow-hidden z-40 border-r border-[#E2E8F0] ${
-        collapsed ? 'w-18' : 'w-64'
+      className={`bg-white text-[#172B4D] transition-all duration-300 ease-in-out flex flex-col shrink-0 h-screen h-[100dvh] sticky top-0 z-40 border-r border-[#E2E8F0] ${
+        collapsed ? 'w-[72px]' : 'w-[260px]'
       } ${className}`}
     >
-      {/* Brand & Workspace Scope Ribbon */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-4 border-b border-[#E2E8F0] bg-white">
+      {/* Brand & Workspace Scope Header */}
+      <div className="h-16 shrink-0 flex items-center justify-between px-4 border-b border-[#E2E8F0] bg-white">
         <Link href="/workspace" className="flex items-center gap-3 overflow-hidden group">
           <div className="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm tracking-tight shrink-0 shadow-2xs group-hover:bg-[#1D4ED8] transition-colors">
             AV
@@ -198,7 +201,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 AV-Hostel
               </span>
               <span className="text-[10px] font-mono tracking-wider text-[#64748B] uppercase truncate">
-                {activeWorkspace?.roleName || 'Workspace'}
+                {isPropertyManager ? 'Property Operations' : activeWorkspace?.roleName || 'Workspace'}
               </span>
             </div>
           )}
@@ -220,8 +223,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </button>
       </div>
 
-      {/* Navigation Links - Organized & Scroll-Free */}
-      <nav className="flex-1 overflow-hidden px-2.5 py-3 space-y-1">
+      {/* Navigation Links - Smoothly scrollable with hidden scrollbar */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-3 space-y-1 scrollbar-thin">
         {navigationItems.map((item) => {
           const hasChildren = Boolean(item.children && item.children.length > 0);
           const active = isRouteActive(item.href, pathname);
@@ -326,7 +329,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         })}
       </nav>
 
-      {/* Footer / Scope Information */}
+      {/* Fixed Sidebar Footer */}
       <div className="p-3 shrink-0 border-t border-[#E2E8F0] bg-[#F8FAFC]">
         {collapsed ? (
           <button
@@ -342,7 +345,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </button>
         ) : (
           <div className="flex items-center justify-between text-[10px] text-[#64748B]">
-            <span className="font-mono truncate">Scope: {activeWorkspace?.scopeType || 'own_record'}</span>
+            <div className="flex flex-col truncate">
+              <span className="font-semibold text-slate-700 truncate">
+                {activeWorkspace?.roleName || 'Warden'}
+              </span>
+              <span className="font-mono text-[9px] text-slate-500 truncate">
+                Scope: {activeWorkspace?.scopeType || 'assigned_property'}
+              </span>
+            </div>
             <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#64748B] font-mono text-[9px]">
               ⌘B
             </kbd>

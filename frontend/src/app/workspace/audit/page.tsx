@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../hooks/useWorkspace';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { AppShell } from '../../../components/shell/AppShell';
 import { auditApi } from '../../../lib/audit-api';
 import {
   SanitizedAuditLog,
@@ -435,8 +434,8 @@ function AuditContent() {
 
 export default function AuditPage() {
   return (
-    <AppShell>
+    <>
       <AuditContent />
-    </AppShell>
+    </>
   );
 }

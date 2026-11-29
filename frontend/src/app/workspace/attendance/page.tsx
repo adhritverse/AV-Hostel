@@ -19,6 +19,11 @@ import { SanitizedTenant } from '../../../types/tenant';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { ROLE_KEYS } from '../../../types/auth';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+  PropertyManagerPropertySelector,
+} from '../../../components/property-manager';
 
 function AttendanceContent() {
   const { getToken } = useAuth();
@@ -236,41 +241,47 @@ function AttendanceContent() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-        <div>
-          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-            Hostel Operations & Safety
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Daily Roll Call & Attendance"
+        subtitle={
+          isTenant
+            ? 'View your night attendance record and leave status history.'
+            : 'Record nightly attendance roll calls, track leaves, and monitor hostel curfew safety.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Attendance' },
+        ]}
+        badge={
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200">
+            {recordTotal} Records
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
-            Daily Roll Call & Attendance
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            {isTenant
-              ? 'View your night attendance record and leave status history.'
-              : 'Record nightly attendance roll calls, track leaves, and monitor hostel curfew safety.'}
-          </p>
-        </div>
-
-        {canMarkAttendance && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowMarkModal(true)}
-            >
-              + Individual Mark
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={openBulkRollCall}
-            >
-              📋 Bulk Roll Call Sheet
-            </Button>
-          </div>
-        )}
-      </div>
+        }
+        actions={
+          canMarkAttendance && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMarkModal(true)}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                + Individual Mark
+              </button>
+              <button
+                type="button"
+                onClick={openBulkRollCall}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+                <span>Bulk Roll Call Sheet</span>
+              </button>
+            </div>
+          )
+        }
+      />
 
       {/* Global Alerts */}
       {error && (

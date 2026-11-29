@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../../../components/shell/AppShell';
 import { usePermissions } from '../../../../../hooks/usePermissions';
 import { propertyApi } from '../../../../../lib/property-api';
 import { inventoryApi } from '../../../../../lib/inventory-api';
@@ -397,7 +396,7 @@ export default function InventoryBuilderPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-6xl">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -1037,6 +1036,6 @@ export default function InventoryBuilderPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

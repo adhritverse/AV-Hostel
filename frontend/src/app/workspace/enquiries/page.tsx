@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../components/shell/AppShell';
 import { useWorkspace } from '../../../hooks/useWorkspace';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { enquiryApi } from '../../../lib/enquiry-api';
@@ -137,7 +136,7 @@ export default function EnquiriesWorkspacePage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-5xl">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -393,6 +392,6 @@ export default function EnquiriesWorkspacePage() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

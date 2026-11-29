@@ -16,6 +16,11 @@ import { Badge } from '../../../../design-system/Badge';
 import { Button } from '../../../../design-system/Button';
 import { ROLE_KEYS } from '../../../../types/auth';
 import { formatDate } from '../../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+  PropertyManagerPropertySelector,
+} from '../../../../components/property-manager';
 
 type ServicesTab = 'housekeeping' | 'food' | 'laundry';
 
@@ -195,34 +200,38 @@ function ServicesContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-              Hostel Services & Operations
-            </span>
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Housekeeping, Food & Laundry"
+        subtitle="Manage routine property cleaning checklists, mess meal plans, and resident laundry requests."
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Operations', href: '/workspace/operations' },
+          { label: 'Services' },
+        ]}
+        actions={
+          <div className="flex items-center gap-2">
+            {activeTab === 'housekeeping' && isStaffOrOwner && (
+              <button
+                type="button"
+                onClick={() => setShowCreateTaskModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+              >
+                + Schedule Cleaning
+              </button>
+            )}
+            {activeTab === 'laundry' && (
+              <button
+                type="button"
+                onClick={() => setShowCreateLaundryModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+              >
+                + Laundry Request
+              </button>
+            )}
           </div>
-          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
-            Housekeeping, Food & Laundry
-          </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            Manage routine property cleaning, mess / catering operations, and tenant laundry requests.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {activeTab === 'housekeeping' && isStaffOrOwner && (
-            <Button size="sm" onClick={() => setShowCreateTaskModal(true)}>
-              + Schedule Cleaning
-            </Button>
-          )}
-          {activeTab === 'laundry' && (
-            <Button size="sm" onClick={() => setShowCreateLaundryModal(true)}>
-              + New Laundry Request
-            </Button>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex justify-between items-center">

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../../components/shell/AppShell';
 import { useWorkspace } from '../../../../hooks/useWorkspace';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import { ownerApi } from '../../../../lib/owner-api';
@@ -307,7 +306,7 @@ export default function OwnerProfilePage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-5xl">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -732,6 +731,6 @@ export default function OwnerProfilePage() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

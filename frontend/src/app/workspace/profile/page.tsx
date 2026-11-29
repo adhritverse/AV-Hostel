@@ -3,12 +3,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useUser, useClerk } from '@clerk/nextjs';
-import { AppShell } from '../../../components/shell/AppShell';
 import { useWorkspace } from '../../../hooks/useWorkspace';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
+import { PropertyManagerPageHeader } from '../../../components/property-manager';
 
 type ActiveTab = 'profile' | 'security' | 'sessions' | 'developer';
 
@@ -239,32 +239,22 @@ export default function NativeProfilePage() {
   const userInitial = (firstName || dbUser?.displayName || 'A').charAt(0).toUpperCase();
 
   return (
-    <AppShell>
+    <>
       <div className="max-w-5xl mx-auto space-y-6 font-sans">
         {/* Compact Navigation Breadcrumbs & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4">
-          <div>
-            <nav className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
-              <Link href="/workspace" className="hover:text-slate-800 transition-colors">
-                Workspace
-              </Link>
-              <span>/</span>
-              <span className="text-slate-800 font-medium">Account Settings</span>
-            </nav>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-              Account & Security Settings
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Manage personal credentials, two-factor authentication, active devices, and role privileges.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+        <PropertyManagerPageHeader
+          title="Account & Security Settings"
+          subtitle="Manage personal credentials, two-factor authentication, active devices, and role privileges."
+          breadcrumbs={[
+            { label: 'Workspace', href: '/workspace' },
+            { label: 'Profile' },
+          ]}
+          badge={
             <Badge variant="lime" dot>
               {dbUser?.status === 'active' ? 'Active Verified' : dbUser?.status || 'Active'}
             </Badge>
-          </div>
-        </div>
+          }
+        />
 
         {/* Global Feedback Banners */}
         {successMessage && (
@@ -771,6 +761,6 @@ export default function NativeProfilePage() {
           </Card>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

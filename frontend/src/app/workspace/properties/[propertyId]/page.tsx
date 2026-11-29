@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '@/components/shell/AppShell';
 import { usePermissions } from '@/hooks/usePermissions';
 import { propertyApi } from '@/lib/property-api';
 import { Property, PropertyVerificationStatus, PropertyMedia, PropertyVerificationHistoryItem } from '@/types/property';
@@ -110,7 +109,7 @@ export default function PropertyDetailPage() {
 
   if (isLoading) {
     return (
-      <AppShell>
+      <>
         <div className="space-y-6 max-w-6xl mx-auto py-8">
           <div className="h-8 w-64 bg-slate-100 rounded-lg animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -118,13 +117,13 @@ export default function PropertyDetailPage() {
             <div className="h-96 bg-slate-100 rounded-xl animate-pulse" />
           </div>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (error && !property) {
     return (
-      <AppShell>
+      <>
         <div className="max-w-4xl mx-auto py-12">
           <Card variant="base" padding="lg" rounded="card" className="border-red-200 bg-red-50/40 text-center space-y-4">
             <h2 className="text-xl font-bold text-red-900">Property Not Found or Inaccessible</h2>
@@ -134,7 +133,7 @@ export default function PropertyDetailPage() {
             </Button>
           </Card>
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -147,7 +146,7 @@ export default function PropertyDetailPage() {
     (isOwner || isSuperAdmin) && property.verificationStatus === 'verified' && property.status !== 'active';
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6 max-w-6xl mx-auto pb-12 font-sans">
         {/* Header Navigation & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
@@ -382,6 +381,6 @@ export default function PropertyDetailPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

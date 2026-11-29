@@ -18,6 +18,11 @@ import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { ROLE_KEYS } from '../../../types/auth';
 import { formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+  PropertyManagerPropertySelector,
+} from '../../../components/property-manager';
 
 function VisitorsContent() {
   const { getToken } = useAuth();
@@ -269,31 +274,37 @@ function VisitorsContent() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-        <div>
-          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-            Hostel Security & Access Control
+    <div className="space-y-6">
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Visitor Passes & Logs"
+        subtitle={
+          isTenant
+            ? 'Pre-register expected guests and track visitor access to your residence.'
+            : 'Monitor gate security, record guest check-ins, check-outs, and verify host residents.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Visitors' },
+        ]}
+        badge={
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200">
+            {visitorTotal} Visitor Records
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
-            Visitor Passes & Logs
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            {isTenant
-              ? 'Pre-register expected guests and track visitor access to your residence.'
-              : 'Monitor gate security, record guest check-ins, check-outs, and verify host residents.'}
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => setShowRegisterModal(true)}
-        >
-          + Register Visitor Pass
-        </Button>
-      </div>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowRegisterModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Register Visitor Pass</span>
+          </button>
+        }
+      />
 
       {/* Global Alerts */}
       {error && (

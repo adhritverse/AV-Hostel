@@ -32,6 +32,10 @@ import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatMinorUnitsToInr, inrToMinorUnits, formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+} from '../../../components/property-manager';
 
 type FinanceTab = 'overview' | 'invoices' | 'payments' | 'deposits';
 
@@ -500,38 +504,35 @@ function FinanceContent() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-              Financial Management & Collections
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
-            Finances, Invoices & Payments
-          </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            Track rent dues, manual payment claims, offline verification, and security deposit settlements.
-          </p>
-        </div>
-
-        {/* Global Action */}
-        {canManageInvoices && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                if (properties.length > 0 && !formPropertyId) setFormPropertyId(properties[0].id);
-                if (tenants.length > 0 && !formTenantId) setFormTenantId(tenants[0].id);
-                setShowCreateInvoiceModal(true);
-              }}
-            >
-              + Create Rent Invoice
-            </Button>
-          </div>
-        )}
-      </div>
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title="Finances, Invoices & Dues"
+        subtitle="Track resident rent dues, payment claim verifications, billing cycles, and security deposit records."
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Finances' },
+        ]}
+        actions={
+          canManageInvoices ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (properties.length > 0 && !formPropertyId) setFormPropertyId(properties[0].id);
+                  if (tenants.length > 0 && !formTenantId) setFormTenantId(tenants[0].id);
+                  setShowCreateInvoiceModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Create Rent Invoice</span>
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Alerts */}
       {error && (

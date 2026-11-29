@@ -22,6 +22,10 @@ import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
 import { APP_NAME } from '../../../config/site';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+} from '../../../components/property-manager';
 
 function AgreementsContent() {
   const searchParams = useSearchParams();
@@ -268,36 +272,38 @@ function AgreementsContent() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-              {canManage ? 'Legal Compliance' : 'Rental Documents'}
-            </span>
-            <span className="text-xs text-[#64748B]">({total} records)</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
-            {canManage ? 'Rental Agreements & Contracts' : 'My Rental Agreement'}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#172B4D] mt-1 max-w-2xl">
-            {canManage
-              ? 'Draft, track, attach signed legal documents, and manage validity periods for resident accommodation agreements.'
-              : 'Review your formal resident stay contract, terms, effective dates, and view signed agreement documents.'}
-          </p>
-        </div>
-
-        {canManage && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowCreateModal(true)}
-            arrowIcon
-          >
-            Create Agreement
-          </Button>
-        )}
-      </div>
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title={canManage ? 'Rental Agreements & Contracts' : 'My Rental Agreement'}
+        subtitle={
+          canManage
+            ? 'Draft, track, attach signed legal documents, and manage validity periods for resident accommodation agreements.'
+            : 'Review your formal resident stay contract, terms, effective dates, and view signed agreement documents.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Agreements' },
+        ]}
+        badge={
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200">
+            {total} Agreements
+          </span>
+        }
+        actions={
+          canManage && (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Create Agreement</span>
+            </button>
+          )
+        }
+      />
 
       {/* Success / Error Alerts */}
       {successMessage && (

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { AppShell } from '../../../components/shell/AppShell';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { adminApi } from '../../../lib/admin-api';
 import { Card } from '../../../design-system/Card';
@@ -46,7 +45,7 @@ export default function PlatformSettingsPage() {
 
   if (!isSuperAdmin) {
     return (
-      <AppShell>
+      <>
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-4">
           <span className="text-4xl block">🛡️</span>
           <h2 className="text-xl font-bold text-[#102A43]">Super Admin Restricted Area</h2>
@@ -59,7 +58,7 @@ export default function PlatformSettingsPage() {
             </Button>
           </div>
         </Card>
-      </AppShell>
+      </>
     );
   }
 
@@ -72,7 +71,7 @@ export default function PlatformSettingsPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -211,6 +210,6 @@ export default function PlatformSettingsPage() {
           </p>
         </Card>
       </div>
-    </AppShell>
+    </>
   );
 }

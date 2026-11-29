@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AdminShell } from '../../../components/shell/AdminShell';
 import { useWorkspace } from '../../../hooks/useWorkspace';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { adminApi } from '../../../lib/admin-api';
@@ -398,7 +397,7 @@ export default function UsersDirectoryPage() {
 
   if (!isSuperAdmin) {
     return (
-      <AdminShell>
+      <>
         <div className="p-8 max-w-4xl mx-auto">
           <Card className="p-8 text-center border-amber-200 bg-amber-50">
             <h2 className="text-xl font-bold text-amber-900">Access Restricted</h2>
@@ -407,12 +406,12 @@ export default function UsersDirectoryPage() {
             </p>
           </Card>
         </div>
-      </AdminShell>
+      </>
     );
   }
 
   return (
-    <AdminShell>
+    <>
       <div className="p-6 max-w-7xl mx-auto space-y-6">
         {/* Header & Quick Action Bar */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
@@ -1282,6 +1281,6 @@ export default function UsersDirectoryPage() {
           </div>
         )}
       </div>
-    </AdminShell>
+    </>
   );
 }

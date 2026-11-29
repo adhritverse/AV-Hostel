@@ -101,7 +101,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Main Layout Area - Independently Scrollable Container */}
       <div className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-x-hidden overflow-y-auto">
-        {/* Header */}
+        {/* Sticky Header */}
         <AdminHeader
           unreadNotificationsCount={unreadCount}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
@@ -132,8 +132,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </div>
         )}
 
-        {/* Content Body: pure white canvas with subtle border */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Content Body: Open full-width working canvas with comfortable page margins */}
+        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6">
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex flex-col items-center gap-3">
@@ -144,7 +144,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_3px_rgb(0,0,0,0.03)] p-4 sm:p-6 lg:p-8">
+            <div className="w-full">
               {children}
             </div>
           )}

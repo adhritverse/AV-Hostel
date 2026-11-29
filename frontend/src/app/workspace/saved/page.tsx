@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '../../../components/shell/AppShell';
 import { marketplaceApi } from '../../../lib/marketplace-api';
 import { formatMinorUnitsToInr } from '../../../lib/format';
 import { SavedPropertyItem } from '../../../types/marketplace';
@@ -71,7 +70,7 @@ export default function SavedPropertiesPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-8 max-w-5xl">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -191,6 +190,6 @@ export default function SavedPropertiesPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

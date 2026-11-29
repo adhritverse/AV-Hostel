@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { AppShell } from '@/components/shell/AppShell';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { Card } from '@/design-system/Card';
 import { Button } from '@/design-system/Button';
@@ -166,7 +165,7 @@ export default function PropertyVerificationsPage() {
   ];
 
   return (
-    <AppShell>
+    <>
       {!isAuthorizedRole ? (
         <div className="max-w-2xl mx-auto py-16 px-4 text-center">
           <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500">
@@ -765,6 +764,6 @@ export default function PropertyVerificationsPage() {
       )}
       </div>
       )}
-    </AppShell>
+    </>
   );
 }

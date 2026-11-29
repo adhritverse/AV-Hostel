@@ -27,6 +27,11 @@ import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { ROLE_KEYS } from '../../../types/auth';
 import { formatMinorUnitsToInr, inrToMinorUnits, formatDate } from '../../../lib/format';
+import {
+  PropertyManagerPageHeader,
+  PropertyManagerStatusBadge,
+  PropertyManagerPropertySelector,
+} from '../../../components/property-manager';
 
 type OperationsTab = 'dashboard' | 'complaints' | 'maintenance';
 
@@ -414,43 +419,43 @@ function OperationsContent() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-        <div>
-          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-            Hostel Operations & Care
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
-            {isTenant ? 'Complaints & Maintenance Requests' : 'Operations Hub'}
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            {isTenant
-              ? 'Raise complaints, report broken fixtures, and track issue resolution status.'
-              : 'Monitor occupancy KPIs, triage resident complaints, and manage facility work orders.'}
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowLogComplaintModal(true)}
-          >
-            + Log Complaint
-          </Button>
-          {!isTenant && canManageMaintenance && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowNewTaskModal(true)}
+    <div className="space-y-6">
+      {/* Property Manager Operational Header */}
+      <PropertyManagerPageHeader
+        title={isTenant ? 'Complaints & Maintenance Requests' : 'Operations & Maintenance Hub'}
+        subtitle={
+          isTenant
+            ? 'Raise complaints, report broken fixtures, and track issue resolution status.'
+            : 'Triage resident complaints, assign technicians, dispatch repairs, and track maintenance work orders.'
+        }
+        breadcrumbs={[
+          { label: 'Workspace', href: '/workspace' },
+          { label: 'Operations' },
+        ]}
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowLogComplaintModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
             >
-              + New Maintenance Task
-            </Button>
-          )}
-        </div>
-      </div>
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Log Complaint</span>
+            </button>
+            {!isTenant && canManageMaintenance && (
+              <button
+                type="button"
+                onClick={() => setShowNewTaskModal(true)}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                + Maintenance Task
+              </button>
+            )}
+          </div>
+        }
+      />
 
       {/* Global Alerts */}
       {error && (
