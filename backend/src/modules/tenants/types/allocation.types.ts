@@ -4,8 +4,16 @@ export interface SanitizedAllocationBed {
   id: string;
   bedCode: string;
   roomId: string;
+  roomNumber?: string;
   rentAmountMinor: number;
   depositAmountMinor: number;
+}
+
+export interface SanitizedAllocationProperty {
+  id: string;
+  name: string;
+  city: string;
+  locality?: string;
 }
 
 export interface SanitizedAllocationTenant {
@@ -29,6 +37,7 @@ export interface SanitizedAllocation {
   previousAllocationId?: string;
   notes?: string;
   bed?: SanitizedAllocationBed;
+  property?: SanitizedAllocationProperty;
   tenant?: SanitizedAllocationTenant;
   createdAt: Date;
   updatedAt: Date;

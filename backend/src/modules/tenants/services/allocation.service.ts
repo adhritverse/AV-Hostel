@@ -69,7 +69,9 @@ export class AllocationService {
   public static sanitizeAllocation(
     allocation: IAllocation,
     bed?: any,
-    tenant?: any
+    tenant?: any,
+    property?: any,
+    room?: any
   ): SanitizedAllocation {
     return {
       id: allocation._id.toString(),
@@ -88,8 +90,17 @@ export class AllocationService {
             id: bed._id ? bed._id.toString() : bed.id,
             bedCode: bed.bedCode,
             roomId: bed.roomId ? bed.roomId.toString() : '',
+            roomNumber: room?.roomNumber,
             rentAmountMinor: bed.rentAmountMinor,
             depositAmountMinor: bed.depositAmountMinor,
+          }
+        : undefined,
+      property: property
+        ? {
+            id: property._id ? property._id.toString() : property.id,
+            name: property.name || 'Property',
+            city: property.city || '',
+            locality: property.locality,
           }
         : undefined,
       tenant: tenant
@@ -631,22 +642,35 @@ export class AllocationService {
       };
     }
 
-    // 4. Batch populate beds and tenants
+    // 4. Batch populate beds, rooms, properties, and tenants
     const bedIds = Array.from(new Set(rawAllocations.map((a) => a.bedId.toString())));
     const tenantIds = Array.from(new Set(rawAllocations.map((a) => a.tenantId.toString())));
+    const propertyIds = Array.from(new Set(rawAllocations.map((a) => a.propertyId.toString())));
 
-    const [beds, tenants] = await Promise.all([
+    const [beds, tenants, properties] = await Promise.all([
       BedModel.find({ _id: { $in: bedIds } }).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
       TenantModel.find({ _id: { $in: tenantIds } }).select('_id profileSnapshot status').lean(),
+      PropertyModel.find({ _id: { $in: propertyIds } }).select('_id name city locality').lean(),
     ]);
+
+    const roomIds = Array.from(
+      new Set(beds.map((b) => b.roomId?.toString()).filter(Boolean))
+    );
+    const rooms = roomIds.length > 0
+      ? await RoomModel.find({ _id: { $in: roomIds } }).select('_id roomNumber').lean()
+      : [];
 
     const bedMap = new Map(beds.map((b) => [b._id.toString(), b]));
     const tenantMap = new Map(tenants.map((t) => [t._id.toString(), t]));
+    const propertyMap = new Map(properties.map((p) => [p._id.toString(), p]));
+    const roomMap = new Map(rooms.map((r) => [r._id.toString(), r]));
 
     const sanitized = rawAllocations.map((a) => {
       const bed = bedMap.get(a.bedId.toString());
       const tenant = tenantMap.get(a.tenantId.toString());
-      return this.sanitizeAllocation(a as unknown as IAllocation, bed, tenant);
+      const property = propertyMap.get(a.propertyId.toString());
+      const room = bed?.roomId ? roomMap.get(bed.roomId.toString()) : undefined;
+      return this.sanitizeAllocation(a as unknown as IAllocation, bed, tenant, property, room);
     });
 
     return {
@@ -726,6 +750,8 @@ export class AllocationService {
       TenantModel.findById(allocation.tenantId).select('_id profileSnapshot status').lean(),
     ]);
 
-    return this.sanitizeAllocation(allocation as unknown as IAllocation, bed, tenant);
+    const room = bed?.roomId ? await RoomModel.findById(bed.roomId).select('_id roomNumber').lean() : undefined;
+
+    return this.sanitizeAllocation(allocation as unknown as IAllocation, bed, tenant, property, room);
   }
 }

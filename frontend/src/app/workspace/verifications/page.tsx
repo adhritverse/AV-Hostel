@@ -34,6 +34,10 @@ interface VerificationItem {
 export default function PropertyVerificationsPage() {
   const { getToken } = useAuth();
   const { activeRoleKey } = useWorkspace();
+  const isAuthorizedRole =
+    activeRoleKey === ROLE_KEYS.SUPER_ADMIN ||
+    activeRoleKey === ROLE_KEYS.PLATFORM_MANAGER;
+
   const [queue, setQueue] = useState<VerificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +53,11 @@ export default function PropertyVerificationsPage() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const fetchQueue = useCallback(async () => {
+    if (!isAuthorizedRole) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
@@ -67,7 +76,7 @@ export default function PropertyVerificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [getToken, statusFilter, activeRoleKey]);
+  }, [getToken, statusFilter, activeRoleKey, isAuthorizedRole]);
 
   useEffect(() => {
     fetchQueue();
@@ -158,6 +167,24 @@ export default function PropertyVerificationsPage() {
 
   return (
     <AppShell>
+      {!isAuthorizedRole ? (
+        <div className="max-w-2xl mx-auto py-16 px-4 text-center">
+          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500">
+            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Access Restricted</h2>
+          <p className="text-sm text-slate-500 mt-2 max-w-md mx-auto">
+            Property listing verification is restricted to Platform Administrators and authorized Platform Managers. Your current active role is <code className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs font-semibold">{activeRoleKey || 'unassigned'}</code>.
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <Button href="/workspace" variant="primary" size="sm">
+              Return to Workspace
+            </Button>
+          </div>
+        </div>
+      ) : (
       <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 py-4 font-sans">
         {/* Compact Apple-Inspired Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4">
@@ -737,6 +764,7 @@ export default function PropertyVerificationsPage() {
         </div>
       )}
       </div>
+      )}
     </AppShell>
   );
 }
