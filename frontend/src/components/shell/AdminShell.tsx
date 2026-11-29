@@ -133,8 +133,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 border-3 border-[#1769AA]/20 border-t-[#1769AA] rounded-full animate-spin" />
-                <span className="text-xs font-semibold text-[#0B1F3A] tracking-wide">
+                <div className="w-8 h-8 border-3 border-[#2563EB]/20 border-t-[#2563EB] rounded-full animate-spin" />
+                <span className="text-xs font-semibold text-[#102A43] tracking-wide">
                   Syncing Super Admin Command Center...
                 </span>
               </div>

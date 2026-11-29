@@ -315,14 +315,14 @@ export default function OwnerProfilePage() {
               <Badge variant="lime" dot>
                 Owner Portal
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Role: {activeRoleKey || 'hostel_owner'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Hostel Owner Profile & KYC
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Manage business credentials, official contact details, and compliance documents.
             </p>
           </div>
@@ -362,8 +362,8 @@ export default function OwnerProfilePage() {
         {!isOwner && !isLoading && (
           <Card variant="base" padding="lg">
             <div className="text-center py-8">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Access Restricted</h3>
-              <p className="text-xs text-[#5A7184] mt-1">
+              <h3 className="text-base font-bold text-[#102A43]">Access Restricted</h3>
+              <p className="text-xs text-[#64748B] mt-1">
                 You must switch to an active Hostel Owner workspace to view this page.
               </p>
             </div>
@@ -375,31 +375,31 @@ export default function OwnerProfilePage() {
             {/* Onboarding State & Verification Summary Card */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card variant="soft" padding="md" rounded="card" className="space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A7184]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                   Verification Status
                 </span>
                 <div className="pt-1">
                   {getStatusBadge(onboarding?.verificationStatus || profile?.verificationStatus)}
                 </div>
-                <p className="text-xs text-[#20344D]">
+                <p className="text-xs text-[#172B4D]">
                   Platform Managers review owner profiles during property verification.
                 </p>
               </Card>
 
               <Card variant="soft" padding="md" rounded="card" className="space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A7184]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                   Profile Completeness
                 </span>
                 <div className="flex items-center gap-2 pt-1">
                   <span
                     className={`text-lg font-extrabold ${
-                      onboarding?.profileComplete ? 'text-[#1769AA]' : 'text-amber-600'
+                      onboarding?.profileComplete ? 'text-[#2563EB]' : 'text-amber-600'
                     }`}
                   >
                     {onboarding?.profileComplete ? 'Complete' : 'Incomplete'}
                   </span>
                 </div>
-                <p className="text-xs text-[#20344D]">
+                <p className="text-xs text-[#172B4D]">
                   {onboarding?.profileComplete
                     ? 'Business profile meets initialization requirements.'
                     : 'Please fill in your registered business name.'}
@@ -407,16 +407,16 @@ export default function OwnerProfilePage() {
               </Card>
 
               <Card variant="soft" padding="md" rounded="card" className="space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A7184]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                   KYC Documents Attached
                 </span>
                 <div className="pt-1">
-                  <span className="text-2xl font-black text-[#1769AA]">
+                  <span className="text-2xl font-black text-[#2563EB]">
                     {profile?.documentRefs?.length || 0}
                   </span>
-                  <span className="text-xs text-[#5A7184] ml-1.5">documents</span>
+                  <span className="text-xs text-[#64748B] ml-1.5">documents</span>
                 </div>
-                <p className="text-xs text-[#20344D]">
+                <p className="text-xs text-[#172B4D]">
                   {profile?.documentRefs?.length
                     ? 'Compliance files on record.'
                     : 'Upload identity / commercial certificates below.'}
@@ -426,17 +426,17 @@ export default function OwnerProfilePage() {
 
             {/* Profile & Business Details Form */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-6">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-4">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
-                  <h2 className="text-base font-bold text-[#0B1F3A]">
+                  <h2 className="text-base font-bold text-[#102A43]">
                     Commercial Business & Contact Details
                   </h2>
-                  <p className="text-xs text-[#5A7184] mt-0.5">
+                  <p className="text-xs text-[#64748B] mt-0.5">
                     Information displayed on official rent agreements and verified receipts.
                   </p>
                 </div>
                 {profile && (
-                  <span className="text-[11px] text-[#5A7184] font-mono">
+                  <span className="text-[11px] text-[#64748B] font-mono">
                     Owner ID: {profile.id.substring(0, 8)}...
                   </span>
                 )}
@@ -445,7 +445,7 @@ export default function OwnerProfilePage() {
               <form onSubmit={handleSubmitProfile} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Registered Business / Enterprise Name <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -456,12 +456,12 @@ export default function OwnerProfilePage() {
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       placeholder="e.g. Sri Balaji Luxury Hostels & PG Services"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Business Phone Number
                     </label>
                     <input
@@ -469,12 +469,12 @@ export default function OwnerProfilePage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+919876543210"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Alternate / Manager Contact
                     </label>
                     <input
@@ -482,12 +482,12 @@ export default function OwnerProfilePage() {
                       value={alternatePhone}
                       onChange={(e) => setAlternatePhone(e.target.value)}
                       placeholder="+919876543211"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Business Email Address
                     </label>
                     <input
@@ -495,12 +495,12 @@ export default function OwnerProfilePage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="contact@balajihostel.in"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Postal Code / PIN
                     </label>
                     <input
@@ -508,12 +508,12 @@ export default function OwnerProfilePage() {
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="560001"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       Registered Business Address
                     </label>
                     <input
@@ -522,12 +522,12 @@ export default function OwnerProfilePage() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Door No, Street Name, Cross, Landmark"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       City
                     </label>
                     <input
@@ -536,12 +536,12 @@ export default function OwnerProfilePage() {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="Bengaluru"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                    <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                       State
                     </label>
                     <input
@@ -550,7 +550,7 @@ export default function OwnerProfilePage() {
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
                       placeholder="Karnataka"
-                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                      className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                     />
                   </div>
                 </div>
@@ -565,12 +565,12 @@ export default function OwnerProfilePage() {
 
             {/* KYC Compliance Document References Section */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-4">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
-                  <h2 className="text-base font-bold text-[#0B1F3A]">
+                  <h2 className="text-base font-bold text-[#102A43]">
                     KYC & Compliance Documents
                   </h2>
-                  <p className="text-xs text-[#5A7184] mt-0.5">
+                  <p className="text-xs text-[#64748B] mt-0.5">
                     Official business ownership certificates and identification documents.
                   </p>
                 </div>
@@ -590,10 +590,10 @@ export default function OwnerProfilePage() {
               {isAddingDoc && (
                 <form
                   onSubmit={handleAddDocument}
-                  className="p-4 bg-[#F5F9FD] border border-[#1769AA]/20 rounded-2xl space-y-4"
+                  className="p-4 bg-[#F8FAFC] border border-[#2563EB]/20 rounded-2xl space-y-4"
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                       Attach KYC Verification Document
                     </h3>
                     <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
@@ -601,7 +601,7 @@ export default function OwnerProfilePage() {
                         type="button"
                         onClick={() => setDocUploadMode('file')}
                         className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
-                          docUploadMode === 'file' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                          docUploadMode === 'file' ? 'bg-white text-[#102A43] shadow-sm' : 'text-slate-500 hover:text-slate-900'
                         }`}
                       >
                         File Upload
@@ -610,7 +610,7 @@ export default function OwnerProfilePage() {
                         type="button"
                         onClick={() => setDocUploadMode('manual')}
                         className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
-                          docUploadMode === 'manual' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                          docUploadMode === 'manual' ? 'bg-white text-[#102A43] shadow-sm' : 'text-slate-500 hover:text-slate-900'
                         }`}
                       >
                         Manual Asset ID
@@ -620,13 +620,13 @@ export default function OwnerProfilePage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                      <label className="block text-xs font-semibold text-[#102A43] mb-1">
                         Document Classification <span className="text-rose-500">*</span>
                       </label>
                       <select
                         value={newDocType}
                         onChange={(e) => setNewDocType(e.target.value)}
-                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                        className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                       >
                         <option value="Business Registration">Business Registration Certificate</option>
                         <option value="Property Deed / Lease">Property Ownership Deed / Lease Contract</option>
@@ -639,7 +639,7 @@ export default function OwnerProfilePage() {
 
                     {docUploadMode === 'file' ? (
                       <div>
-                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Select Document (PDF, JPG, PNG up to 10MB) <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -647,12 +647,12 @@ export default function OwnerProfilePage() {
                           accept=".pdf,.jpg,.jpeg,.png,.webp"
                           required
                           onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                          className="w-full text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                         />
                       </div>
                     ) : (
                       <div>
-                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Asset ID / Cloudinary Reference <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -661,7 +661,7 @@ export default function OwnerProfilePage() {
                           value={newAssetId}
                           onChange={(e) => setNewAssetId(e.target.value)}
                           placeholder="e.g. kyc_docs/trade_lic_2026"
-                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                         />
                       </div>
                     )}
@@ -677,7 +677,7 @@ export default function OwnerProfilePage() {
                     <button
                       type="button"
                       onClick={() => setIsAddingDoc(false)}
-                      className="px-3 py-1.5 text-xs text-[#20344D] hover:text-[#0B1F3A]"
+                      className="px-3 py-1.5 text-xs text-[#172B4D] hover:text-[#102A43]"
                     >
                       Cancel
                     </button>
@@ -693,26 +693,26 @@ export default function OwnerProfilePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#D8E3EF] text-[#5A7184] font-semibold">
+                      <tr className="border-b border-[#E2E8F0] text-[#64748B] font-semibold">
                         <th className="py-2.5 px-3">Type</th>
                         <th className="py-2.5 px-3">Asset ID</th>
                         <th className="py-2.5 px-3">Filename</th>
                         <th className="py-2.5 px-3">Uploaded</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#D8E3EF]/60">
+                    <tbody className="divide-y divide-[#E2E8F0]/60">
                       {profile.documentRefs.map((doc: OwnerDocumentRef, idx: number) => (
-                        <tr key={idx} className="hover:bg-[#F5F9FD]">
-                          <td className="py-2.5 px-3 font-bold text-[#0B1F3A]">
+                        <tr key={idx} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-3 font-bold text-[#102A43]">
                             {doc.documentType}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[#20344D]">
+                          <td className="py-2.5 px-3 font-mono text-[#172B4D]">
                             {doc.assetId}
                           </td>
-                          <td className="py-2.5 px-3 text-[#5A7184]">
+                          <td className="py-2.5 px-3 text-[#64748B]">
                             {doc.originalFilename || '—'}
                           </td>
-                          <td className="py-2.5 px-3 text-[#5A7184]">
+                          <td className="py-2.5 px-3 text-[#64748B]">
                             {formatDate(doc.uploadedAt)}
                           </td>
                         </tr>
@@ -721,8 +721,8 @@ export default function OwnerProfilePage() {
                   </table>
                 </div>
               ) : (
-                <div className="p-6 text-center bg-[#F5F9FD] rounded-2xl border border-dashed border-[#D8E3EF]">
-                  <p className="text-xs text-[#5A7184]">
+                <div className="p-6 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">
+                  <p className="text-xs text-[#64748B]">
                     No KYC documents attached yet. Attach your business certificates to facilitate fast listing verification.
                   </p>
                 </div>

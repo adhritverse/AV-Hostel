@@ -174,7 +174,7 @@ export function StudentDashboardSection() {
           badge={{ text: 'Support', variant: activity.openComplaintsCount > 0 ? 'rose' : 'slate' }}
           footerLabel="Active Laundry:"
           footerValue={`${activity.activeLaundryRequests} in queue`}
-          footerHighlight="text-[#1769AA]"
+          footerHighlight="text-[#2563EB]"
         />
       </div>
 

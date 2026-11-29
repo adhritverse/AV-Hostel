@@ -253,14 +253,14 @@ function ExpensesContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               Financial Operations & Accounting
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
             Expenses & Cash-Flow Summaries
           </h1>
-          <p className="text-xs text-[#5A7184] mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             Record property-level operating expenses, manage receipts, approvals, and verify net operating income.
           </p>
         </div>
@@ -289,14 +289,14 @@ function ExpensesContent() {
       )}
 
       {/* Top Filter Bar */}
-      <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <label className="block text-[11px] font-semibold text-[#5A7184] mb-1">Property</label>
+            <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Property</label>
             <select
               value={selectedPropertyId}
               onChange={(e) => setSelectedPropertyId(e.target.value)}
-              className="w-full bg-slate-50 border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
+              className="w-full bg-slate-50 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
             >
               <option value="">All Scoped Properties</option>
               {properties.map((p) => (
@@ -308,11 +308,11 @@ function ExpensesContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5A7184] mb-1">Category</label>
+            <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Category</label>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
+              className="w-full bg-slate-50 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
             >
               <option value="all">All Categories</option>
               {Object.entries(CATEGORY_LABELS).map(([catKey, label]) => (
@@ -324,11 +324,11 @@ function ExpensesContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5A7184] mb-1">Status</label>
+            <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Status</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
+              className="w-full bg-slate-50 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
             >
               <option value="all">All Statuses</option>
               <option value="verified">Verified</option>
@@ -339,13 +339,13 @@ function ExpensesContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5A7184] mb-1">Period (YYYY-MM)</label>
+            <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Period (YYYY-MM)</label>
             <input
               type="text"
               placeholder="e.g. 2026-11"
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
+              className="w-full bg-slate-50 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium"
             />
           </div>
         </div>
@@ -354,61 +354,61 @@ function ExpensesContent() {
       {/* Financial Summary & KPIs */}
       {summary && (
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="text-[11px] font-semibold text-[#5A7184]">Verified Income</div>
+          <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div className="text-[11px] font-semibold text-[#64748B]">Verified Income</div>
             <div className="text-xl font-bold text-emerald-600 mt-1">
               {formatMinorUnitsToInr(summary.totalIncomeMinor)}
             </div>
-            <div className="text-[10px] text-[#5A7184] mt-0.5">Rent & manual collections</div>
+            <div className="text-[10px] text-[#64748B] mt-0.5">Rent & manual collections</div>
           </Card>
 
-          <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="text-[11px] font-semibold text-[#5A7184]">Verified Expenses</div>
+          <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div className="text-[11px] font-semibold text-[#64748B]">Verified Expenses</div>
             <div className="text-xl font-bold text-red-600 mt-1">
               {formatMinorUnitsToInr(summary.totalExpensesMinor)}
             </div>
-            <div className="text-[10px] text-[#5A7184] mt-0.5">Approved operational costs</div>
+            <div className="text-[10px] text-[#64748B] mt-0.5">Approved operational costs</div>
           </Card>
 
-          <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="text-[11px] font-semibold text-[#5A7184]">Net Operating Income (NOI)</div>
+          <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div className="text-[11px] font-semibold text-[#64748B]">Net Operating Income (NOI)</div>
             <div
               className={`text-xl font-bold mt-1 ${
-                summary.netOperatingIncomeMinor >= 0 ? 'text-[#1769AA]' : 'text-amber-600'
+                summary.netOperatingIncomeMinor >= 0 ? 'text-[#2563EB]' : 'text-amber-600'
               }`}
             >
               {formatMinorUnitsToInr(summary.netOperatingIncomeMinor)}
             </div>
-            <div className="text-[10px] text-[#5A7184] mt-0.5">Cash-flow balance</div>
+            <div className="text-[10px] text-[#64748B] mt-0.5">Cash-flow balance</div>
           </Card>
 
-          <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="text-[11px] font-semibold text-[#5A7184]">Security Deposits Held</div>
+          <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div className="text-[11px] font-semibold text-[#64748B]">Security Deposits Held</div>
             <div className="text-xl font-bold text-slate-800 mt-1">
               {formatMinorUnitsToInr(summary.totalDepositsHeldMinor)}
             </div>
-            <div className="text-[10px] text-[#5A7184] mt-0.5">Active escrowed funds</div>
+            <div className="text-[10px] text-[#64748B] mt-0.5">Active escrowed funds</div>
           </Card>
         </div>
       )}
 
       {/* Expenses Table */}
-      <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-[#1769AA]">Expense Records</h2>
-          <span className="text-xs text-[#5A7184]">{expenses.length} records found</span>
+          <h2 className="text-base font-bold text-[#2563EB]">Expense Records</h2>
+          <span className="text-xs text-[#64748B]">{expenses.length} records found</span>
         </div>
 
         {isLoading ? (
-          <div className="py-12 text-center text-xs text-[#5A7184]">Loading expense entries...</div>
+          <div className="py-12 text-center text-xs text-[#64748B]">Loading expense entries...</div>
         ) : expenses.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#5A7184]">
+          <div className="py-12 text-center text-xs text-[#64748B]">
             No expenses recorded matching the current filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-[#D8E3EF] text-[#5A7184]">
+              <thead className="bg-slate-50 border-b border-[#E2E8F0] text-[#64748B]">
                 <tr>
                   <th className="py-2.5 px-3 font-semibold">Date & Period</th>
                   <th className="py-2.5 px-3 font-semibold">Title & Category</th>
@@ -418,16 +418,16 @@ function ExpensesContent() {
                   <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D8E3EF]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {expenses.map((exp) => (
                   <tr key={exp.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="py-3 px-3">
                       <div className="font-medium text-slate-800">{formatDate(exp.expenseDate)}</div>
-                      <div className="text-[10px] text-[#5A7184]">{exp.accountingPeriod}</div>
+                      <div className="text-[10px] text-[#64748B]">{exp.accountingPeriod}</div>
                     </td>
                     <td className="py-3 px-3">
                       <div className="font-semibold text-slate-900">{exp.title}</div>
-                      <div className="text-[11px] text-[#5A7184]">
+                      <div className="text-[11px] text-[#64748B]">
                         {CATEGORY_LABELS[exp.category] || exp.category}
                       </div>
                       {exp.description && (
@@ -436,7 +436,7 @@ function ExpensesContent() {
                     </td>
                     <td className="py-3 px-3">
                       <div className="font-medium text-slate-800">{exp.vendorName || '—'}</div>
-                      <div className="text-[10px] text-[#5A7184] uppercase">
+                      <div className="text-[10px] text-[#64748B] uppercase">
                         {exp.paymentMode.replace('_', ' ')}
                         {exp.referenceNumber ? ` (${exp.referenceNumber})` : ''}
                       </div>
@@ -495,7 +495,7 @@ function ExpensesContent() {
                           href={exp.receipts[0].url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-block text-[11px] text-[#1769AA] hover:underline font-semibold"
+                          className="inline-block text-[11px] text-[#2563EB] hover:underline font-semibold"
                         >
                           Receipt
                         </a>
@@ -514,7 +514,7 @@ function ExpensesContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <Card className="w-full max-w-lg bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
             <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h3 className="text-base font-bold text-[#1769AA]">Record Property Expense</h3>
+              <h3 className="text-base font-bold text-[#2563EB]">Record Property Expense</h3>
               <button
                 onClick={() => setShowRecordModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
@@ -756,7 +756,7 @@ function ExpensesContent() {
 
 export default function ExpensesPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-xs text-[#5A7184]">Loading Expenses...</div>}>
+    <Suspense fallback={<div className="p-6 text-xs text-[#64748B]">Loading Expenses...</div>}>
       <ExpensesContent />
     </Suspense>
   );

@@ -64,14 +64,14 @@ function MonetizationContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               Platform Billing & Monetization
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
             Subscriptions & Commissions
           </h1>
-          <p className="text-xs text-[#5A7184] mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             Manage owner subscription tiers, platform commission tracking, and booking monetization records.
           </p>
         </div>
@@ -91,11 +91,11 @@ function MonetizationContent() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[#D8E3EF] gap-6 text-xs font-semibold">
+      <div className="flex border-b border-[#E2E8F0] gap-6 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('plans')}
           className={`pb-3 transition-colors ${
-            activeTab === 'plans' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'plans' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Subscription Plans ({plans.length})
@@ -103,7 +103,7 @@ function MonetizationContent() {
         <button
           onClick={() => setActiveTab('subscriptions')}
           className={`pb-3 transition-colors ${
-            activeTab === 'subscriptions' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'subscriptions' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Active Subscriptions ({subscriptions.length})
@@ -111,7 +111,7 @@ function MonetizationContent() {
         <button
           onClick={() => setActiveTab('commissions')}
           className={`pb-3 transition-colors ${
-            activeTab === 'commissions' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'commissions' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Commissions Engine ({commissions.length})
@@ -122,14 +122,14 @@ function MonetizationContent() {
       {activeTab === 'plans' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans.map((plan) => (
-            <Card key={plan._id} className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between">
+            <Card key={plan._id} className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <Badge variant="forest">{plan.planCode}</Badge>
                   <span className="text-[11px] font-semibold text-slate-500 uppercase">{plan.billingCycle}</span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
-                <div className="text-2xl font-black text-[#1769AA] mt-2 mb-3">
+                <div className="text-2xl font-black text-[#2563EB] mt-2 mb-3">
                   {formatMinorUnitsToInr(plan.priceMinor)}
                   <span className="text-xs font-normal text-slate-500"> / {plan.billingCycle}</span>
                 </div>
@@ -149,20 +149,20 @@ function MonetizationContent() {
 
       {/* Tab 2: Subscriptions */}
       {activeTab === 'subscriptions' && (
-        <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#1769AA]">Owner Subscriptions</h2>
-            <span className="text-xs text-[#5A7184]">{subscriptions.length} active subscriptions</span>
+            <h2 className="text-base font-bold text-[#2563EB]">Owner Subscriptions</h2>
+            <span className="text-xs text-[#64748B]">{subscriptions.length} active subscriptions</span>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">Loading subscriptions...</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">Loading subscriptions...</div>
           ) : subscriptions.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">No subscriptions found.</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">No subscriptions found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-[#D8E3EF] text-[#5A7184]">
+                <thead className="bg-slate-50 border-b border-[#E2E8F0] text-[#64748B]">
                   <tr>
                     <th className="py-2.5 px-3">Plan</th>
                     <th className="py-2.5 px-3">Status</th>
@@ -170,7 +170,7 @@ function MonetizationContent() {
                     <th className="py-2.5 px-3">Auto Renew</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E3EF]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {subscriptions.map((s) => (
                     <tr key={s._id} className="hover:bg-slate-50/50">
                       <td className="py-3 px-3 font-semibold text-slate-900">{s.planId?.name || 'Standard Tier'}</td>
@@ -192,20 +192,20 @@ function MonetizationContent() {
 
       {/* Tab 3: Commissions */}
       {activeTab === 'commissions' && (
-        <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#1769AA]">Platform Booking Commissions</h2>
-            <span className="text-xs text-[#5A7184]">{commissions.length} commission entries</span>
+            <h2 className="text-base font-bold text-[#2563EB]">Platform Booking Commissions</h2>
+            <span className="text-xs text-[#64748B]">{commissions.length} commission entries</span>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">Loading commissions...</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">Loading commissions...</div>
           ) : commissions.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">No commission records generated yet.</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">No commission records generated yet.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-[#D8E3EF] text-[#5A7184]">
+                <thead className="bg-slate-50 border-b border-[#E2E8F0] text-[#64748B]">
                   <tr>
                     <th className="py-2.5 px-3">Booking Ref</th>
                     <th className="py-2.5 px-3">Booking Gross</th>
@@ -214,7 +214,7 @@ function MonetizationContent() {
                     <th className="py-2.5 px-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E3EF]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {commissions.map((c) => (
                     <tr key={c._id} className="hover:bg-slate-50/50">
                       <td className="py-3 px-3 font-medium text-slate-900">{c.bookingId?.bookingReference || c.bookingId}</td>
@@ -241,7 +241,7 @@ function MonetizationContent() {
 export default function MonetizationPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-6 text-xs text-[#5A7184]">Loading Monetization...</div>}>
+      <Suspense fallback={<div className="p-6 text-xs text-[#64748B]">Loading Monetization...</div>}>
         <MonetizationContent />
       </Suspense>
     </AppShell>

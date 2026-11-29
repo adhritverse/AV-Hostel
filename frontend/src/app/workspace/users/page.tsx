@@ -206,8 +206,8 @@ export default function UsersDirectoryPage() {
       <AppShell>
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-4">
           <span className="text-4xl block">🛡️</span>
-          <h2 className="text-xl font-bold text-[#0B1F3A]">Super Admin Restricted Area</h2>
-          <p className="text-xs text-[#5A7184] max-w-md mx-auto">
+          <h2 className="text-xl font-bold text-[#102A43]">Super Admin Restricted Area</h2>
+          <p className="text-xs text-[#64748B] max-w-md mx-auto">
             User directory access and platform-wide governance require an active Super Admin role with platform_all scope.
           </p>
           <div className="pt-2">
@@ -228,19 +228,19 @@ export default function UsersDirectoryPage() {
           <div>
             <div className="inline-flex items-center gap-2 mb-1.5">
               <Badge variant="navy">Platform Administration</Badge>
-              <span className="text-xs text-[#5A7184] font-mono">Scope: platform_all</span>
+              <span className="text-xs text-[#64748B] font-mono">Scope: platform_all</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               User Directory & Accounts
             </h1>
-            <p className="text-xs sm:text-sm text-[#20344D]">
+            <p className="text-xs sm:text-sm text-[#172B4D]">
               Manage registered platform identities, assigned authority roles, and account security status.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#5A7184]">
-              Total Registered: <strong className="text-[#0B1F3A] font-bold">{total}</strong>
+            <span className="text-xs text-[#64748B]">
+              Total Registered: <strong className="text-[#102A43] font-bold">{total}</strong>
             </span>
             <Button
               onClick={handleSyncClerk}
@@ -272,7 +272,7 @@ export default function UsersDirectoryPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Search */}
             <div>
-              <label htmlFor="search-input" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+              <label htmlFor="search-input" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                 Search Name / Email / Phone
               </label>
               <input
@@ -284,13 +284,13 @@ export default function UsersDirectoryPage() {
                   setCurrentPage(1);
                 }}
                 placeholder="e.g. Rajesh, student@avhostel.com..."
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
 
             {/* Status Filter */}
             <div>
-              <label htmlFor="status-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+              <label htmlFor="status-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                 Account Status
               </label>
               <select
@@ -300,7 +300,7 @@ export default function UsersDirectoryPage() {
                   setStatusFilter(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 <option value="">All Statuses</option>
                 <option value="active">Active</option>
@@ -311,7 +311,7 @@ export default function UsersDirectoryPage() {
 
             {/* Role Filter */}
             <div>
-              <label htmlFor="role-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+              <label htmlFor="role-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                 Role Assignment
               </label>
               <select
@@ -321,7 +321,7 @@ export default function UsersDirectoryPage() {
                   setRoleFilter(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 <option value="">All Roles</option>
                 <option value={ROLE_KEYS.SUPER_ADMIN}>Super Admin</option>
@@ -337,8 +337,8 @@ export default function UsersDirectoryPage() {
         {/* Users Table */}
         <Card variant="base" padding="none" rounded="card" className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-[#20344D]">
-              <thead className="bg-[#F5F9FD] border-b border-[#D8E3EF] text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider">
+            <table className="w-full text-left text-xs text-[#172B4D]">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#102A43] uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">User Identity</th>
                   <th className="py-3 px-4">Contact</th>
@@ -348,19 +348,19 @@ export default function UsersDirectoryPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D8E3EF]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#5A7184]">
-                      <div className="w-8 h-8 border-3 border-[#1769AA] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <td colSpan={6} className="py-12 text-center text-[#64748B]">
+                      <div className="w-8 h-8 border-3 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       Loading user accounts...
                     </td>
                   </tr>
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#5A7184] space-y-2">
+                    <td colSpan={6} className="py-12 text-center text-[#64748B] space-y-2">
                       <span className="text-3xl block">👤</span>
-                      <p className="font-semibold text-[#0B1F3A]">No Users Found</p>
+                      <p className="font-semibold text-[#102A43]">No Users Found</p>
                       <p className="text-xs">No user accounts matched the filter criteria.</p>
                     </td>
                   </tr>
@@ -369,29 +369,29 @@ export default function UsersDirectoryPage() {
                     const isSelf = u.id === currentUser?.id || u.clerkUserId === currentUser?.clerkUserId;
 
                     return (
-                      <tr key={u.id} className="hover:bg-[#F5F9FD]/60 transition-colors">
+                      <tr key={u.id} className="hover:bg-[#F8FAFC]/60 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-[#EAF3FB] text-[#1769AA] font-bold flex items-center justify-center shrink-0 border border-[#D8E3EF]">
+                            <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold flex items-center justify-center shrink-0 border border-[#E2E8F0]">
                               {u.displayName.charAt(0).toUpperCase()}
                             </div>
                             <div>
-                              <span className="font-bold text-[#0B1F3A] block">
+                              <span className="font-bold text-[#102A43] block">
                                 {u.displayName}
                                 {isSelf && (
-                                  <span className="ml-1.5 text-[10px] px-1.5 py-0.2 rounded bg-blue-100 text-[#1769AA] font-semibold">
+                                  <span className="ml-1.5 text-[10px] px-1.5 py-0.2 rounded bg-blue-100 text-[#2563EB] font-semibold">
                                     You
                                   </span>
                                 )}
                               </span>
-                              <span className="text-[11px] text-[#5A7184] font-mono block">
+                              <span className="text-[11px] text-[#64748B] font-mono block">
                                 {u.email}
                               </span>
                             </div>
                           </div>
                         </td>
 
-                        <td className="py-3 px-4 font-mono text-[11px] text-[#5A7184]">
+                        <td className="py-3 px-4 font-mono text-[11px] text-[#64748B]">
                           {u.phone || '—'}
                         </td>
 
@@ -403,7 +403,7 @@ export default function UsersDirectoryPage() {
                                 return (
                                   <span
                                     key={a.id || a.roleKey}
-                                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF]"
+                                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]"
                                   >
                                     <span>{a.roleName || a.roleKey} ({a.scopeType})</span>
                                     {canRemove && (
@@ -430,7 +430,7 @@ export default function UsersDirectoryPage() {
                                 setNewRoleKey(ROLE_KEYS.PLATFORM_MANAGER);
                                 setNewRoleScopeIds('Bengaluru');
                               }}
-                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-dashed border-[#1769AA]/50 text-[#1769AA] hover:bg-[#EAF3FB] transition-colors"
+                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-dashed border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] transition-colors"
                               title="Add or manage roles"
                             >
                               + Role
@@ -452,7 +452,7 @@ export default function UsersDirectoryPage() {
                           </span>
                         </td>
 
-                        <td className="py-3 px-4 text-[11px] text-[#5A7184]">
+                        <td className="py-3 px-4 text-[11px] text-[#64748B]">
                           {formatDate(u.createdAt)}
                         </td>
 
@@ -493,10 +493,10 @@ export default function UsersDirectoryPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="p-4 border-t border-[#D8E3EF] bg-white flex items-center justify-between text-xs text-[#5A7184]">
+            <div className="p-4 border-t border-[#E2E8F0] bg-white flex items-center justify-between text-xs text-[#64748B]">
               <span>
-                Page <strong className="text-[#0B1F3A]">{currentPage}</strong> of{' '}
-                <strong className="text-[#0B1F3A]">{totalPages}</strong> ({total} total users)
+                Page <strong className="text-[#102A43]">{currentPage}</strong> of{' '}
+                <strong className="text-[#102A43]">{totalPages}</strong> ({total} total users)
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -522,14 +522,14 @@ export default function UsersDirectoryPage() {
 
         {/* Role Management Modal */}
         {roleModalUser && (
-          <div className="fixed inset-0 z-50 bg-[#0B1F3A]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[#102A43]/40 backdrop-blur-xs flex items-center justify-center p-4">
             <Card variant="base" padding="lg" rounded="card" className="w-full max-w-lg space-y-5">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-[#0B1F3A]">
+                  <h3 className="text-base font-bold text-[#102A43]">
                     Manage Roles: {roleModalUser.displayName}
                   </h3>
-                  <p className="text-xs text-[#5A7184] font-mono">{roleModalUser.email}</p>
+                  <p className="text-xs text-[#64748B] font-mono">{roleModalUser.email}</p>
                 </div>
                 <button
                   type="button"
@@ -542,7 +542,7 @@ export default function UsersDirectoryPage() {
 
               {/* Current Assigned Roles List */}
               <div className="space-y-2">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A]">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43]">
                   Active Role Assignments
                 </label>
                 {roleModalUser.roleAssignments && roleModalUser.roleAssignments.length > 0 ? (
@@ -555,13 +555,13 @@ export default function UsersDirectoryPage() {
                       return (
                         <div
                           key={a.id || a.roleKey}
-                          className="flex items-center justify-between p-2.5 rounded-lg border border-[#D8E3EF] bg-[#F5F9FD]"
+                          className="flex items-center justify-between p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]"
                         >
                           <div>
-                            <span className="font-bold text-xs text-[#0B1F3A] block">
+                            <span className="font-bold text-xs text-[#102A43] block">
                               {a.roleName || a.roleKey}
                             </span>
-                            <span className="text-[10px] text-[#5A7184] font-mono">
+                            <span className="text-[10px] text-[#64748B] font-mono">
                               Scope: {a.scopeType}{' '}
                               {a.scopeIds && a.scopeIds.length > 0
                                 ? `(${a.scopeIds
@@ -590,18 +590,18 @@ export default function UsersDirectoryPage() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#5A7184] italic">No active roles assigned to this account.</p>
+                  <p className="text-xs text-[#64748B] italic">No active roles assigned to this account.</p>
                 )}
               </div>
 
               {/* Add New Role Form */}
-              <form onSubmit={handleAssignRole} className="pt-3 border-t border-[#D8E3EF] space-y-3 text-xs">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1769AA]">
+              <form onSubmit={handleAssignRole} className="pt-3 border-t border-[#E2E8F0] space-y-3 text-xs">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
                   Assign Additional Role
                 </label>
 
                 <div>
-                  <label htmlFor="new-role-select" className="block text-[10px] font-semibold text-[#5A7184] mb-1">
+                  <label htmlFor="new-role-select" className="block text-[10px] font-semibold text-[#64748B] mb-1">
                     Select Role
                   </label>
                   <select
@@ -622,7 +622,7 @@ export default function UsersDirectoryPage() {
                         setNewRoleScopeIds('');
                       }
                     }}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                   >
                     <option value={ROLE_KEYS.PLATFORM_MANAGER}>Platform Manager / Sub-Super Admin</option>
                     <option value={ROLE_KEYS.HOSTEL_OWNER}>Hostel Owner</option>
@@ -634,7 +634,7 @@ export default function UsersDirectoryPage() {
 
                 {newRoleKey === ROLE_KEYS.PLATFORM_MANAGER && (
                   <div>
-                    <label htmlFor="assigned-cities-input" className="block text-[10px] font-semibold text-[#5A7184] mb-1">
+                    <label htmlFor="assigned-cities-input" className="block text-[10px] font-semibold text-[#64748B] mb-1">
                       Assigned Municipal Cities (Comma-separated)
                     </label>
                     <input
@@ -643,7 +643,7 @@ export default function UsersDirectoryPage() {
                       value={newRoleScopeIds}
                       onChange={(e) => setNewRoleScopeIds(e.target.value)}
                       placeholder="e.g. Bengaluru, Kota"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                 )}
@@ -652,14 +652,14 @@ export default function UsersDirectoryPage() {
                   <div className="space-y-2">
                     {availableProperties.length > 0 && (
                       <div>
-                        <label htmlFor="assigned-property-select" className="block text-[10px] font-semibold text-[#5A7184] mb-1">
+                        <label htmlFor="assigned-property-select" className="block text-[10px] font-semibold text-[#64748B] mb-1">
                           Select Hostel / Property
                         </label>
                         <select
                           id="assigned-property-select"
                           value={newRoleScopeIds}
                           onChange={(e) => setNewRoleScopeIds(e.target.value)}
-                          className="w-full px-3 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                          className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                         >
                           <option value="">-- Select an Existing Hostel --</option>
                           {availableProperties.map((p) => {
@@ -675,7 +675,7 @@ export default function UsersDirectoryPage() {
                     )}
 
                     <div>
-                      <label htmlFor="assigned-properties-input" className="block text-[10px] font-semibold text-[#5A7184] mb-1">
+                      <label htmlFor="assigned-properties-input" className="block text-[10px] font-semibold text-[#64748B] mb-1">
                         Assigned Property IDs (Comma-separated)
                       </label>
                       <input
@@ -684,9 +684,9 @@ export default function UsersDirectoryPage() {
                         value={newRoleScopeIds}
                         onChange={(e) => setNewRoleScopeIds(e.target.value)}
                         placeholder="e.g. 6b0487d327e5dd32f46f0d3c"
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                       />
-                      <p className="text-[10px] text-[#5A7184] mt-1">
+                      <p className="text-[10px] text-[#64748B] mt-1">
                         Pick a hostel from the dropdown above or enter MongoDB Property IDs manually.
                       </p>
                     </div>

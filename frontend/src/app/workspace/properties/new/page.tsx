@@ -125,14 +125,14 @@ export default function NewPropertyPage() {
               <Badge variant="lime" dot>
                 Property Setup
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Draft Initialization
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Create New Property Draft
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Enter basic details and policies to initialize your hostel/PG listing.
             </p>
           </div>
@@ -157,8 +157,8 @@ export default function NewPropertyPage() {
         {!isOwner ? (
           <Card variant="base" padding="lg">
             <div className="text-center py-8">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Access Restricted</h3>
-              <p className="text-xs text-[#5A7184] mt-1">
+              <h3 className="text-base font-bold text-[#102A43]">Access Restricted</h3>
+              <p className="text-xs text-[#64748B] mt-1">
                 You must switch to an active Hostel Owner workspace to create properties.
               </p>
             </div>
@@ -167,13 +167,13 @@ export default function NewPropertyPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Identity & Classification */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 1. Property Identity & Type
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Property Name <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -184,18 +184,18 @@ export default function NewPropertyPage() {
                     placeholder="e.g. Green Valley Student Living — Koramangala"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Property Type <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={propertyType}
                     onChange={(e) => setPropertyType(e.target.value as PropertyType)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   >
                     <option value="hostel">Hostel</option>
                     <option value="pg">Paying Guest (PG)</option>
@@ -205,13 +205,13 @@ export default function NewPropertyPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Gender Policy <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={genderCategory}
                     onChange={(e) => setGenderCategory(e.target.value as GenderCategory)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   >
                     <option value="coed">Co-Ed (All Welcome)</option>
                     <option value="boys">Boys Only</option>
@@ -223,13 +223,13 @@ export default function NewPropertyPage() {
 
             {/* Location & Address */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 2. Location & Address Details
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Full Physical Address <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -240,12 +240,12 @@ export default function NewPropertyPage() {
                     placeholder="Plot / Door No, 4th Main, 7th Cross"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Locality / Sector <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -256,12 +256,12 @@ export default function NewPropertyPage() {
                     placeholder="e.g. Koramangala 4th Block"
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     City <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -273,7 +273,7 @@ export default function NewPropertyPage() {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     list="city-suggestions"
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                   <datalist id="city-suggestions">
                     <option value="Bengaluru" />
@@ -297,12 +297,12 @@ export default function NewPropertyPage() {
 
             {/* Description, Rules & Amenities */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 3. Description, Rules & Amenities
               </h2>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                   About this Property
                 </label>
                 <textarea
@@ -311,13 +311,13 @@ export default function NewPropertyPage() {
                   placeholder="Describe your property, proximity to colleges / IT parks, food options, etc."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full text-sm p-4 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                  className="w-full text-sm p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                 />
               </div>
 
               {/* Amenities Selector */}
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-2">
+                <label className="block text-xs font-bold text-[#102A43] mb-2">
                   Select Provided Amenities
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -330,8 +330,8 @@ export default function NewPropertyPage() {
                         onClick={() => toggleAmenity(item)}
                         className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
                           isSelected
-                            ? 'bg-[#1769AA] text-[#1769AA] border-[#1769AA] font-semibold'
-                            : 'bg-white text-[#20344D] border-[#D8E3EF] hover:bg-[#F5F9FD]'
+                            ? 'bg-[#2563EB] text-[#2563EB] border-[#2563EB] font-semibold'
+                            : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                         }`}
                       >
                         {isSelected ? '✓ ' : '+ '}
@@ -347,12 +347,12 @@ export default function NewPropertyPage() {
                     placeholder="Add custom amenity..."
                     value={customAmenity}
                     onChange={(e) => setCustomAmenity(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] w-64"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] w-64"
                   />
                   <button
                     type="button"
                     onClick={handleAddCustomAmenity}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                   >
                     Add
                   </button>
@@ -361,14 +361,14 @@ export default function NewPropertyPage() {
 
               {/* Hostel Rules */}
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-2">
+                <label className="block text-xs font-bold text-[#102A43] mb-2">
                   House Rules & Policies
                 </label>
                 <div className="space-y-2 mb-3">
                   {rules.map((rule, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-2.5 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF] text-xs text-[#0B1F3A]"
+                      className="flex items-center justify-between p-2.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] text-xs text-[#102A43]"
                     >
                       <span>• {rule}</span>
                       <button
@@ -388,12 +388,12 @@ export default function NewPropertyPage() {
                     placeholder="e.g. Visitors allowed until 8 PM only"
                     value={newRule}
                     onChange={(e) => setNewRule(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] flex-1"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleAddRule}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                   >
                     Add Rule
                   </button>

@@ -18,9 +18,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roleKey, size = 'md' }) =>
     case ROLE_KEYS.SUPER_ADMIN:
       return (
         <span
-          className={`inline-flex items-center gap-1.5 font-bold rounded-full bg-[#0B1F3A] text-white border border-[#D8E3EF] uppercase tracking-wider ${sizeClasses[size]}`}
+          className={`inline-flex items-center gap-1.5 font-semibold rounded-full bg-[#102A43] text-white border border-[#102A43] uppercase tracking-wider ${sizeClasses[size]}`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#87BCE6]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
           Super Admin
         </span>
       );
@@ -28,9 +28,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roleKey, size = 'md' }) =>
     case ROLE_KEYS.PLATFORM_MANAGER:
       return (
         <span
-          className={`inline-flex items-center gap-1.5 font-bold rounded-full bg-[#1769AA] text-white border border-[#D8E3EF] uppercase tracking-wider ${sizeClasses[size]}`}
+          className={`inline-flex items-center gap-1.5 font-semibold rounded-full bg-[#2563EB] text-white border border-[#2563EB] uppercase tracking-wider ${sizeClasses[size]}`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#EAF3FB]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#EFF6FF]" />
           Platform Manager
         </span>
       );
@@ -38,9 +38,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roleKey, size = 'md' }) =>
     case ROLE_KEYS.HOSTEL_OWNER:
       return (
         <span
-          className={`inline-flex items-center gap-1.5 font-bold rounded-full bg-[#EAF3FB] text-[#0B1F3A] border border-[#D8E3EF] uppercase tracking-wider ${sizeClasses[size]}`}
+          className={`inline-flex items-center gap-1.5 font-semibold rounded-full bg-[#EFF6FF] text-[#102A43] border border-[#BFDBFE] uppercase tracking-wider ${sizeClasses[size]}`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1769AA]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
           Hostel Owner
         </span>
       );
@@ -48,9 +48,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roleKey, size = 'md' }) =>
     case ROLE_KEYS.PROPERTY_MANAGER_WARDEN:
       return (
         <span
-          className={`inline-flex items-center gap-1.5 font-bold rounded-full bg-[#F5F9FD] text-[#0B1F3A] border border-[#D8E3EF] uppercase tracking-wider ${sizeClasses[size]}`}
+          className={`inline-flex items-center gap-1.5 font-semibold rounded-full bg-[#F8FAFC] text-[#102A43] border border-[#E2E8F0] uppercase tracking-wider ${sizeClasses[size]}`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#2F80C3]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
           Warden / Manager
         </span>
       );
@@ -59,9 +59,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roleKey, size = 'md' }) =>
     default:
       return (
         <span
-          className={`inline-flex items-center gap-1.5 font-bold rounded-full bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF] uppercase tracking-wider ${sizeClasses[size]}`}
+          className={`inline-flex items-center gap-1.5 font-semibold rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] uppercase tracking-wider ${sizeClasses[size]}`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1769AA]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
           Resident / Tenant
         </span>
       );

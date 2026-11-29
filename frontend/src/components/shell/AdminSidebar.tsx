@@ -176,22 +176,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <aside
-      className={`bg-[#0B1528] text-slate-300 transition-all duration-300 ease-in-out flex flex-col z-40 border-r border-[#1B2A4A] ${
+      className={`bg-white text-[#172B4D] transition-all duration-300 ease-in-out flex flex-col z-40 border-r border-[#E2E8F0] ${
         collapsed ? 'w-18' : 'w-64'
       } ${className}`}
     >
       {/* Brand & Workspace Scope Ribbon */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-[#1B2A4A] bg-[#08101E]">
+      <div className="h-16 flex items-center justify-between px-4 border-b border-[#E2E8F0] bg-white">
         <Link href="/workspace" className="flex items-center gap-3 overflow-hidden group">
-          <div className="w-8 h-8 rounded-lg bg-[#1769AA] text-white flex items-center justify-center font-bold text-sm tracking-tight shrink-0 shadow-sm group-hover:bg-[#2082cb] transition-colors">
+          <div className="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm tracking-tight shrink-0 shadow-2xs group-hover:bg-[#1D4ED8] transition-colors">
             AV
           </div>
           {!collapsed && (
             <div className="flex flex-col truncate">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-white truncate">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#102A43] truncate">
                 AV-Hostel
               </span>
-              <span className="text-[10px] font-mono tracking-widest text-[#87BCE6] uppercase truncate">
+              <span className="text-[10px] font-mono tracking-wider text-[#64748B] uppercase truncate">
                 {activeWorkspace?.roleName || 'Workspace'}
               </span>
             </div>
@@ -203,7 +203,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#15233E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80C3] ${
+          className={`p-1.5 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
             collapsed ? 'hidden' : 'block'
           }`}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -215,7 +215,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1 scrollbar-thin scrollbar-thumb-[#1B2A4A]">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1">
         {navigationItems.map((item) => {
           const hasChildren = Boolean(item.children && item.children.length > 0);
           const active = isRouteActive(item.href, pathname);
@@ -232,22 +232,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   aria-expanded={isExpanded}
                   className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-all ${
                     groupActive
-                      ? 'bg-[#15233E] text-white font-semibold'
-                      : 'text-slate-300 hover:bg-[#132038] hover:text-white'
+                      ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                      : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 truncate">
                     <NavIcon
                       name={item.iconName}
                       className={`w-4 h-4 shrink-0 ${
-                        groupActive ? 'text-[#87BCE6]' : 'text-slate-400'
+                        groupActive ? 'text-[#2563EB]' : 'text-[#94A3B8]'
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
                   </div>
                   <svg
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                      isExpanded ? 'rotate-180 text-white' : ''
+                    className={`w-3.5 h-3.5 text-[#94A3B8] transition-transform duration-200 ${
+                      isExpanded ? 'rotate-180 text-[#2563EB]' : ''
                     }`}
                     fill="none"
                     viewBox="0 0 24 24"
@@ -268,13 +268,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                           href={child.href}
                           className={`flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition-colors ${
                             childActive
-                              ? 'bg-[#1769AA] text-white font-semibold'
-                              : 'text-slate-400 hover:bg-[#15233E] hover:text-slate-200'
+                              ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                              : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
                           }`}
                         >
                           <span className="truncate">{child.label}</span>
                           {childActive && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0" />
                           )}
                         </Link>
                       );
@@ -297,21 +297,21 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 collapsed ? 'justify-center' : 'justify-between'
               } ${
                 isItemActive
-                  ? 'bg-[#1769AA] text-white font-semibold shadow-xs'
-                  : 'text-slate-300 hover:bg-[#132038] hover:text-white'
+                  ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold shadow-2xs'
+                  : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
               }`}
             >
               <div className={`flex items-center gap-2.5 ${collapsed ? '' : 'truncate'}`}>
                 <NavIcon
                   name={item.iconName}
                   className={`w-4 h-4 shrink-0 ${
-                    isItemActive ? 'text-white' : 'text-slate-400'
+                    isItemActive ? 'text-[#2563EB]' : 'text-[#94A3B8]'
                   }`}
                 />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </div>
               {!collapsed && item.badge && (
-                <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#1B2A4A] text-[#87BCE6]">
+                <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#EFF6FF] text-[#2563EB]">
                   {item.badge}
                 </span>
               )}
@@ -321,13 +321,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       </nav>
 
       {/* Footer / Scope Information */}
-      <div className="p-3 border-t border-[#1B2A4A] bg-[#08101E]">
+      <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">
         {collapsed ? (
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label="Expand sidebar"
-            className="w-full flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1B2A4A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80C3]"
+            className="w-full flex items-center justify-center p-2 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             title="Expand sidebar"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -335,9 +335,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             </svg>
           </button>
         ) : (
-          <div className="flex items-center justify-between text-[10px] text-slate-400">
+          <div className="flex items-center justify-between text-[10px] text-[#64748B]">
             <span className="font-mono truncate">Scope: {activeWorkspace?.scopeType || 'own_record'}</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-[#1B2A4A] text-slate-300 font-mono text-[9px]">
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#64748B] font-mono text-[9px]">
               ⌘B
             </kbd>
           </div>

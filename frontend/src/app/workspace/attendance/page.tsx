@@ -237,15 +237,15 @@ function AttendanceContent() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#D8E3EF]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
             Hostel Operations & Safety
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
             Daily Roll Call & Attendance
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isTenant
               ? 'View your night attendance record and leave status history.'
               : 'Record nightly attendance roll calls, track leaves, and monitor hostel curfew safety.'}
@@ -298,7 +298,7 @@ function AttendanceContent() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!isTenant && properties.length > 1 && (
             <select
@@ -307,7 +307,7 @@ function AttendanceContent() {
                 setSelectedPropertyId(e.target.value);
                 setPage(1);
               }}
-              className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+              className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
             >
               <option value="all">All Properties ({properties.length})</option>
               {properties.map((p) => (
@@ -319,7 +319,7 @@ function AttendanceContent() {
           )}
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-[#20344D]">Date:</span>
+            <span className="text-xs font-semibold text-[#172B4D]">Date:</span>
             <input
               type="date"
               value={selectedDate}
@@ -327,7 +327,7 @@ function AttendanceContent() {
                 setSelectedDate(e.target.value);
                 setPage(1);
               }}
-              className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+              className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
             />
           </div>
 
@@ -337,7 +337,7 @@ function AttendanceContent() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
           >
             <option value="all">All Attendance Statuses</option>
             <option value="present">Present</option>
@@ -346,25 +346,25 @@ function AttendanceContent() {
           </select>
         </div>
 
-        <div className="text-xs font-semibold text-[#5A7184]">
+        <div className="text-xs font-semibold text-[#64748B]">
           Showing {records.length} of {recordTotal} records
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-[#D8E3EF] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
         {isLoading && records.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             Loading attendance records...
           </div>
         ) : records.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             No attendance records found for the selected date.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] text-[#20344D] font-bold uppercase tracking-wider">
+              <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] text-[#172B4D] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Resident</th>
                   <th className="px-4 py-3">Property</th>
@@ -373,21 +373,21 @@ function AttendanceContent() {
                   <th className="px-4 py-3">Remarks</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAF3FB]">
+              <tbody className="divide-y divide-[#EFF6FF]">
                 {records.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#F5F9FD] transition-colors">
+                  <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-bold text-sm text-[#0B1F3A] block">
+                      <span className="font-bold text-sm text-[#102A43] block">
                         {r.tenant?.fullName || 'Resident'}
                       </span>
                       {r.tenant?.phone && (
-                        <span className="text-[11px] text-[#5A7184]">
+                        <span className="text-[11px] text-[#64748B]">
                           {r.tenant.phone}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-xs text-[#0B1F3A]">
+                      <span className="text-xs text-[#102A43]">
                         {r.property?.name || 'Property'}
                       </span>
                     </td>
@@ -398,7 +398,7 @@ function AttendanceContent() {
                       {getAttendanceStatusBadge(r.status)}
                     </td>
                     <td className="px-4 py-3 max-w-xs">
-                      <span className="text-xs text-[#5A7184]">
+                      <span className="text-xs text-[#64748B]">
                         {r.remarks || '—'}
                       </span>
                     </td>
@@ -411,21 +411,21 @@ function AttendanceContent() {
 
         {/* Pagination */}
         {recordTotal > 15 && (
-          <div className="p-3 border-t border-[#D8E3EF] flex items-center justify-between">
+          <div className="p-3 border-t border-[#E2E8F0] flex items-center justify-between">
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               ← Previous
             </button>
-            <span className="text-xs text-[#5A7184]">
+            <span className="text-xs text-[#64748B]">
               Page {page} of {Math.ceil(recordTotal / 15)}
             </span>
             <button
               disabled={page * 15 >= recordTotal}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               Next →
             </button>
@@ -437,11 +437,11 @@ function AttendanceContent() {
       {showMarkModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Mark Resident Attendance</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Mark Resident Attendance</h3>
               <button
                 onClick={() => setShowMarkModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -449,13 +449,13 @@ function AttendanceContent() {
 
             <form onSubmit={handleMarkIndividual} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Property <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={markPropertyId}
                   onChange={(e) => setMarkPropertyId(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 >
                   {properties.map((p) => (
@@ -467,13 +467,13 @@ function AttendanceContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Resident Tenant <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={markTenantId}
                   onChange={(e) => setMarkTenantId(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 >
                   {tenants.map((t) => (
@@ -485,11 +485,11 @@ function AttendanceContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Status</label>
+                <label className="block font-bold text-[#102A43] mb-1">Status</label>
                 <select
                   value={markStatus}
                   onChange={(e) => setMarkStatus(e.target.value as 'present' | 'absent' | 'on_leave')}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 >
                   <option value="present">Present</option>
                   <option value="absent">Absent</option>
@@ -498,17 +498,17 @@ function AttendanceContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Remarks (Optional)</label>
+                <label className="block font-bold text-[#102A43] mb-1">Remarks (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. Late return approved by warden"
                   value={markRemarks}
                   onChange={(e) => setMarkRemarks(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -535,16 +535,16 @@ function AttendanceContent() {
       {showBulkModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
-                <h3 className="text-base font-bold text-[#0B1F3A]">Daily Roll Call Sheet</h3>
-                <p className="text-xs text-[#5A7184] mt-0.5">
+                <h3 className="text-base font-bold text-[#102A43]">Daily Roll Call Sheet</h3>
+                <p className="text-xs text-[#64748B] mt-0.5">
                   Mark attendance for all residents in one submission.
                 </p>
               </div>
               <button
                 onClick={() => setShowBulkModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -553,7 +553,7 @@ function AttendanceContent() {
             <form onSubmit={handleBulkSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Property</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Property</label>
                   <select
                     value={bulkPropertyId}
                     onChange={(e) => {
@@ -569,7 +569,7 @@ function AttendanceContent() {
                         }))
                       );
                     }}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   >
                     {properties.map((p) => (
@@ -581,37 +581,37 @@ function AttendanceContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Roll Call Date</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Roll Call Date</label>
                   <input
                     type="date"
                     value={bulkDate}
                     onChange={(e) => setBulkDate(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   />
                 </div>
               </div>
 
               {/* Residents Roll Call Table */}
-              <div className="border border-[#D8E3EF] rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+              <div className="border border-[#E2E8F0] rounded-xl overflow-hidden max-h-64 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] font-bold text-[#20344D]">
+                  <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] font-bold text-[#172B4D]">
                     <tr>
                       <th className="p-2.5">Resident</th>
                       <th className="p-2.5">Status</th>
                       <th className="p-2.5">Remarks</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAF3FB]">
+                  <tbody className="divide-y divide-[#EFF6FF]">
                     {bulkRows.map((row, idx) => {
                       const tenant = tenants.find((t) => t.id === row.tenantId);
                       return (
                         <tr key={row.tenantId}>
                           <td className="p-2.5">
-                            <span className="font-bold text-[#0B1F3A] block">
+                            <span className="font-bold text-[#102A43] block">
                               {tenant?.profileSnapshot?.fullName || row.tenantId}
                             </span>
-                            <span className="text-[10px] text-[#5A7184]">
+                            <span className="text-[10px] text-[#64748B]">
                               {tenant?.profileSnapshot?.phone || tenant?.profileSnapshot?.email || 'Resident'}
                             </span>
                           </td>
@@ -623,7 +623,7 @@ function AttendanceContent() {
                                 newRows[idx].status = e.target.value as 'present' | 'absent' | 'on_leave';
                                 setBulkRows(newRows);
                               }}
-                              className="border border-[#D8E3EF] rounded p-1 text-xs bg-white"
+                              className="border border-[#E2E8F0] rounded p-1 text-xs bg-white"
                             >
                               <option value="present">Present</option>
                               <option value="absent">Absent</option>
@@ -640,7 +640,7 @@ function AttendanceContent() {
                                 newRows[idx].remarks = e.target.value;
                                 setBulkRows(newRows);
                               }}
-                              className="border border-[#D8E3EF] rounded p-1 text-xs w-full bg-white"
+                              className="border border-[#E2E8F0] rounded p-1 text-xs w-full bg-white"
                             />
                           </td>
                         </tr>
@@ -650,7 +650,7 @@ function AttendanceContent() {
                 </table>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -680,7 +680,7 @@ export default function AttendancePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#5A7184]">
+        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#64748B]">
           Loading roll call records...
         </div>
       }

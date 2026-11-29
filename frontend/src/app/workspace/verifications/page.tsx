@@ -137,18 +137,18 @@ export default function PropertyVerificationsPage() {
     <AppShell>
       <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
         {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#D8E3EF] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E2E8F0] pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#0B1F3A] text-white">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#102A43] text-white">
               Municipal Governance
             </span>
-            <span className="text-xs text-[#5A7184] font-mono">Scope: Assigned Cities & Platform</span>
+            <span className="text-xs text-[#64748B] font-mono">Scope: Assigned Cities & Platform</span>
           </div>
-          <h1 className="text-3xl font-black text-[#0B1F3A] tracking-tight">
+          <h1 className="text-3xl font-black text-[#102A43] tracking-tight">
             Property Verifications Queue
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             Review submitted hostel accommodations, verify physical standards, safety compliance, and approve listings.
           </p>
         </div>
@@ -181,8 +181,8 @@ export default function PropertyVerificationsPage() {
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[38px] ${
                 statusFilter === tab.id
-                  ? 'bg-[#1769AA] text-white shadow-sm'
-                  : 'bg-white text-[#5A7184] border border-[#D8E3EF] hover:border-[#1769AA] hover:text-[#0B1F3A]'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-[#64748B] border border-[#E2E8F0] hover:border-[#2563EB] hover:text-[#102A43]'
               }`}
             >
               {tab.label}
@@ -196,7 +196,7 @@ export default function PropertyVerificationsPage() {
             placeholder="Search property or owner..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-2 text-xs border border-[#D8E3EF] rounded-lg bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
           />
         </div>
       </div>
@@ -218,11 +218,11 @@ export default function PropertyVerificationsPage() {
       )}
 
       {/* Verification Queue Table */}
-      <Card variant="base" padding="none" rounded="card" className="overflow-hidden border border-[#D8E3EF]">
+      <Card variant="base" padding="none" rounded="card" className="overflow-hidden border border-[#E2E8F0]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#D8E3EF] text-xs font-bold text-[#5A7184] uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 <th className="py-3 px-4">Property Identity</th>
                 <th className="py-3 px-4">Location</th>
                 <th className="py-3 px-4">Type & Category</th>
@@ -231,19 +231,19 @@ export default function PropertyVerificationsPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D8E3EF] text-sm">
+            <tbody className="divide-y divide-[#E2E8F0] text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5A7184]">
+                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
                     <div className="inline-block animate-spin mr-2">🔄</div>
                     Loading verification queue...
                   </td>
                 </tr>
               ) : filteredQueue.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5A7184]">
-                    <p className="font-semibold text-base text-[#0B1F3A]">No properties found in this verification queue</p>
-                    <p className="text-xs text-[#5A7184] mt-1">
+                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
+                    <p className="font-semibold text-base text-[#102A43]">No properties found in this verification queue</p>
+                    <p className="text-xs text-[#64748B] mt-1">
                       Properties submitted by hostel owners in your assigned city scope will appear here for review.
                     </p>
                   </td>
@@ -252,15 +252,15 @@ export default function PropertyVerificationsPage() {
                 filteredQueue.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-4">
-                      <div className="font-bold text-[#0B1F3A]">{item.name}</div>
-                      <div className="text-xs text-[#5A7184] font-mono mt-0.5">ID: {item.id.slice(-6)}</div>
+                      <div className="font-bold text-[#102A43]">{item.name}</div>
+                      <div className="text-xs text-[#64748B] font-mono mt-0.5">ID: {item.id.slice(-6)}</div>
                     </td>
                     <td className="py-4 px-4">
-                      <div className="text-sm text-[#0B1F3A] font-medium">{item.locality}</div>
-                      <div className="text-xs text-[#1769AA] font-semibold">{item.city}</div>
+                      <div className="text-sm text-[#102A43] font-medium">{item.locality}</div>
+                      <div className="text-xs text-[#2563EB] font-semibold">{item.city}</div>
                     </td>
                     <td className="py-4 px-4">
-                      <span className="capitalize px-2 py-0.5 text-xs rounded bg-slate-100 text-[#0B1F3A] font-medium mr-2">
+                      <span className="capitalize px-2 py-0.5 text-xs rounded bg-slate-100 text-[#102A43] font-medium mr-2">
                         {item.propertyType}
                       </span>
                       <span className="capitalize px-2 py-0.5 text-xs rounded bg-sky-50 text-sky-700 font-medium">
@@ -268,10 +268,10 @@ export default function PropertyVerificationsPage() {
                       </span>
                     </td>
                     <td className="py-4 px-4">
-                      <div className="text-sm font-medium text-[#0B1F3A]">
+                      <div className="text-sm font-medium text-[#102A43]">
                         {item.owner?.businessName || 'Owner Profile Pending'}
                       </div>
-                      <div className="text-xs text-[#5A7184]">
+                      <div className="text-xs text-[#64748B]">
                         {item.owner?.contact?.phone || item.owner?.contact?.email || 'Contact on file'}
                       </div>
                     </td>
@@ -312,68 +312,68 @@ export default function PropertyVerificationsPage() {
       {/* Review & Decision Modal */}
       {(selectedProperty || loadingDetail) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[#D8E3EF] p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[#E2E8F0] p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
               <div>
-                <h3 className="text-xl font-bold text-[#0B1F3A]">
+                <h3 className="text-xl font-bold text-[#102A43]">
                   Property Verification Audit & Decision
                 </h3>
-                <p className="text-xs text-[#5A7184] mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   Authority Scope: Review submitted listing details, safety rules, and media.
                 </p>
               </div>
               <button
                 onClick={() => setSelectedProperty(null)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] text-lg font-bold p-1"
+                className="text-[#64748B] hover:text-[#102A43] text-lg font-bold p-1"
               >
                 ✕
               </button>
             </div>
 
             {loadingDetail ? (
-              <div className="py-12 text-center text-[#5A7184]">
+              <div className="py-12 text-center text-[#64748B]">
                 <div className="inline-block animate-spin mr-2">🔄</div>
                 Loading complete property records...
               </div>
             ) : selectedProperty ? (
               <div className="space-y-6">
                 {/* Property Summary */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-lg bg-slate-50 border border-[#D8E3EF]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-lg bg-slate-50 border border-[#E2E8F0]">
                   <div>
-                    <span className="text-xs font-bold text-[#5A7184] uppercase">Property Name</span>
-                    <p className="text-base font-bold text-[#0B1F3A]">{selectedProperty.property.name}</p>
-                    <p className="text-xs text-[#5A7184] mt-1">{selectedProperty.property.address}, {selectedProperty.property.locality}, {selectedProperty.property.city}</p>
+                    <span className="text-xs font-bold text-[#64748B] uppercase">Property Name</span>
+                    <p className="text-base font-bold text-[#102A43]">{selectedProperty.property.name}</p>
+                    <p className="text-xs text-[#64748B] mt-1">{selectedProperty.property.address}, {selectedProperty.property.locality}, {selectedProperty.property.city}</p>
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-[#5A7184] uppercase">Classification</span>
-                    <p className="text-sm font-semibold text-[#0B1F3A] capitalize">
+                    <span className="text-xs font-bold text-[#64748B] uppercase">Classification</span>
+                    <p className="text-sm font-semibold text-[#102A43] capitalize">
                       {selectedProperty.property.propertyType} • {selectedProperty.property.genderCategory}
                     </p>
-                    <p className="text-xs text-[#5A7184] mt-1">
-                      Current Verification: <span className="font-bold text-[#1769AA]">{selectedProperty.property.verificationStatus}</span>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      Current Verification: <span className="font-bold text-[#2563EB]">{selectedProperty.property.verificationStatus}</span>
                     </p>
                   </div>
                 </div>
 
                 {/* Amenities & Rules */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg border border-[#D8E3EF]">
-                    <h4 className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider mb-2">Amenities</h4>
+                  <div className="p-4 rounded-lg border border-[#E2E8F0]">
+                    <h4 className="text-xs font-bold text-[#102A43] uppercase tracking-wider mb-2">Amenities</h4>
                     <div className="flex flex-wrap gap-1.5">
                       {(selectedProperty.property.amenities || []).map((amenity: string, idx: number) => (
-                        <span key={idx} className="px-2 py-0.5 rounded text-xs bg-slate-100 text-[#0B1F3A]">
+                        <span key={idx} className="px-2 py-0.5 rounded text-xs bg-slate-100 text-[#102A43]">
                           {amenity}
                         </span>
                       ))}
                       {(!selectedProperty.property.amenities || selectedProperty.property.amenities.length === 0) && (
-                        <span className="text-xs text-[#5A7184]">None listed</span>
+                        <span className="text-xs text-[#64748B]">None listed</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-lg border border-[#D8E3EF]">
-                    <h4 className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider mb-2">House Rules</h4>
-                    <ul className="text-xs text-[#5A7184] space-y-1 list-disc pl-4">
+                  <div className="p-4 rounded-lg border border-[#E2E8F0]">
+                    <h4 className="text-xs font-bold text-[#102A43] uppercase tracking-wider mb-2">House Rules</h4>
+                    <ul className="text-xs text-[#64748B] space-y-1 list-disc pl-4">
                       {(selectedProperty.property.rules || []).map((rule: string, idx: number) => (
                         <li key={idx}>{rule}</li>
                       ))}
@@ -386,17 +386,17 @@ export default function PropertyVerificationsPage() {
 
                 {/* Media Proofs */}
                 <div>
-                  <h4 className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider mb-2">Uploaded Media & Proofs</h4>
+                  <h4 className="text-xs font-bold text-[#102A43] uppercase tracking-wider mb-2">Uploaded Media & Proofs</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {(selectedProperty.property.media || []).map((m: any, idx: number) => (
-                      <div key={idx} className="rounded-lg border border-[#D8E3EF] overflow-hidden bg-slate-100 p-2 text-center">
-                        <div className="text-xs font-bold text-[#0B1F3A] truncate">{m.category}</div>
-                        <div className="text-[11px] text-[#5A7184] truncate">{m.caption || m.assetId}</div>
+                      <div key={idx} className="rounded-lg border border-[#E2E8F0] overflow-hidden bg-slate-100 p-2 text-center">
+                        <div className="text-xs font-bold text-[#102A43] truncate">{m.category}</div>
+                        <div className="text-[11px] text-[#64748B] truncate">{m.caption || m.assetId}</div>
                         {m.isCover && <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Cover</span>}
                       </div>
                     ))}
                     {(!selectedProperty.property.media || selectedProperty.property.media.length === 0) && (
-                      <div className="col-span-3 text-xs text-[#5A7184] py-3 text-center border border-dashed rounded-lg">
+                      <div className="col-span-3 text-xs text-[#64748B] py-3 text-center border border-dashed rounded-lg">
                         No property media attached.
                       </div>
                     )}
@@ -405,7 +405,7 @@ export default function PropertyVerificationsPage() {
 
                 {/* Owner Information */}
                 {selectedProperty.ownerProfile && (
-                  <div className="p-4 rounded-lg bg-sky-50 border border-sky-100 text-xs text-[#0B1F3A] space-y-1">
+                  <div className="p-4 rounded-lg bg-sky-50 border border-sky-100 text-xs text-[#102A43] space-y-1">
                     <div className="font-bold uppercase tracking-wider text-sky-900">Owner Verification Record</div>
                     <div>Business: <span className="font-semibold">{selectedProperty.ownerProfile.businessName}</span></div>
                     <div>KYC Status: <span className="font-semibold uppercase">{selectedProperty.ownerProfile.verificationStatus}</span></div>
@@ -414,8 +414,8 @@ export default function PropertyVerificationsPage() {
                 )}
 
                 {/* Decision Action Selector */}
-                <div className="border-t border-[#D8E3EF] pt-4 space-y-4">
-                  <h4 className="text-sm font-bold text-[#0B1F3A]">Review Decision:</h4>
+                <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
+                  <h4 className="text-sm font-bold text-[#102A43]">Review Decision:</h4>
                   <div className="grid grid-cols-3 gap-3">
                     <button
                       type="button"
@@ -454,7 +454,7 @@ export default function PropertyVerificationsPage() {
 
                   {decisionAction && (
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0B1F3A]">
+                      <label className="text-xs font-bold text-[#102A43]">
                         Decision Feedback / Reason (Visible to Owner)
                       </label>
                       <textarea
@@ -462,7 +462,7 @@ export default function PropertyVerificationsPage() {
                         value={decisionReason}
                         onChange={(e) => setDecisionReason(e.target.value)}
                         placeholder="e.g. Approved following municipal inspection / Please upload clear fire exit certificate..."
-                        className="w-full text-xs p-2.5 border border-[#D8E3EF] rounded-lg focus:outline-none focus:border-[#1769AA]"
+                        className="w-full text-xs p-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#2563EB]"
                       />
                     </div>
                   )}

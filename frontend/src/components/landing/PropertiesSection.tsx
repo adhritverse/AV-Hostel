@@ -85,7 +85,7 @@ export const PropertiesSection: React.FC = () => {
   }, []);
 
   return (
-    <section id="properties" className="bg-[#F5F9FD] py-14 sm:py-20 border-b border-[#D8E3EF]">
+    <section id="properties" className="bg-[#F8FAFC] py-14 sm:py-20 border-b border-[#E2E8F0]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -97,7 +97,7 @@ export const PropertiesSection: React.FC = () => {
             <h2 className="font-heading mt-2">
               Featured Living Spaces
             </h2>
-            <p className="font-description text-[#20344D] mt-2 max-w-xl">
+            <p className="font-description text-[#172B4D] mt-2 max-w-xl">
               Inspect confirmed room layouts, bed availability, and authentic photos across leading student educational centers.
             </p>
           </div>
@@ -113,23 +113,23 @@ export const PropertiesSection: React.FC = () => {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-96 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF] animate-pulse p-4 flex flex-col justify-between"
+                className="h-96 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] animate-pulse p-4 flex flex-col justify-between"
               >
-                <div className="w-full aspect-[16/10] bg-[#EAF3FB] rounded-lg mb-4" />
+                <div className="w-full aspect-[16/10] bg-[#EFF6FF] rounded-lg mb-4" />
                 <div className="space-y-2 flex-1">
-                  <div className="h-4 bg-[#EAF3FB] rounded w-1/3" />
-                  <div className="h-5 bg-[#EAF3FB] rounded w-3/4" />
-                  <div className="h-3 bg-[#EAF3FB] rounded w-1/2" />
+                  <div className="h-4 bg-[#EFF6FF] rounded w-1/3" />
+                  <div className="h-5 bg-[#EFF6FF] rounded w-3/4" />
+                  <div className="h-3 bg-[#EFF6FF] rounded w-1/2" />
                 </div>
-                <div className="h-10 bg-[#EAF3FB] rounded mt-4" />
+                <div className="h-10 bg-[#EFF6FF] rounded mt-4" />
               </div>
             ))}
           </div>
         ) : properties.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl border border-[#D8E3EF] p-8 space-y-3">
+          <div className="text-center py-12 bg-white rounded-xl border border-[#E2E8F0] p-8 space-y-3">
             <span className="text-3xl block">🏢</span>
-            <h3 className="font-subheading text-[#0B1F3A]">No Verified Properties Available</h3>
-            <p className="font-description text-sm text-[#5A7184] max-w-sm mx-auto">
+            <h3 className="font-subheading text-[#102A43]">No Verified Properties Available</h3>
+            <p className="font-description text-sm text-[#64748B] max-w-sm mx-auto">
               Check back soon or browse the full marketplace for upcoming accommodations.
             </p>
             <div className="pt-2">
@@ -151,11 +151,11 @@ export const PropertiesSection: React.FC = () => {
                   variant="base"
                   padding="none"
                   rounded="card"
-                  className="overflow-hidden flex flex-col justify-between hover:border-[#1769AA]/40 transition-all duration-200 group"
+                  className="overflow-hidden flex flex-col justify-between hover:border-[#2563EB]/40 transition-all duration-200 group"
                 >
                   <div>
                     {/* Image Aspect Ratio Container */}
-                    <div className="relative w-full aspect-[16/10] bg-[#EAF3FB] overflow-hidden border-b border-[#D8E3EF]">
+                    <div className="relative w-full aspect-[16/10] bg-[#EFF6FF] overflow-hidden border-b border-[#E2E8F0]">
                       {coverImg?.assetId ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -165,20 +165,20 @@ export const PropertiesSection: React.FC = () => {
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-4xl text-[#5A7184]">
+                        <div className="w-full h-full flex items-center justify-center text-4xl text-[#64748B]">
                           🏢
                         </div>
                       )}
                       <div className="absolute top-3 left-3 flex gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#0B1F3A]/90 text-white backdrop-blur-xs">
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#102A43]/90 text-white backdrop-blur-xs">
                           {formatPropertyType(prop.propertyType)}
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF]">
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]">
                           {formatGenderCategory(prop.genderCategory)}
                         </span>
                       </div>
                       <div className="absolute bottom-3 right-3">
-                        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-white/95 text-[#0B1F3A] border border-[#D8E3EF] shadow-2xs">
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-white/95 text-[#102A43] border border-[#E2E8F0] shadow-2xs">
                           {prop.availability?.availableBeds ?? 0}/{prop.availability?.totalBeds ?? 0} Beds Free
                         </span>
                       </div>
@@ -187,7 +187,7 @@ export const PropertiesSection: React.FC = () => {
                     {/* Card Content */}
                     <div className="p-5 sm:p-6 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#1769AA] flex items-center gap-1 truncate">
+                        <span className="text-xs font-semibold text-[#2563EB] flex items-center gap-1 truncate">
                           <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -199,7 +199,7 @@ export const PropertiesSection: React.FC = () => {
                         </span>
                       </div>
 
-                      <h3 className="font-subheading hover:text-[#1769AA] transition-colors line-clamp-1">
+                      <h3 className="font-subheading hover:text-[#2563EB] transition-colors line-clamp-1">
                         <Link href={`/marketplace/${prop.slug}`}>
                           {prop.name}
                         </Link>
@@ -211,13 +211,13 @@ export const PropertiesSection: React.FC = () => {
                           {prop.amenities.slice(0, 3).map((amenity) => (
                             <span
                               key={amenity}
-                              className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#F5F9FD] text-[#20344D] border border-[#D8E3EF]"
+                              className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#F8FAFC] text-[#172B4D] border border-[#E2E8F0]"
                             >
                               {amenity}
                             </span>
                           ))}
                           {prop.amenities.length > 3 && (
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#EAF3FB] text-[#1769AA]">
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB]">
                               +{prop.amenities.length - 3}
                             </span>
                           )}
@@ -227,19 +227,19 @@ export const PropertiesSection: React.FC = () => {
                   </div>
 
                   {/* Card Footer with Price and Action */}
-                  <div className="p-5 sm:p-6 pt-0 border-t border-[#D8E3EF] mt-2 flex items-center justify-between">
+                  <div className="p-5 sm:p-6 pt-0 border-t border-[#E2E8F0] mt-2 flex items-center justify-between">
                     <div>
-                      <span className="text-[11px] text-[#5A7184] block font-medium">
+                      <span className="text-[11px] text-[#64748B] block font-medium">
                         Starting from
                       </span>
-                      <span className="text-base font-bold text-[#1769AA]">
+                      <span className="text-base font-bold text-[#2563EB]">
                         {rentText}
                       </span>
                     </div>
 
                     <Link
                       href={`/marketplace/${prop.slug}`}
-                      className="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-[#EAF3FB] hover:bg-[#1769AA] text-[#1769AA] hover:text-white transition-colors duration-150 min-h-[44px]"
+                      className="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-[#EFF6FF] hover:bg-[#2563EB] text-[#2563EB] hover:text-white transition-colors duration-150 min-h-[44px]"
                     >
                       View Details →
                     </Link>

@@ -172,14 +172,14 @@ export default function VisitsWorkspacePage() {
               <Badge variant="lime" dot>
                 {isOwner ? 'Manager Visit Agenda' : 'Resident Tours'}
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Role: {activeRoleKey || 'student_tenant'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               {isOwner ? 'Scheduled Property Visits' : 'My Scheduled Visits'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               {isOwner
                 ? 'Confirm appointment dates, conduct prospective student tours, and log tour outcomes.'
                 : 'Manage and review scheduled on-site property visits.'}
@@ -214,11 +214,11 @@ export default function VisitsWorkspacePage() {
         {/* Filter Toolbar */}
         <Card variant="base" padding="md" rounded="card" className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-[#0B1F3A]">Status:</span>
+            <span className="text-xs font-bold text-[#102A43]">Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+              className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
             >
               <option value="all">All Visits ({total})</option>
               <option value="requested">Requested</option>
@@ -231,7 +231,7 @@ export default function VisitsWorkspacePage() {
 
           <button
             onClick={() => void loadVisits()}
-            className="text-xs text-[#1769AA] font-semibold hover:underline"
+            className="text-xs text-[#2563EB] font-semibold hover:underline"
           >
             ↻ Refresh List
           </button>
@@ -239,14 +239,14 @@ export default function VisitsWorkspacePage() {
 
         {/* Visits List */}
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-[#5A7184]">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Loading visit records...
           </div>
         ) : (visits || []).length === 0 ? (
           <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-3">
             <span className="text-4xl block">🗓️</span>
-            <h3 className="text-base font-bold text-[#0B1F3A]">No Visits Found</h3>
-            <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+            <h3 className="text-base font-bold text-[#102A43]">No Visits Found</h3>
+            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
               {isOwner
                 ? 'No prospective residents have requested property visits.'
                 : 'You have not scheduled any hostel tours yet. Browse listings to request a tour.'}
@@ -260,51 +260,51 @@ export default function VisitsWorkspacePage() {
                 variant="base"
                 padding="lg"
                 rounded="card"
-                className="space-y-4 border border-[#D8E3EF]"
+                className="space-y-4 border border-[#E2E8F0]"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#D8E3EF] pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-base font-bold text-[#0B1F3A]">
+                      <h3 className="text-base font-bold text-[#102A43]">
                         {v.property?.name || 'Property Visit'}
                       </h3>
                       {getStatusBadge(v.status)}
                     </div>
                     {v.property && (
-                      <p className="text-xs text-[#5A7184]">
+                      <p className="text-xs text-[#64748B]">
                         📍 {v.property.locality}, {v.property.city}
                       </p>
                     )}
                   </div>
 
-                  <span className="text-[11px] text-[#5A7184] font-mono shrink-0">
+                  <span className="text-[11px] text-[#64748B] font-mono shrink-0">
                     ID: {v.id.substring(0, 8)}...
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                    <span className="text-[10px] text-[#5A7184] block font-semibold">
+                  <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                    <span className="text-[10px] text-[#64748B] block font-semibold">
                       Requested Appointment Date
                     </span>
-                    <span className="font-bold text-[#0B1F3A] mt-0.5 block">
+                    <span className="font-bold text-[#102A43] mt-0.5 block">
                       {formatDate(v.requestedAt)}
                     </span>
                   </div>
 
-                  <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                    <span className="text-[10px] text-[#5A7184] block font-semibold">
+                  <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                    <span className="text-[10px] text-[#64748B] block font-semibold">
                       Confirmed Scheduled Time
                     </span>
-                    <span className="font-bold text-[#1769AA] mt-0.5 block">
+                    <span className="font-bold text-[#2563EB] mt-0.5 block">
                       {v.scheduledAt ? formatDate(v.scheduledAt) : 'Pending Confirmation'}
                     </span>
                   </div>
                 </div>
 
                 {v.notes && (
-                  <div className="p-3 bg-[#F5F9FD] rounded-xl text-xs space-y-1 text-[#20344D]">
-                    <span className="text-[10px] font-bold text-[#5A7184] block uppercase tracking-wider">
+                  <div className="p-3 bg-[#F8FAFC] rounded-xl text-xs space-y-1 text-[#172B4D]">
+                    <span className="text-[10px] font-bold text-[#64748B] block uppercase tracking-wider">
                       Visit Notes
                     </span>
                     <p>{v.notes}</p>
@@ -313,33 +313,33 @@ export default function VisitsWorkspacePage() {
 
                 {v.outcome && (
                   <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs space-y-1">
-                    <span className="text-[10px] font-bold text-[#1769AA] block uppercase tracking-wider">
+                    <span className="text-[10px] font-bold text-[#2563EB] block uppercase tracking-wider">
                       Tour Outcome
                     </span>
-                    <p className="text-[#13568C]">{v.outcome}</p>
+                    <p className="text-[#1D4ED8]">{v.outcome}</p>
                   </div>
                 )}
 
                 {v.student && isOwner && (
-                  <div className="p-3 bg-white rounded-xl border border-[#D8E3EF] text-xs">
-                    <span className="text-[10px] text-[#5A7184] block font-semibold">
+                  <div className="p-3 bg-white rounded-xl border border-[#E2E8F0] text-xs">
+                    <span className="text-[10px] text-[#64748B] block font-semibold">
                       Visitor Contact
                     </span>
-                    <span className="font-bold text-[#0B1F3A] block">
+                    <span className="font-bold text-[#102A43] block">
                       {v.student.displayName}
                     </span>
-                    <span className="text-[#5A7184] text-[11px] block">
+                    <span className="text-[#64748B] text-[11px] block">
                       {v.student.email} {v.student.phone && `• ${v.student.phone}`}
                     </span>
                   </div>
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center justify-between pt-2 border-t border-[#D8E3EF]">
+                <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0]">
                   {v.property && (
                     <Link
                       href={`/marketplace/${v.property.slug}`}
-                      className="text-xs font-semibold text-[#1769AA] hover:underline"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
                     >
                       View Property Details →
                     </Link>
@@ -365,7 +365,7 @@ export default function VisitsWorkspacePage() {
                           setUpdateStatus(v.status);
                           setOutcomeNotes(v.outcome || '');
                         }}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#1769AA] text-[#1769AA] hover:bg-[#13568C]"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#2563EB] text-[#2563EB] hover:bg-[#1D4ED8]"
                       >
                         Manage Schedule / Outcome
                       </button>
@@ -381,9 +381,9 @@ export default function VisitsWorkspacePage() {
       {/* Owner Update Modal */}
       {selectedVisit && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#D8E3EF]">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Manage Visit Appointment</h3>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E2E8F0]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Manage Visit Appointment</h3>
               <button onClick={() => setSelectedVisit(null)} className="text-gray-400 font-bold">
                 ✕
               </button>
@@ -391,13 +391,13 @@ export default function VisitsWorkspacePage() {
 
             <form onSubmit={handleOwnerUpdateVisit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label className="block text-xs font-bold text-[#102A43] mb-1">
                   Visit Status
                 </label>
                 <select
                   value={updateStatus}
                   onChange={(e) => setUpdateStatus(e.target.value as VisitStatus)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                 >
                   <option value="requested">Requested</option>
                   <option value="scheduled">Scheduled / Confirmed</option>
@@ -408,19 +408,19 @@ export default function VisitsWorkspacePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label className="block text-xs font-bold text-[#102A43] mb-1">
                   Confirmed Schedule Date & Time
                 </label>
                 <input
                   type="datetime-local"
                   value={scheduledAtTime}
                   onChange={(e) => setScheduledAtTime(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label className="block text-xs font-bold text-[#102A43] mb-1">
                   Tour Outcome / Follow-up Notes
                 </label>
                 <textarea
@@ -429,15 +429,15 @@ export default function VisitsWorkspacePage() {
                   value={outcomeNotes}
                   onChange={(e) => setOutcomeNotes(e.target.value)}
                   placeholder="e.g. Completed hostel tour; prospective resident interested in room 204..."
-                  className="w-full text-xs p-3 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                  className="w-full text-xs p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setSelectedVisit(null)}
-                  className="px-3 py-1.5 text-xs text-[#5A7184]"
+                  className="px-3 py-1.5 text-xs text-[#64748B]"
                 >
                   Cancel
                 </button>

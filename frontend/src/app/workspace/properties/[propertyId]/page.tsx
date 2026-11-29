@@ -162,7 +162,7 @@ export default function PropertyDetailPage() {
                 {property.propertyType} • {property.genderCategory}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">{property.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">{property.name}</h1>
             <p className="text-xs sm:text-sm text-slate-500">
               {property.address}, {property.locality}, {property.city}
             </p>
@@ -255,7 +255,7 @@ export default function PropertyDetailPage() {
           {/* Main Details (Col 1 & 2) */}
           <div className="lg:col-span-2 space-y-6">
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Property Profile & Specifications</h2>
+              <h2 className="text-base font-bold text-[#102A43]">Property Profile & Specifications</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
                   <span className="block text-[11px] font-semibold uppercase text-slate-500 tracking-wider">Property Slug</span>
@@ -307,7 +307,7 @@ export default function PropertyDetailPage() {
             {/* Media Gallery Preview */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#0B1F3A]">Uploaded Media ({property.media.length})</h2>
+                <h2 className="text-base font-bold text-[#102A43]">Uploaded Media ({property.media.length})</h2>
                 {(isOwner || isSuperAdmin) && (
                   <Button href={`/workspace/properties/${property.id}/edit#media`} variant="secondary" size="sm">
                     Manage Media

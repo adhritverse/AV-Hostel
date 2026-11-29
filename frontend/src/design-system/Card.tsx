@@ -35,19 +35,19 @@ export const Card: React.FC<CardProps> = ({
     xl: 'p-7 sm:p-9',
   };
 
-  // Brand Palette (§7.1)
+  // Brand Palette
   const variantClasses = {
-    base: 'bg-[#FFFFFF] text-[#0B1F3A]',
-    tint: 'bg-[#F5F9FD] text-[#0B1F3A]',
-    highlight: 'bg-[#EAF3FB] text-[#0B1F3A]',
-    outline: 'bg-transparent text-[#0B1F3A]',
+    base: 'bg-[#FFFFFF] text-[#172B4D]',
+    tint: 'bg-[#F8FAFC] text-[#172B4D]',
+    highlight: 'bg-[#EFF6FF] text-[#172B4D]',
+    outline: 'bg-transparent text-[#172B4D]',
     // Backward compatibility mappings:
-    soft: 'bg-[#F5F9FD] text-[#0B1F3A]',
-    muted: 'bg-[#EAF3FB] text-[#0B1F3A]',
-    forest: 'bg-[#0B1F3A] text-white',
+    soft: 'bg-[#F8FAFC] text-[#172B4D]',
+    muted: 'bg-[#EFF6FF] text-[#172B4D]',
+    forest: 'bg-[#102A43] text-white',
   };
 
-  const borderClass = border ? 'border border-[#D8E3EF]' : '';
+  const borderClass = border ? 'border border-[#E2E8F0]' : '';
 
   return (
     <div

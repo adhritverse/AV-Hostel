@@ -27,14 +27,14 @@ export default function AdminPage() {
         ) : !isSignedIn ? (
           <Card variant="base" padding="lg" rounded="card" className="text-center py-12 max-w-lg mx-auto">
             <div className="space-y-4">
-              <div className="w-12 h-12 rounded-full bg-blue-50 text-[#1769AA] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-blue-50 text-[#2563EB] flex items-center justify-center mx-auto">
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
               <div>
-                <h2 className="text-xl font-bold text-[#0B1F3A]">Super Admin Authentication Required</h2>
-                <p className="text-sm text-[#5A7184] mt-1">
+                <h2 className="text-xl font-bold text-[#102A43]">Super Admin Authentication Required</h2>
+                <p className="text-sm text-[#64748B] mt-1">
                   Please sign in with authorized Super Administrator credentials to access the administrative control panel.
                 </p>
               </div>
@@ -55,25 +55,25 @@ export default function AdminPage() {
                 </span>
                 <Link
                   href="/workspace/users"
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#0B1F3A] hover:bg-slate-200 transition-colors"
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#102A43] hover:bg-slate-200 transition-colors"
                 >
                   User Management & Roles
                 </Link>
                 <Link
                   href="/workspace/platform-managers"
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#0B1F3A] hover:bg-slate-200 transition-colors"
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#102A43] hover:bg-slate-200 transition-colors"
                 >
                   Platform Managers
                 </Link>
                 <Link
                   href="/workspace/properties"
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#0B1F3A] hover:bg-slate-200 transition-colors"
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#102A43] hover:bg-slate-200 transition-colors"
                 >
                   Hostel Inventory
                 </Link>
                 <Link
                   href="/workspace/verifications"
-                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#0B1F3A] hover:bg-slate-200 transition-colors"
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-[#102A43] hover:bg-slate-200 transition-colors"
                 >
                   Verifications
                 </Link>
@@ -95,9 +95,9 @@ export default function AdminPage() {
             </div>
             <div className="space-y-2">
               <Badge variant="neutral">Access Restricted</Badge>
-              <h2 className="text-xl font-bold text-[#0B1F3A]">Super Admin Privileges Required</h2>
-              <p className="text-sm text-[#5A7184] mt-2">
-                Your current active role is <strong className="text-[#0B1F3A]">{activeRoleKey || 'unassigned'}</strong>. Access to this global telemetry console is restricted to platform Super Administrators.
+              <h2 className="text-xl font-bold text-[#102A43]">Super Admin Privileges Required</h2>
+              <p className="text-sm text-[#64748B] mt-2">
+                Your current active role is <strong className="text-[#102A43]">{activeRoleKey || 'unassigned'}</strong>. Access to this global telemetry console is restricted to platform Super Administrators.
               </p>
             </div>
 

@@ -80,14 +80,14 @@ export default function SavedPropertiesPage() {
               <Badge variant="lime" dot>
                 Saved Hub
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 {total} bookmarked
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               My Saved Accommodations
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Easily review and compare bookmarked student hostels and PG listings.
             </p>
           </div>
@@ -112,14 +112,14 @@ export default function SavedPropertiesPage() {
 
         {/* List */}
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-[#5A7184]">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Loading bookmarked accommodations...
           </div>
         ) : (savedItems || []).length === 0 ? (
           <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-3">
             <span className="text-4xl block">🤍</span>
-            <h3 className="text-base font-bold text-[#0B1F3A]">No Saved Properties</h3>
-            <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+            <h3 className="text-base font-bold text-[#102A43]">No Saved Properties</h3>
+            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
               You haven&apos;t saved any hostels yet. Explore the marketplace and tap the heart icon on any listing to bookmark it.
             </p>
             <div className="pt-2">
@@ -140,9 +140,9 @@ export default function SavedPropertiesPage() {
                   variant="base"
                   padding="none"
                   rounded="card"
-                  className="flex flex-col justify-between overflow-hidden border border-[#D8E3EF] bg-white group hover:shadow-md transition-all"
+                  className="flex flex-col justify-between overflow-hidden border border-[#E2E8F0] bg-white group hover:shadow-md transition-all"
                 >
-                  <div className="h-40 bg-[#EAF3FB] flex items-center justify-center text-4xl relative">
+                  <div className="h-40 bg-[#EFF6FF] flex items-center justify-center text-4xl relative">
                     🏢
                     <button
                       onClick={() => handleRemove(item.propertyId)}
@@ -156,30 +156,30 @@ export default function SavedPropertiesPage() {
 
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1769AA] text-[#1769AA] uppercase tracking-wider inline-block mb-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2563EB] text-[#2563EB] uppercase tracking-wider inline-block mb-1">
                         {prop.propertyType}
                       </span>
-                      <h3 className="text-sm font-bold text-[#0B1F3A] group-hover:text-[#1769AA] transition-colors truncate">
+                      <h3 className="text-sm font-bold text-[#102A43] group-hover:text-[#2563EB] transition-colors truncate">
                         {prop.name}
                       </h3>
-                      <p className="text-xs text-[#5A7184] truncate">
+                      <p className="text-xs text-[#64748B] truncate">
                         📍 {prop.locality}, {prop.city}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#D8E3EF] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-[#5A7184] block uppercase font-bold">
+                        <span className="text-[10px] text-[#64748B] block uppercase font-bold">
                           Rent from
                         </span>
-                        <span className="text-xs font-black text-[#1769AA]">
+                        <span className="text-xs font-black text-[#2563EB]">
                           {formatMinorUnitsToInr(prop.pricing.minRentAmountMinor)}/mo
                         </span>
                       </div>
 
                       <Link
                         href={`/marketplace/${prop.slug}`}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C]"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                       >
                         View Details
                       </Link>

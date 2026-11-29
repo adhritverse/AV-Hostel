@@ -117,18 +117,18 @@ export default function OwnerKycReviewPage() {
     <AppShell>
       <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
         {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#D8E3EF] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E2E8F0] pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#0B1F3A] text-white">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#102A43] text-white">
               Compliance & Verification
             </span>
-            <span className="text-xs text-[#5A7184] font-mono">Scope: Municipal Owner Onboarding</span>
+            <span className="text-xs text-[#64748B] font-mono">Scope: Municipal Owner Onboarding</span>
           </div>
-          <h1 className="text-3xl font-black text-[#0B1F3A] tracking-tight">
+          <h1 className="text-3xl font-black text-[#102A43] tracking-tight">
             Hostel Owner KYC & Onboarding Review
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             Audit hostel owners, business registration proofs, government identities, and bank verification documents.
           </p>
         </div>
@@ -159,8 +159,8 @@ export default function OwnerKycReviewPage() {
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[38px] ${
                 statusFilter === tab.id
-                  ? 'bg-[#1769AA] text-white shadow-sm'
-                  : 'bg-white text-[#5A7184] border border-[#D8E3EF] hover:border-[#1769AA] hover:text-[#0B1F3A]'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'bg-white text-[#64748B] border border-[#E2E8F0] hover:border-[#2563EB] hover:text-[#102A43]'
               }`}
             >
               {tab.label}
@@ -174,7 +174,7 @@ export default function OwnerKycReviewPage() {
             placeholder="Search business, email, phone, city..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-2 text-xs border border-[#D8E3EF] rounded-lg bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
           />
         </div>
       </div>
@@ -196,11 +196,11 @@ export default function OwnerKycReviewPage() {
       )}
 
       {/* KYC Table */}
-      <Card variant="base" padding="none" rounded="card" className="overflow-hidden border border-[#D8E3EF]">
+      <Card variant="base" padding="none" rounded="card" className="overflow-hidden border border-[#E2E8F0]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#D8E3EF] text-xs font-bold text-[#5A7184] uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 <th className="py-3 px-4">Owner / Business Entity</th>
                 <th className="py-3 px-4">Contact & Location</th>
                 <th className="py-3 px-4">Uploaded Proofs</th>
@@ -209,19 +209,19 @@ export default function OwnerKycReviewPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D8E3EF] text-sm">
+            <tbody className="divide-y divide-[#E2E8F0] text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5A7184]">
+                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
                     <div className="inline-block animate-spin mr-2">🔄</div>
                     Loading owner onboarding records...
                   </td>
                 </tr>
               ) : owners.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5A7184]">
-                    <p className="font-semibold text-base text-[#0B1F3A]">No owner onboarding records found</p>
-                    <p className="text-xs text-[#5A7184] mt-1">
+                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
+                    <p className="font-semibold text-base text-[#102A43]">No owner onboarding records found</p>
+                    <p className="text-xs text-[#64748B] mt-1">
                       Owners registered in your assigned municipal scope will appear here for KYC compliance verification.
                     </p>
                   </td>
@@ -230,28 +230,28 @@ export default function OwnerKycReviewPage() {
                 owners.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-4">
-                      <div className="font-bold text-[#0B1F3A]">{item.businessName || 'Unnamed Business'}</div>
-                      <div className="text-xs text-[#5A7184] mt-0.5">
+                      <div className="font-bold text-[#102A43]">{item.businessName || 'Unnamed Business'}</div>
+                      <div className="text-xs text-[#64748B] mt-0.5">
                         {item.user?.fullName ? `${item.user.fullName} (${item.user.email})` : item.user?.email || 'Registered Owner'}
                       </div>
                     </td>
                     <td className="py-4 px-4">
-                      <div className="text-sm text-[#0B1F3A] font-medium">
+                      <div className="text-sm text-[#102A43] font-medium">
                         {item.contact?.phone || item.user?.phone || 'No phone recorded'}
                       </div>
-                      <div className="text-xs text-[#1769AA] font-semibold">
+                      <div className="text-xs text-[#2563EB] font-semibold">
                         {item.contact?.city || 'City pending'} {item.contact?.state ? `, ${item.contact.state}` : ''}
                       </div>
                     </td>
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-[#0B1F3A]">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-[#102A43]">
                           {(item.documentRefs || []).length} Document{(item.documentRefs || []).length === 1 ? '' : 's'}
                         </span>
                       </div>
                     </td>
                     <td className="py-4 px-4">
-                      <span className="text-xs font-semibold text-[#0B1F3A]">
+                      <span className="text-xs font-semibold text-[#102A43]">
                         {item.propertiesCount} listing{item.propertiesCount === 1 ? '' : 's'}
                       </span>
                     </td>
@@ -288,19 +288,19 @@ export default function OwnerKycReviewPage() {
       {/* Audit & Decision Modal */}
       {selectedOwner && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[#D8E3EF] p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[#E2E8F0] p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
               <div>
-                <h3 className="text-xl font-bold text-[#0B1F3A]">
+                <h3 className="text-xl font-bold text-[#102A43]">
                   Owner KYC Compliance Audit
                 </h3>
-                <p className="text-xs text-[#5A7184] mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   Authority Scope: Inspect identity documents and approve onboarding credentials.
                 </p>
               </div>
               <button
                 onClick={() => setSelectedOwner(null)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] text-lg font-bold p-1"
+                className="text-[#64748B] hover:text-[#102A43] text-lg font-bold p-1"
               >
                 ✕
               </button>
@@ -308,11 +308,11 @@ export default function OwnerKycReviewPage() {
 
             <div className="space-y-6">
               {/* Owner Overview */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-[#D8E3EF] space-y-2 text-xs">
+              <div className="p-4 rounded-lg bg-slate-50 border border-[#E2E8F0] space-y-2 text-xs">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="font-bold text-[#5A7184] uppercase">Business Entity</span>
-                    <p className="text-base font-bold text-[#0B1F3A]">{selectedOwner.businessName}</p>
+                    <span className="font-bold text-[#64748B] uppercase">Business Entity</span>
+                    <p className="text-base font-bold text-[#102A43]">{selectedOwner.businessName}</p>
                   </div>
                   <span
                     className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
@@ -326,21 +326,21 @@ export default function OwnerKycReviewPage() {
                     {selectedOwner.verificationStatus}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#D8E3EF]">
-                  <div>Contact Email: <span className="font-medium text-[#0B1F3A]">{selectedOwner.contact?.email || selectedOwner.user?.email || 'N/A'}</span></div>
-                  <div>Phone: <span className="font-medium text-[#0B1F3A]">{selectedOwner.contact?.phone || selectedOwner.user?.phone || 'N/A'}</span></div>
-                  <div>City: <span className="font-medium text-[#0B1F3A]">{selectedOwner.contact?.city || 'N/A'}</span></div>
-                  <div>Address: <span className="font-medium text-[#0B1F3A]">{selectedOwner.contact?.address || 'N/A'}</span></div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0]">
+                  <div>Contact Email: <span className="font-medium text-[#102A43]">{selectedOwner.contact?.email || selectedOwner.user?.email || 'N/A'}</span></div>
+                  <div>Phone: <span className="font-medium text-[#102A43]">{selectedOwner.contact?.phone || selectedOwner.user?.phone || 'N/A'}</span></div>
+                  <div>City: <span className="font-medium text-[#102A43]">{selectedOwner.contact?.city || 'N/A'}</span></div>
+                  <div>Address: <span className="font-medium text-[#102A43]">{selectedOwner.contact?.address || 'N/A'}</span></div>
                 </div>
               </div>
 
               {/* Submitted Proofs */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-[#102A43] uppercase tracking-wider">
                   Submitted Proofs & Regulatory Documents
                 </h4>
                 {(selectedOwner.documentRefs || []).length === 0 ? (
-                  <div className="p-4 border border-dashed rounded-lg text-center text-xs text-[#5A7184]">
+                  <div className="p-4 border border-dashed rounded-lg text-center text-xs text-[#64748B]">
                     No identity or property ownership documents uploaded yet.
                   </div>
                 ) : (
@@ -348,13 +348,13 @@ export default function OwnerKycReviewPage() {
                     {selectedOwner.documentRefs.map((doc, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between p-3 rounded-lg border border-[#D8E3EF] bg-white text-xs"
+                        className="flex items-center justify-between p-3 rounded-lg border border-[#E2E8F0] bg-white text-xs"
                       >
                         <div>
-                          <div className="font-bold text-[#0B1F3A] uppercase tracking-wide">
+                          <div className="font-bold text-[#102A43] uppercase tracking-wide">
                             📄 {doc.documentType.replace('_', ' ')}
                           </div>
-                          <div className="text-[11px] text-[#5A7184] mt-0.5 font-mono">
+                          <div className="text-[11px] text-[#64748B] mt-0.5 font-mono">
                             Ref: {doc.assetId} {doc.originalFilename ? `(${doc.originalFilename})` : ''}
                           </div>
                         </div>
@@ -368,8 +368,8 @@ export default function OwnerKycReviewPage() {
               </div>
 
               {/* Decision Section */}
-              <div className="border-t border-[#D8E3EF] pt-4 space-y-4">
-                <h4 className="text-sm font-bold text-[#0B1F3A]">Audit Decision:</h4>
+              <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
+                <h4 className="text-sm font-bold text-[#102A43]">Audit Decision:</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -397,7 +397,7 @@ export default function OwnerKycReviewPage() {
 
                 {decisionStatus && (
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-[#0B1F3A]">
+                    <label className="text-xs font-bold text-[#102A43]">
                       Audit Remarks / Reason (Stored in Audit Trail)
                     </label>
                     <textarea
@@ -405,7 +405,7 @@ export default function OwnerKycReviewPage() {
                       value={decisionReason}
                       onChange={(e) => setDecisionReason(e.target.value)}
                       placeholder="e.g. Government business registration verified against municipal records..."
-                      className="w-full text-xs p-2.5 border border-[#D8E3EF] rounded-lg focus:outline-none focus:border-[#1769AA]"
+                      className="w-full text-xs p-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#2563EB]"
                     />
                   </div>
                 )}

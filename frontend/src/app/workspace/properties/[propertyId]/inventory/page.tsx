@@ -406,14 +406,14 @@ export default function InventoryBuilderPage() {
               <Badge variant="lime" dot>
                 Inventory Builder
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Hierarchy: Building → Floor → Room → Bed
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               {property?.name || 'Property'} — Inventory
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Configure buildings, floors, rooms, bed codes, and rent pricing for this property.
             </p>
           </div>
@@ -458,26 +458,26 @@ export default function InventoryBuilderPage() {
         )}
 
         {isLoadingProperty ? (
-          <div className="p-12 text-center text-xs text-[#5A7184]">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Loading property and inventory hierarchy...
           </div>
         ) : (
           <div className="space-y-6">
             {/* TIER 1: BUILDINGS */}
             <Card variant="base" padding="md" rounded="card" className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#1769AA] text-[#1769AA] flex items-center justify-center font-bold text-xs">
+                  <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
                     1
                   </span>
-                  <h2 className="text-sm font-bold text-[#0B1F3A]">
+                  <h2 className="text-sm font-bold text-[#102A43]">
                     Buildings / Blocks ({buildings.length})
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAddBuilding(true)}
-                  className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                 >
                   + Add Building
                 </button>
@@ -486,7 +486,7 @@ export default function InventoryBuilderPage() {
               {showAddBuilding && (
                 <form
                   onSubmit={handleCreateBuilding}
-                  className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#1769AA]/20 flex flex-wrap items-center gap-3"
+                  className="p-3.5 bg-[#F8FAFC] rounded-2xl border border-[#2563EB]/20 flex flex-wrap items-center gap-3"
                 >
                   <input
                     type="text"
@@ -494,25 +494,25 @@ export default function InventoryBuilderPage() {
                     placeholder="Building name (e.g. Block A, Main Wing)"
                     value={newBuildingName}
                     onChange={(e) => setNewBuildingName(e.target.value)}
-                    className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] flex-1 min-w-[200px]"
+                    className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] flex-1 min-w-[200px]"
                   />
                   <input
                     type="text"
                     placeholder="Code (optional, e.g. BLK-A)"
                     value={newBuildingCode}
                     onChange={(e) => setNewBuildingCode(e.target.value)}
-                    className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] w-36"
+                    className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] w-36"
                   />
                   <button
                     type="submit"
-                    className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C]"
+                    className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                   >
                     Save Building
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAddBuilding(false)}
-                    className="text-xs text-[#5A7184] px-2 py-2"
+                    className="text-xs text-[#64748B] px-2 py-2"
                   >
                     Cancel
                   </button>
@@ -520,7 +520,7 @@ export default function InventoryBuilderPage() {
               )}
 
               {buildings.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[#5A7184]">
+                <div className="p-4 text-center text-xs text-[#64748B]">
                   No buildings created yet. Click &quot;+ Add Building&quot; to begin building your inventory.
                 </div>
               ) : (
@@ -534,8 +534,8 @@ export default function InventoryBuilderPage() {
                         onClick={() => setSelectedBuildingId(b.id)}
                         className={`text-xs px-4 py-2 rounded-xl border transition-all flex items-center gap-2 ${
                           isSelected
-                            ? 'bg-[#1769AA] text-white border-[#1769AA] font-bold shadow-xs'
-                            : 'bg-white text-[#20344D] border-[#D8E3EF] hover:bg-[#F5F9FD]'
+                            ? 'bg-[#2563EB] text-white border-[#2563EB] font-bold shadow-xs'
+                            : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                         }`}
                       >
                         <span>🏢 {b.name}</span>
@@ -554,19 +554,19 @@ export default function InventoryBuilderPage() {
             {/* TIER 2: FLOORS */}
             {selectedBuildingId && (
               <Card variant="base" padding="md" rounded="card" className="space-y-4">
-                <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#1769AA] text-[#1769AA] flex items-center justify-center font-bold text-xs">
+                    <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
                       2
                     </span>
-                    <h2 className="text-sm font-bold text-[#0B1F3A]">
+                    <h2 className="text-sm font-bold text-[#102A43]">
                       Floors ({floors.length})
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowAddFloor(true)}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                   >
                     + Add Floor
                   </button>
@@ -575,7 +575,7 @@ export default function InventoryBuilderPage() {
                 {showAddFloor && (
                   <form
                     onSubmit={handleCreateFloor}
-                    className="p-3.5 bg-[#F5F9FD] rounded-2xl border border-[#1769AA]/20 flex flex-wrap items-center gap-3"
+                    className="p-3.5 bg-[#F8FAFC] rounded-2xl border border-[#2563EB]/20 flex flex-wrap items-center gap-3"
                   >
                     <input
                       type="text"
@@ -583,28 +583,28 @@ export default function InventoryBuilderPage() {
                       placeholder="Floor name (e.g. 1st Floor, Ground Floor)"
                       value={newFloorName}
                       onChange={(e) => setNewFloorName(e.target.value)}
-                      className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] flex-1 min-w-[200px]"
+                      className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] flex-1 min-w-[200px]"
                     />
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-[#5A7184]">Level:</span>
+                      <span className="text-xs text-[#64748B]">Level:</span>
                       <input
                         type="number"
                         required
                         value={newFloorLevel}
                         onChange={(e) => setNewFloorLevel(parseInt(e.target.value, 10) || 0)}
-                        className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] w-20"
+                        className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] w-20"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C]"
+                      className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                     >
                       Save Floor
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowAddFloor(false)}
-                      className="text-xs text-[#5A7184] px-2 py-2"
+                      className="text-xs text-[#64748B] px-2 py-2"
                     >
                       Cancel
                     </button>
@@ -612,7 +612,7 @@ export default function InventoryBuilderPage() {
                 )}
 
                 {floors.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-[#5A7184]">
+                  <div className="p-4 text-center text-xs text-[#64748B]">
                     No floors added to this building yet. Click &quot;+ Add Floor&quot; to continue.
                   </div>
                 ) : (
@@ -626,8 +626,8 @@ export default function InventoryBuilderPage() {
                           onClick={() => setSelectedFloorId(f.id)}
                           className={`text-xs px-3.5 py-1.5 rounded-lg border transition-all ${
                             isSelected
-                              ? 'bg-[#1769AA] text-[#1769AA] border-[#1769AA] font-bold'
-                              : 'bg-white text-[#20344D] border-[#D8E3EF] hover:bg-[#F5F9FD]'
+                              ? 'bg-[#2563EB] text-[#2563EB] border-[#2563EB] font-bold'
+                              : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                           }`}
                         >
                           {f.name} (Lvl {f.level})
@@ -644,19 +644,19 @@ export default function InventoryBuilderPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Rooms Column */}
                 <Card variant="base" padding="md" rounded="card" className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-[#1769AA] text-[#1769AA] flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
                         3
                       </span>
-                      <h2 className="text-sm font-bold text-[#0B1F3A]">
+                      <h2 className="text-sm font-bold text-[#102A43]">
                         Rooms ({rooms.length})
                       </h2>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowAddRoom(true)}
-                      className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                      className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                     >
                       + Room
                     </button>
@@ -665,10 +665,10 @@ export default function InventoryBuilderPage() {
                   {showAddRoom && (
                     <form
                       onSubmit={handleCreateRoom}
-                      className="p-3 bg-[#F5F9FD] rounded-xl border border-[#1769AA]/20 space-y-2.5"
+                      className="p-3 bg-[#F8FAFC] rounded-xl border border-[#2563EB]/20 space-y-2.5"
                     >
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                           Room Number <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -677,13 +677,13 @@ export default function InventoryBuilderPage() {
                           placeholder="e.g. 101, 204-B"
                           value={newRoomNumber}
                           onChange={(e) => setNewRoomNumber(e.target.value)}
-                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Capacity
                           </label>
                           <input
@@ -692,18 +692,18 @@ export default function InventoryBuilderPage() {
                             max={50}
                             value={newRoomCapacity}
                             onChange={(e) => setNewRoomCapacity(parseInt(e.target.value, 10) || 1)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Sharing Type
                           </label>
                           <select
                             value={newRoomSharing}
                             onChange={(e) => setNewRoomSharing(e.target.value)}
-                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           >
                             <option value="Single Room">Single</option>
                             <option value="Double Sharing">Double (2)</option>
@@ -717,13 +717,13 @@ export default function InventoryBuilderPage() {
                         <button
                           type="button"
                           onClick={() => setShowAddRoom(false)}
-                          className="text-xs text-[#5A7184] px-2 py-1"
+                          className="text-xs text-[#64748B] px-2 py-1"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="text-xs font-semibold px-3 py-1 rounded-lg bg-[#1769AA] text-white"
+                          className="text-xs font-semibold px-3 py-1 rounded-lg bg-[#2563EB] text-white"
                         >
                           Save
                         </button>
@@ -732,7 +732,7 @@ export default function InventoryBuilderPage() {
                   )}
 
                   {rooms.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-[#5A7184]">
+                    <div className="p-4 text-center text-xs text-[#64748B]">
                       No rooms added on this floor yet.
                     </div>
                   ) : (
@@ -745,19 +745,19 @@ export default function InventoryBuilderPage() {
                             onClick={() => setSelectedRoomId(r.id)}
                             className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
                               isSelected
-                                ? 'bg-white border-[#1769AA] shadow-xs ring-1 ring-[#1769AA]'
-                                : 'bg-[#F5F9FD] border-[#D8E3EF] hover:bg-white'
+                                ? 'bg-white border-[#2563EB] shadow-xs ring-1 ring-[#2563EB]'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0] hover:bg-white'
                             }`}
                           >
                             <div>
-                              <span className="font-bold text-xs text-[#0B1F3A] block">
+                              <span className="font-bold text-xs text-[#102A43] block">
                                 Room {r.roomNumber}
                               </span>
-                              <span className="text-[10px] text-[#5A7184]">
+                              <span className="text-[10px] text-[#64748B]">
                                 {r.sharingType || `${r.capacity} Bed Capacity`}
                               </span>
                             </div>
-                            <span className="text-[11px] font-mono font-bold text-[#1769AA]">
+                            <span className="text-[11px] font-mono font-bold text-[#2563EB]">
                               {r.capacity} beds
                             </span>
                           </div>
@@ -769,12 +769,12 @@ export default function InventoryBuilderPage() {
 
                 {/* Beds Column */}
                 <Card variant="base" padding="md" rounded="card" className="lg:col-span-2 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-[#1769AA] text-[#1769AA] flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
                         4
                       </span>
-                      <h2 className="text-sm font-bold text-[#0B1F3A]">
+                      <h2 className="text-sm font-bold text-[#102A43]">
                         Beds Inventory in Selected Room ({beds.length})
                       </h2>
                     </div>
@@ -783,7 +783,7 @@ export default function InventoryBuilderPage() {
                       <button
                         type="button"
                         onClick={() => setShowAddBed(true)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#1769AA] text-[#1769AA] hover:bg-[#13568C] transition-colors"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#2563EB] text-[#2563EB] hover:bg-[#1D4ED8] transition-colors"
                       >
                         + Add Bed
                       </button>
@@ -794,15 +794,15 @@ export default function InventoryBuilderPage() {
                   {showAddBed && (
                     <form
                       onSubmit={handleCreateBed}
-                      className="p-4 bg-[#F5F9FD] rounded-2xl border border-[#1769AA]/20 space-y-3"
+                      className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#2563EB]/20 space-y-3"
                     >
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                         Add Bed to Room
                       </h3>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Bed Code <span className="text-rose-500">*</span>
                           </label>
                           <input
@@ -811,18 +811,18 @@ export default function InventoryBuilderPage() {
                             placeholder="e.g. 101-A, Bed-1"
                             value={newBedCode}
                             onChange={(e) => setNewBedCode(e.target.value)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Status
                           </label>
                           <select
                             value={newBedStatus}
                             onChange={(e) => setNewBedStatus(e.target.value as BedStatus)}
-                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           >
                             <option value="available">Available</option>
                             <option value="held">Held</option>
@@ -836,7 +836,7 @@ export default function InventoryBuilderPage() {
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Monthly Rent (₹) <span className="text-rose-500">*</span>
                           </label>
                           <input
@@ -846,12 +846,12 @@ export default function InventoryBuilderPage() {
                             placeholder="6000"
                             value={newBedRent}
                             onChange={(e) => setNewBedRent(e.target.value)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Deposit (₹) <span className="text-rose-500">*</span>
                           </label>
                           <input
@@ -861,7 +861,7 @@ export default function InventoryBuilderPage() {
                             placeholder="12000"
                             value={newBedDeposit}
                             onChange={(e) => setNewBedDeposit(e.target.value)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
                       </div>
@@ -870,13 +870,13 @@ export default function InventoryBuilderPage() {
                         <button
                           type="button"
                           onClick={() => setShowAddBed(false)}
-                          className="text-xs text-[#5A7184] px-3 py-1.5"
+                          className="text-xs text-[#64748B] px-3 py-1.5"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="text-xs font-semibold px-4 py-1.5 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C]"
+                          className="text-xs font-semibold px-4 py-1.5 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                         >
                           Save Bed
                         </button>
@@ -896,13 +896,13 @@ export default function InventoryBuilderPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Status
                           </label>
                           <select
                             value={editBedStatus}
                             onChange={(e) => setEditBedStatus(e.target.value as BedStatus)}
-                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           >
                             <option value="available">Available</option>
                             <option value="held">Held</option>
@@ -916,7 +916,7 @@ export default function InventoryBuilderPage() {
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Rent Amount (₹)
                           </label>
                           <input
@@ -924,12 +924,12 @@ export default function InventoryBuilderPage() {
                             min={0}
                             value={editBedRent}
                             onChange={(e) => setEditBedRent(e.target.value)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#102A43] mb-1">
                             Security Deposit (₹)
                           </label>
                           <input
@@ -937,7 +937,7 @@ export default function InventoryBuilderPage() {
                             min={0}
                             value={editBedDeposit}
                             onChange={(e) => setEditBedDeposit(e.target.value)}
-                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
                       </div>
@@ -946,13 +946,13 @@ export default function InventoryBuilderPage() {
                         <button
                           type="button"
                           onClick={() => setEditingBed(null)}
-                          className="text-xs text-[#5A7184] px-3 py-1.5"
+                          className="text-xs text-[#64748B] px-3 py-1.5"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="text-xs font-semibold px-4 py-1.5 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C]"
+                          className="text-xs font-semibold px-4 py-1.5 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                         >
                           Update Bed
                         </button>
@@ -961,16 +961,16 @@ export default function InventoryBuilderPage() {
                   )}
 
                   {!selectedRoomId ? (
-                    <div className="p-8 text-center text-xs text-[#5A7184]">
+                    <div className="p-8 text-center text-xs text-[#64748B]">
                       Select a room on the left to manage bed codes, statuses, and pricing.
                     </div>
                   ) : isLoadingInventory ? (
-                    <div className="p-8 text-center text-xs text-[#5A7184]">
+                    <div className="p-8 text-center text-xs text-[#64748B]">
                       Loading room beds...
                     </div>
                   ) : beds.length === 0 ? (
-                    <div className="p-8 text-center bg-[#F5F9FD] rounded-2xl border border-dashed border-[#D8E3EF]">
-                      <p className="text-xs text-[#5A7184]">
+                    <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">
+                      <p className="text-xs text-[#64748B]">
                         No beds created in this room yet. Click &quot;+ Add Bed&quot; to assign bed codes and rental pricing.
                       </p>
                     </div>
@@ -979,33 +979,33 @@ export default function InventoryBuilderPage() {
                       {beds.map((b) => (
                         <div
                           key={b.id}
-                          className="p-3.5 rounded-2xl border border-[#D8E3EF] bg-[#F5F9FD] space-y-2 hover:bg-white transition-all"
+                          className="p-3.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2 hover:bg-white transition-all"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-extrabold text-xs text-[#0B1F3A]">
+                            <span className="font-extrabold text-xs text-[#102A43]">
                               🛏️ {b.bedCode}
                             </span>
                             {getBedStatusBadge(b.status)}
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-[#D8E3EF]/60">
+                          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-[#E2E8F0]/60">
                             <div>
-                              <span className="text-[#5A7184] block">Rent</span>
-                              <strong className="text-[#1769AA] font-mono">
+                              <span className="text-[#64748B] block">Rent</span>
+                              <strong className="text-[#2563EB] font-mono">
                                 {formatMinorUnitsToInr(b.rentAmountMinor)}
                               </strong>
-                              <span className="text-[10px] text-[#5A7184]">/mo</span>
+                              <span className="text-[10px] text-[#64748B]">/mo</span>
                             </div>
 
                             <div>
-                              <span className="text-[#5A7184] block">Deposit</span>
-                              <strong className="text-[#0B1F3A] font-mono">
+                              <span className="text-[#64748B] block">Deposit</span>
+                              <strong className="text-[#102A43] font-mono">
                                 {formatMinorUnitsToInr(b.depositAmountMinor)}
                               </strong>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#D8E3EF]/60">
+                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#E2E8F0]/60">
                             <button
                               type="button"
                               onClick={() => {
@@ -1014,7 +1014,7 @@ export default function InventoryBuilderPage() {
                                 setEditBedRent(String(b.rentAmountMinor / 100));
                                 setEditBedDeposit(String(b.depositAmountMinor / 100));
                               }}
-                              className="text-[11px] text-[#1769AA] hover:underline font-semibold"
+                              className="text-[11px] text-[#2563EB] hover:underline font-semibold"
                             >
                               Edit
                             </button>

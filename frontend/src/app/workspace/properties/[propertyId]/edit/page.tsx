@@ -401,14 +401,14 @@ export default function EditPropertyPage() {
               <Badge variant="lime" dot>
                 Property Setup
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 ID: {propertyId}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Edit {property?.name || 'Property'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Configure property classification, amenities, house rules, and showcase media.
             </p>
           </div>
@@ -476,20 +476,20 @@ export default function EditPropertyPage() {
         )}
 
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-[#5A7184]">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Loading property details...
           </div>
         ) : (
           <form onSubmit={handleSaveProperty} className="space-y-6">
             {/* Identity & Classification */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 1. Property Identity & Type
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Property Name <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -499,18 +499,18 @@ export default function EditPropertyPage() {
                     maxLength={150}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Property Type <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={propertyType}
                     onChange={(e) => setPropertyType(e.target.value as PropertyType)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   >
                     <option value="hostel">Hostel</option>
                     <option value="pg">Paying Guest (PG)</option>
@@ -520,13 +520,13 @@ export default function EditPropertyPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Gender Policy <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={genderCategory}
                     onChange={(e) => setGenderCategory(e.target.value as GenderCategory)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   >
                     <option value="coed">Co-Ed (All Welcome)</option>
                     <option value="boys">Boys Only</option>
@@ -538,13 +538,13 @@ export default function EditPropertyPage() {
 
             {/* Location & Address */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 2. Location & Address Details
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Physical Address <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -554,12 +554,12 @@ export default function EditPropertyPage() {
                     maxLength={300}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     Locality / Sector <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -569,12 +569,12 @@ export default function EditPropertyPage() {
                     maxLength={100}
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                  <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                     City <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -585,7 +585,7 @@ export default function EditPropertyPage() {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     list="city-suggestions-edit"
-                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                    className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                   />
                   <datalist id="city-suggestions-edit">
                     <option value="Bengaluru" />
@@ -609,12 +609,12 @@ export default function EditPropertyPage() {
 
             {/* Description, Rules & Amenities */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <h2 className="text-base font-bold text-[#0B1F3A] border-b border-[#D8E3EF] pb-3">
+              <h2 className="text-base font-bold text-[#102A43] border-b border-[#E2E8F0] pb-3">
                 3. Description, Rules & Amenities
               </h2>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                <label className="block text-xs font-bold text-[#102A43] mb-1.5">
                   About this Property
                 </label>
                 <textarea
@@ -622,13 +622,13 @@ export default function EditPropertyPage() {
                   maxLength={2000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full text-sm p-4 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                  className="w-full text-sm p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                 />
               </div>
 
               {/* Amenities */}
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-2">
+                <label className="block text-xs font-bold text-[#102A43] mb-2">
                   Provided Amenities
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -641,8 +641,8 @@ export default function EditPropertyPage() {
                         onClick={() => toggleAmenity(item)}
                         className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
                           isSelected
-                            ? 'bg-[#1769AA] text-[#1769AA] border-[#1769AA] font-semibold'
-                            : 'bg-white text-[#20344D] border-[#D8E3EF] hover:bg-[#F5F9FD]'
+                            ? 'bg-[#2563EB] text-[#2563EB] border-[#2563EB] font-semibold'
+                            : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                         }`}
                       >
                         {isSelected ? '✓ ' : '+ '}
@@ -658,12 +658,12 @@ export default function EditPropertyPage() {
                     placeholder="Add custom amenity..."
                     value={customAmenity}
                     onChange={(e) => setCustomAmenity(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] w-64"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] w-64"
                   />
                   <button
                     type="button"
                     onClick={handleAddCustomAmenity}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                   >
                     Add
                   </button>
@@ -672,14 +672,14 @@ export default function EditPropertyPage() {
 
               {/* Rules */}
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-2">
+                <label className="block text-xs font-bold text-[#102A43] mb-2">
                   House Rules
                 </label>
                 <div className="space-y-2 mb-3">
                   {rules.map((rule, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-2.5 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF] text-xs text-[#0B1F3A]"
+                      className="flex items-center justify-between p-2.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] text-xs text-[#102A43]"
                     >
                       <span>• {rule}</span>
                       <button
@@ -699,12 +699,12 @@ export default function EditPropertyPage() {
                     placeholder="Add rule..."
                     value={newRule}
                     onChange={(e) => setNewRule(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] flex-1"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleAddRule}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                   >
                     Add Rule
                   </button>
@@ -714,12 +714,12 @@ export default function EditPropertyPage() {
 
             {/* Media & Showcase Photos */}
             <Card variant="base" padding="lg" rounded="card" className="space-y-5">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#0B1F3A]">
+                  <h2 className="text-base font-bold text-[#102A43]">
                     4. Photos & Media Assets
                   </h2>
-                  <p className="text-xs text-[#5A7184] mt-0.5">
+                  <p className="text-xs text-[#64748B] mt-0.5">
                     Showcase images displayed on public search cards and details pages.
                   </p>
                 </div>
@@ -736,12 +736,12 @@ export default function EditPropertyPage() {
               </div>
 
               {isAddingMedia && (
-                <div className="p-5 bg-[#F5F9FD] border border-[#1769AA]/25 rounded-2xl space-y-5 shadow-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8E3EF] pb-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#1769AA] flex items-center gap-2">
+                <div className="p-5 bg-[#F8FAFC] border border-[#2563EB]/25 rounded-2xl space-y-5 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] flex items-center gap-2">
                       <span>📸</span> Upload & Attach Property Media
                     </h3>
-                    <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#D8E3EF]">
+                    <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E2E8F0]">
                       <button
                         type="button"
                         onClick={() => {
@@ -750,8 +750,8 @@ export default function EditPropertyPage() {
                         }}
                         className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all ${
                           uploadMode === 'file'
-                            ? 'bg-[#1769AA] text-white shadow-xs'
-                            : 'text-[#5A7184] hover:text-[#0B1F3A]'
+                            ? 'bg-[#2563EB] text-white shadow-xs'
+                            : 'text-[#64748B] hover:text-[#102A43]'
                         }`}
                       >
                         Upload Photo File
@@ -764,8 +764,8 @@ export default function EditPropertyPage() {
                         }}
                         className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all ${
                           uploadMode === 'manual'
-                            ? 'bg-[#1769AA] text-white shadow-xs'
-                            : 'text-[#5A7184] hover:text-[#0B1F3A]'
+                            ? 'bg-[#2563EB] text-white shadow-xs'
+                            : 'text-[#64748B] hover:text-[#102A43]'
                         }`}
                       >
                         Enter Asset ID
@@ -783,8 +783,8 @@ export default function EditPropertyPage() {
                         onClick={() => fileInputRef.current?.click()}
                         className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
                           isDragging
-                            ? 'border-[#1769AA] bg-[#EAF3FB]'
-                            : 'border-[#BDD6EE] hover:border-[#1769AA] bg-white'
+                            ? 'border-[#2563EB] bg-[#EFF6FF]'
+                            : 'border-[#BDD6EE] hover:border-[#2563EB] bg-white'
                         }`}
                       >
                         <input
@@ -800,13 +800,13 @@ export default function EditPropertyPage() {
                             <img
                               src={filePreview}
                               alt="Selected preview"
-                              className="w-24 h-24 object-cover rounded-xl border border-[#D8E3EF] shadow-xs"
+                              className="w-24 h-24 object-cover rounded-xl border border-[#E2E8F0] shadow-xs"
                             />
                             <div className="text-left space-y-1">
-                              <p className="text-xs font-bold text-[#0B1F3A] truncate max-w-xs">
+                              <p className="text-xs font-bold text-[#102A43] truncate max-w-xs">
                                 {selectedFile?.name}
                               </p>
-                              <p className="text-[11px] text-[#5A7184]">
+                              <p className="text-[11px] text-[#64748B]">
                                 {selectedFile ? (selectedFile.size / (1024 * 1024)).toFixed(2) : 0} MB • Ready for Cloudinary
                               </p>
                               <button
@@ -824,7 +824,7 @@ export default function EditPropertyPage() {
                         ) : selectedFile ? (
                           <div className="space-y-1">
                             <span className="text-2xl">📄</span>
-                            <p className="text-xs font-bold text-[#0B1F3A]">{selectedFile.name}</p>
+                            <p className="text-xs font-bold text-[#102A43]">{selectedFile.name}</p>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -838,16 +838,16 @@ export default function EditPropertyPage() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <div className="w-10 h-10 mx-auto rounded-full bg-[#EAF3FB] text-[#1769AA] flex items-center justify-center text-lg">
+                            <div className="w-10 h-10 mx-auto rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center text-lg">
                               ☁️
                             </div>
                             <div>
-                              <span className="text-xs font-bold text-[#1769AA] hover:underline">
+                              <span className="text-xs font-bold text-[#2563EB] hover:underline">
                                 Click to choose a file
                               </span>{' '}
-                              <span className="text-xs text-[#5A7184]">or drag and drop here</span>
+                              <span className="text-xs text-[#64748B]">or drag and drop here</span>
                             </div>
-                            <p className="text-[11px] text-[#5A7184]">
+                            <p className="text-[11px] text-[#64748B]">
                               PNG, JPG, JPEG, WEBP or PDF (max 10MB)
                             </p>
                           </div>
@@ -856,7 +856,7 @@ export default function EditPropertyPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-xs font-semibold text-[#102A43] mb-1">
                             Photo Caption / Title
                           </label>
                           <input
@@ -864,18 +864,18 @@ export default function EditPropertyPage() {
                             value={mediaCaption}
                             onChange={(e) => setMediaCaption(e.target.value)}
                             placeholder="e.g. Front Elevation, Deluxe Double Room"
-                            className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                          <label className="block text-xs font-semibold text-[#102A43] mb-1">
                             Category
                           </label>
                           <select
                             value={mediaCategory}
                             onChange={(e) => setMediaCategory(e.target.value as PropertyMediaCategory)}
-                            className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                            className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                           >
                             <option value="image">Showcase Image (Public)</option>
                             <option value="document">Floor Plan / Document (Authenticated)</option>
@@ -889,9 +889,9 @@ export default function EditPropertyPage() {
                           id="isCoverCheckbox"
                           checked={isCover}
                           onChange={(e) => setIsCover(e.target.checked)}
-                          className="rounded text-[#1769AA] focus:ring-[#1769AA]"
+                          className="rounded text-[#2563EB] focus:ring-[#2563EB]"
                         />
-                        <label htmlFor="isCoverCheckbox" className="text-xs font-semibold text-[#0B1F3A]">
+                        <label htmlFor="isCoverCheckbox" className="text-xs font-semibold text-[#102A43]">
                           Set as primary cover photo for listing
                         </label>
                       </div>
@@ -900,7 +900,7 @@ export default function EditPropertyPage() {
                     /* Manual Asset ID Entry */
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Asset ID / Public ID <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -909,12 +909,12 @@ export default function EditPropertyPage() {
                           value={mediaAssetId}
                           onChange={(e) => setMediaAssetId(e.target.value)}
                           placeholder="e.g. properties/hostel_front_view"
-                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Caption
                         </label>
                         <input
@@ -922,18 +922,18 @@ export default function EditPropertyPage() {
                           value={mediaCaption}
                           onChange={(e) => setMediaCaption(e.target.value)}
                           placeholder="e.g. Spacious Double Sharing Room"
-                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Category
                         </label>
                         <select
                           value={mediaCategory}
                           onChange={(e) => setMediaCategory(e.target.value as PropertyMediaCategory)}
-                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                         >
                           <option value="image">Showcase Image</option>
                           <option value="document">Floor Plan / Document</option>
@@ -946,9 +946,9 @@ export default function EditPropertyPage() {
                           id="isCoverCheckboxManual"
                           checked={isCover}
                           onChange={(e) => setIsCover(e.target.checked)}
-                          className="rounded text-[#1769AA] focus:ring-[#1769AA]"
+                          className="rounded text-[#2563EB] focus:ring-[#2563EB]"
                         />
-                        <label htmlFor="isCoverCheckboxManual" className="text-xs font-semibold text-[#0B1F3A]">
+                        <label htmlFor="isCoverCheckboxManual" className="text-xs font-semibold text-[#102A43]">
                           Set as primary cover photo
                         </label>
                       </div>
@@ -956,13 +956,13 @@ export default function EditPropertyPage() {
                   )}
 
                   {uploadStatus && (
-                    <div className="p-3 bg-[#EAF3FB] border border-[#BDD6EE] rounded-xl flex items-center gap-2.5 text-xs text-[#1769AA] font-semibold">
-                      <div className="w-3.5 h-3.5 border-2 border-[#1769AA] border-t-transparent rounded-full animate-spin shrink-0" />
+                    <div className="p-3 bg-[#EFF6FF] border border-[#BDD6EE] rounded-xl flex items-center gap-2.5 text-xs text-[#2563EB] font-semibold">
+                      <div className="w-3.5 h-3.5 border-2 border-[#2563EB] border-t-transparent rounded-full animate-spin shrink-0" />
                       <span>{uploadStatus}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-end gap-2 pt-2 border-t border-[#D8E3EF]">
+                  <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                     <button
                       type="button"
                       disabled={isUploading}
@@ -970,7 +970,7 @@ export default function EditPropertyPage() {
                         setIsAddingMedia(false);
                         handleClearSelectedFile();
                       }}
-                      className="px-3.5 py-1.5 text-xs text-[#20344D] hover:text-[#0B1F3A] disabled:opacity-50"
+                      className="px-3.5 py-1.5 text-xs text-[#172B4D] hover:text-[#102A43] disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -978,7 +978,7 @@ export default function EditPropertyPage() {
                       type="button"
                       disabled={isUploading || isSaving}
                       onClick={handleAddMedia}
-                      className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#1769AA] text-white hover:bg-[#13568C] disabled:opacity-60 flex items-center gap-2"
+                      className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-60 flex items-center gap-2"
                     >
                       {isUploading ? (
                         <>
@@ -1008,9 +1008,9 @@ export default function EditPropertyPage() {
                     return (
                       <div
                         key={item.id || idx}
-                        className="relative p-3 bg-[#F5F9FD] rounded-2xl border border-[#D8E3EF] space-y-2 group shadow-2xs hover:shadow-xs transition-shadow"
+                        className="relative p-3 bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] space-y-2 group shadow-2xs hover:shadow-xs transition-shadow"
                       >
-                        <div className="w-full h-28 bg-[#D8E3EF]/60 rounded-xl overflow-hidden flex items-center justify-center text-xl relative">
+                        <div className="w-full h-28 bg-[#E2E8F0]/60 rounded-xl overflow-hidden flex items-center justify-center text-xl relative">
                           {isImageUrl ? (
                             <img
                               src={imageUrl}
@@ -1025,22 +1025,22 @@ export default function EditPropertyPage() {
                             <span className="text-2xl">📄</span>
                           )}
                           {item.isCover && (
-                            <span className="absolute top-2 left-2 text-[10px] bg-[#1769AA] text-white px-2 py-0.5 rounded-full font-bold shadow-xs">
+                            <span className="absolute top-2 left-2 text-[10px] bg-[#2563EB] text-white px-2 py-0.5 rounded-full font-bold shadow-xs">
                               Cover
                             </span>
                           )}
                         </div>
 
                         <div className="min-w-0">
-                          <span className="text-[11px] font-bold text-[#0B1F3A] truncate block" title={item.caption || item.assetId}>
+                          <span className="text-[11px] font-bold text-[#102A43] truncate block" title={item.caption || item.assetId}>
                             {item.caption || item.assetId}
                           </span>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="text-[10px] text-[#5A7184] capitalize">
+                            <span className="text-[10px] text-[#64748B] capitalize">
                               {item.category}
                             </span>
-                            <span className="text-[10px] text-[#5A7184]">•</span>
-                            <span className="text-[10px] font-mono text-[#5A7184] truncate max-w-[90px]" title={item.assetId}>
+                            <span className="text-[10px] text-[#64748B]">•</span>
+                            <span className="text-[10px] font-mono text-[#64748B] truncate max-w-[90px]" title={item.assetId}>
                               {item.assetId.split('/').pop()}
                             </span>
                           </div>
@@ -1060,8 +1060,8 @@ export default function EditPropertyPage() {
                   })}
                 </div>
               ) : (
-                <div className="p-6 text-center bg-[#F5F9FD] rounded-2xl border border-dashed border-[#D8E3EF]">
-                  <p className="text-xs text-[#5A7184]">
+                <div className="p-6 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">
+                  <p className="text-xs text-[#64748B]">
                     No media attached yet. Add photos to attract prospective residents.
                   </p>
                 </div>
@@ -1069,7 +1069,7 @@ export default function EditPropertyPage() {
             </Card>
 
             {/* Bottom Actions */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#D8E3EF]">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
               <div className="flex items-center gap-2">
                 {property && property.verificationStatus === 'unverified' && (
                   <button

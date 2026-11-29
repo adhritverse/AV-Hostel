@@ -179,7 +179,7 @@ export default function InvoiceDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center text-sm text-[#20344D]">
+      <div className="p-8 text-center text-sm text-[#172B4D]">
         Loading invoice details...
       </div>
     );
@@ -191,7 +191,7 @@ export default function InvoiceDetailPage() {
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
           {error || 'Invoice not found.'}
         </div>
-        <Link href="/workspace/finance" className="text-sm font-semibold text-[#1769AA] hover:underline">
+        <Link href="/workspace/finance" className="text-sm font-semibold text-[#2563EB] hover:underline">
           &larr; Back to Financial Hub
         </Link>
       </div>
@@ -205,20 +205,20 @@ export default function InvoiceDetailPage() {
         <div>
           <Link
             href="/workspace/finance?tab=invoices"
-            className="inline-flex items-center text-xs font-semibold text-[#20344D] hover:text-[#1769AA] mb-2"
+            className="inline-flex items-center text-xs font-semibold text-[#172B4D] hover:text-[#2563EB] mb-2"
           >
             &larr; Back to Invoices
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+            <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
               Invoice #{invoice.invoiceNumber}
             </h1>
             {statusBadge(invoice.status)}
           </div>
-          <p className="text-xs text-[#5A7184] mt-0.5">
-            Property: <span className="font-medium text-[#0B1F3A]">{invoice.property?.name || 'Assigned Property'}</span>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Property: <span className="font-medium text-[#102A43]">{invoice.property?.name || 'Assigned Property'}</span>
             {invoice.tenant && (
-              <> &bull; Resident: <span className="font-medium text-[#0B1F3A]">{invoice.tenant.fullName}</span></>
+              <> &bull; Resident: <span className="font-medium text-[#102A43]">{invoice.tenant.fullName}</span></>
             )}
           </p>
         </div>
@@ -266,70 +266,70 @@ export default function InvoiceDetailPage() {
 
       {/* Top Financial Stat Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-4 bg-white border border-[#D8E3EF]">
-          <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+        <Card className="p-4 bg-white border border-[#E2E8F0]">
+          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
             Total Invoiced
           </span>
-          <span className="text-2xl font-bold text-[#1769AA]">
+          <span className="text-2xl font-bold text-[#2563EB]">
             {formatMinorUnitsToInr(invoice.totalMinor)}
           </span>
-          <span className="text-xs text-[#5A7184] block mt-1">
+          <span className="text-xs text-[#64748B] block mt-1">
             {invoice.lineItems.length} line item(s)
           </span>
         </Card>
 
-        <Card className="p-4 bg-white border border-[#D8E3EF]">
-          <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+        <Card className="p-4 bg-white border border-[#E2E8F0]">
+          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
             Balance Outstanding
           </span>
           <span className={`text-2xl font-bold ${invoice.balanceMinor > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
             {formatMinorUnitsToInr(invoice.balanceMinor)}
           </span>
-          <span className="text-xs text-[#5A7184] block mt-1">
+          <span className="text-xs text-[#64748B] block mt-1">
             Due: {formatDate(invoice.dueDate)}
           </span>
         </Card>
 
-        <Card className="p-4 bg-white border border-[#D8E3EF]">
-          <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+        <Card className="p-4 bg-white border border-[#E2E8F0]">
+          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
             Amount Paid
           </span>
           <span className="text-2xl font-bold text-emerald-700">
             {formatMinorUnitsToInr(invoice.totalMinor - invoice.balanceMinor)}
           </span>
-          <span className="text-xs text-[#5A7184] block mt-1">
+          <span className="text-xs text-[#64748B] block mt-1">
             {payments.filter((p) => p.status === 'verified').length} verified payment(s)
           </span>
         </Card>
       </div>
 
       {/* Billing Schedule & Terms Details */}
-      <Card className="p-5 bg-white border border-[#D8E3EF] space-y-4">
-        <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+      <Card className="p-5 bg-white border border-[#E2E8F0] space-y-4">
+        <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
           Billing Schedule & Period
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
           <div>
-            <span className="text-[#5A7184] block">Period Start:</span>
-            <span className="font-semibold text-[#0B1F3A]">{formatDate(invoice.periodStart)}</span>
+            <span className="text-[#64748B] block">Period Start:</span>
+            <span className="font-semibold text-[#102A43]">{formatDate(invoice.periodStart)}</span>
           </div>
           <div>
-            <span className="text-[#5A7184] block">Period End:</span>
-            <span className="font-semibold text-[#0B1F3A]">{formatDate(invoice.periodEnd)}</span>
+            <span className="text-[#64748B] block">Period End:</span>
+            <span className="font-semibold text-[#102A43]">{formatDate(invoice.periodEnd)}</span>
           </div>
           <div>
-            <span className="text-[#5A7184] block">Due Date:</span>
-            <span className="font-semibold text-[#0B1F3A]">{formatDate(invoice.dueDate)}</span>
+            <span className="text-[#64748B] block">Due Date:</span>
+            <span className="font-semibold text-[#102A43]">{formatDate(invoice.dueDate)}</span>
           </div>
           <div>
-            <span className="text-[#5A7184] block">Issued At:</span>
-            <span className="font-semibold text-[#0B1F3A]">{formatDate(invoice.issuedAt)}</span>
+            <span className="text-[#64748B] block">Issued At:</span>
+            <span className="font-semibold text-[#102A43]">{formatDate(invoice.issuedAt)}</span>
           </div>
         </div>
 
         {invoice.notes && (
-          <div className="p-3 bg-[#F5F9FD] rounded-xl text-xs text-[#20344D]">
-            <span className="font-bold text-[#1769AA]">Notes:</span> {invoice.notes}
+          <div className="p-3 bg-[#F8FAFC] rounded-xl text-xs text-[#172B4D]">
+            <span className="font-bold text-[#2563EB]">Notes:</span> {invoice.notes}
           </div>
         )}
 
@@ -341,39 +341,39 @@ export default function InvoiceDetailPage() {
       </Card>
 
       {/* Itemized Line Items Table */}
-      <Card className="p-5 bg-white border border-[#D8E3EF] space-y-4">
-        <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+      <Card className="p-5 bg-white border border-[#E2E8F0] space-y-4">
+        <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
           Itemized Charges & Line Items
         </h2>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#D8E3EF] text-[#5A7184]">
+              <tr className="border-b border-[#E2E8F0] text-[#64748B]">
                 <th className="py-2.5 font-bold uppercase tracking-wider">Category</th>
                 <th className="py-2.5 font-bold uppercase tracking-wider">Description</th>
                 <th className="py-2.5 font-bold uppercase tracking-wider text-right">Amount (INR)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAF3FB]">
+            <tbody className="divide-y divide-[#EFF6FF]">
               {invoice.lineItems.map((item: SanitizedLineItem, idx: number) => (
-                <tr key={idx} className="hover:bg-[#F5F9FD]">
-                  <td className="py-3 capitalize text-[#1769AA] font-semibold">
+                <tr key={idx} className="hover:bg-[#F8FAFC]">
+                  <td className="py-3 capitalize text-[#2563EB] font-semibold">
                     {item.category || 'rent'}
                   </td>
-                  <td className="py-3 text-[#0B1F3A]">
+                  <td className="py-3 text-[#102A43]">
                     {item.description}
                   </td>
-                  <td className="py-3 text-right font-bold text-[#1769AA]">
+                  <td className="py-3 text-right font-bold text-[#2563EB]">
                     {formatMinorUnitsToInr(item.amountMinor)}
                   </td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-[#D8E3EF] font-bold text-sm">
-                <td colSpan={2} className="py-3 text-[#1769AA]">Total Amount</td>
-                <td className="py-3 text-right text-[#1769AA]">
+              <tr className="border-t-2 border-[#E2E8F0] font-bold text-sm">
+                <td colSpan={2} className="py-3 text-[#2563EB]">Total Amount</td>
+                <td className="py-3 text-right text-[#2563EB]">
                   {formatMinorUnitsToInr(invoice.totalMinor)}
                 </td>
               </tr>
@@ -383,9 +383,9 @@ export default function InvoiceDetailPage() {
       </Card>
 
       {/* Linked Payments Table */}
-      <Card className="p-5 bg-white border border-[#D8E3EF] space-y-4">
+      <Card className="p-5 bg-white border border-[#E2E8F0] space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+          <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
             Payment Transactions ({payments.length})
           </h2>
           {canRecordPayment && invoice.balanceMinor > 0 && (
@@ -403,14 +403,14 @@ export default function InvoiceDetailPage() {
         </div>
 
         {payments.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#5A7184] bg-[#F5F9FD] rounded-xl border border-dashed border-[#D8E3EF]">
+          <div className="p-6 text-center text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E2E8F0]">
             No payments recorded against this invoice yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#D8E3EF] text-[#5A7184]">
+                <tr className="border-b border-[#E2E8F0] text-[#64748B]">
                   <th className="py-2.5 font-bold uppercase tracking-wider">Date</th>
                   <th className="py-2.5 font-bold uppercase tracking-wider">Mode</th>
                   <th className="py-2.5 font-bold uppercase tracking-wider">Amount</th>
@@ -419,13 +419,13 @@ export default function InvoiceDetailPage() {
                   <th className="py-2.5 font-bold uppercase tracking-wider text-right">Proof</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAF3FB]">
+              <tbody className="divide-y divide-[#EFF6FF]">
                 {payments.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F5F9FD]">
-                    <td className="py-3 text-[#0B1F3A]">{formatDate(p.paymentDate)}</td>
-                    <td className="py-3 uppercase font-medium text-[#20344D]">{p.mode}</td>
-                    <td className="py-3 font-bold text-[#1769AA]">{formatMinorUnitsToInr(p.amountMinor)}</td>
-                    <td className="py-3 text-[#5A7184] font-mono">{p.reference || '—'}</td>
+                  <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                    <td className="py-3 text-[#102A43]">{formatDate(p.paymentDate)}</td>
+                    <td className="py-3 uppercase font-medium text-[#172B4D]">{p.mode}</td>
+                    <td className="py-3 font-bold text-[#2563EB]">{formatMinorUnitsToInr(p.amountMinor)}</td>
+                    <td className="py-3 text-[#64748B] font-mono">{p.reference || '—'}</td>
                     <td className="py-3">
                       <Badge variant={p.status === 'verified' ? 'lime' : p.status === 'rejected' ? 'outline' : 'neutral'}>
                         {p.status}
@@ -437,7 +437,7 @@ export default function InvoiceDetailPage() {
                           href={p.proofUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-semibold text-[#1769AA] underline hover:text-[#13568C]"
+                          className="text-xs font-semibold text-[#2563EB] underline hover:text-[#1D4ED8]"
                         >
                           View Receipt
                         </a>
@@ -456,17 +456,17 @@ export default function InvoiceDetailPage() {
       {/* Record Payment Modal */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Record Payment Claim
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Enter the transaction details for this payment. Outstanding balance: {formatMinorUnitsToInr(invoice.balanceMinor)}.
             </p>
 
             <form onSubmit={handleRecordPayment} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Amount in Rupees (₹) *
                 </label>
                 <input
@@ -477,19 +477,19 @@ export default function InvoiceDetailPage() {
                   max={invoice.balanceMinor / 100}
                   value={payAmountRupees}
                   onChange={(e) => setPayAmountRupees(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. 5000"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Payment Mode *
                 </label>
                 <select
                   value={payMode}
                   onChange={(e) => setPayMode(e.target.value as PaymentMode)}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="upi">UPI / QR Code</option>
                   <option value="bank_transfer">Bank Transfer / NEFT / IMPS</option>
@@ -500,40 +500,40 @@ export default function InvoiceDetailPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Transaction / UTR Reference
                 </label>
                 <input
                   type="text"
                   value={payReference}
                   onChange={(e) => setPayReference(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. UPI Ref / Bank UTR Number"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Receipt / Proof URL
                 </label>
                 <input
                   type="url"
                   value={payProofUrl}
                   onChange={(e) => setPayProofUrl(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="https://example.com/receipt.jpg"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Notes
                 </label>
                 <textarea
                   value={payNotes}
                   onChange={(e) => setPayNotes(e.target.value)}
                   rows={2}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="Additional notes..."
                 />
               </div>
@@ -563,17 +563,17 @@ export default function InvoiceDetailPage() {
       {/* Void Invoice Modal */}
       {showVoidModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
             <h3 className="text-base font-bold text-red-700">
               Void Invoice #{invoice.invoiceNumber}
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Voiding an invoice marks it cancelled and prevents further payment collections. This action is irreversible.
             </p>
 
             <form onSubmit={handleVoidInvoice} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Void Reason * (Min 3 characters)
                 </label>
                 <textarea

@@ -72,13 +72,13 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ user, updateProfile }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Editable Application Fields */}
         <Card variant="base" padding="lg" rounded="card" className="md:col-span-2 space-y-5">
-          <h2 className="text-base font-bold text-[#0B1F3A]">
+          <h2 className="text-base font-bold text-[#102A43]">
             Editable Details (SRS §6.1, §7.2)
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase text-[#20344D] mb-1.5 tracking-wider">
+              <label className="block text-xs font-semibold uppercase text-[#172B4D] mb-1.5 tracking-wider">
                 Display Name
               </label>
               <input
@@ -86,36 +86,36 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ user, updateProfile }) => {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 rounded-xl border border-[#D8E3EF] text-sm text-[#0B1F3A] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1769AA]/20 focus:border-[#1769AA] transition-all"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm text-[#102A43] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition-all"
                 placeholder="e.g. Alex Kumar"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-[#20344D] mb-1.5 tracking-wider">
+              <label className="block text-xs font-semibold uppercase text-[#172B4D] mb-1.5 tracking-wider">
                 Contact Phone Number
               </label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#D8E3EF] text-sm text-[#0B1F3A] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1769AA]/20 focus:border-[#1769AA] transition-all"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm text-[#102A43] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition-all"
                 placeholder="+91 98765 43210"
               />
-              <span className="text-[11px] text-[#5A7184] mt-1 block">
+              <span className="text-[11px] text-[#64748B] mt-1 block">
                 Used by wardens and hostel owners for urgent stay notifications.
               </span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-[#20344D] mb-1.5 tracking-wider">
+              <label className="block text-xs font-semibold uppercase text-[#172B4D] mb-1.5 tracking-wider">
                 Avatar Asset ID (Cloudinary Reference)
               </label>
               <input
                 type="text"
                 value={avatarAssetId}
                 onChange={(e) => setAvatarAssetId(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#D8E3EF] text-xs font-mono text-[#0B1F3A] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1769AA]/20 focus:border-[#1769AA] transition-all"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-mono text-[#102A43] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition-all"
                 placeholder="e.g. user_avatars/alex_profile"
               />
             </div>
@@ -143,35 +143,35 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ user, updateProfile }) => {
 
         {/* Immutable Identity Fields */}
         <Card variant="soft" padding="lg" rounded="card" className="space-y-4">
-          <h3 className="text-sm font-bold text-[#0B1F3A]">Managed Identity</h3>
-          <p className="text-xs text-[#5A7184]">
+          <h3 className="text-sm font-bold text-[#102A43]">Managed Identity</h3>
+          <p className="text-xs text-[#64748B]">
             These properties are managed via Clerk single sign-on and database records.
           </p>
 
           <div className="space-y-3 text-xs">
-            <div className="p-3 bg-white rounded-xl border border-[#D8E3EF]">
-              <span className="block text-[10px] font-semibold uppercase text-[#5A7184]">
+            <div className="p-3 bg-white rounded-xl border border-[#E2E8F0]">
+              <span className="block text-[10px] font-semibold uppercase text-[#64748B]">
                 Primary Email
               </span>
-              <span className="font-semibold text-[#0B1F3A] break-all block mt-0.5">
+              <span className="font-semibold text-[#102A43] break-all block mt-0.5">
                 {user.email}
               </span>
             </div>
 
-            <div className="p-3 bg-white rounded-xl border border-[#D8E3EF]">
-              <span className="block text-[10px] font-semibold uppercase text-[#5A7184]">
+            <div className="p-3 bg-white rounded-xl border border-[#E2E8F0]">
+              <span className="block text-[10px] font-semibold uppercase text-[#64748B]">
                 Clerk Identity ID
               </span>
-              <code className="font-mono text-[11px] text-[#5A7184] break-all block mt-0.5">
+              <code className="font-mono text-[11px] text-[#64748B] break-all block mt-0.5">
                 {user.clerkUserId}
               </code>
             </div>
 
-            <div className="p-3 bg-white rounded-xl border border-[#D8E3EF]">
-              <span className="block text-[10px] font-semibold uppercase text-[#5A7184]">
+            <div className="p-3 bg-white rounded-xl border border-[#E2E8F0]">
+              <span className="block text-[10px] font-semibold uppercase text-[#64748B]">
                 Member Since
               </span>
-              <span className="text-[#0B1F3A] font-medium block mt-0.5">
+              <span className="text-[#102A43] font-medium block mt-0.5">
                 {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
               </span>
             </div>
@@ -193,15 +193,15 @@ export default function ProfilePage() {
             <div className="inline-flex items-center gap-2 mb-2">
               <Link
                 href="/workspace"
-                className="text-xs font-semibold text-[#5A7184] hover:text-[#1769AA] transition-colors"
+                className="text-xs font-semibold text-[#64748B] hover:text-[#2563EB] transition-colors"
               >
                 ← Back to Workspace
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Application Profile Settings
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Manage your personal identity details visible across hostel communications.
             </p>
           </div>
@@ -214,7 +214,7 @@ export default function ProfilePage() {
         {user ? (
           <ProfileForm user={user} updateProfile={updateProfile} />
         ) : (
-          <div className="p-8 text-center text-xs text-[#5A7184]">
+          <div className="p-8 text-center text-xs text-[#64748B]">
             Loading profile information...
           </div>
         )}

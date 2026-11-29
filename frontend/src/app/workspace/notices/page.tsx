@@ -266,15 +266,15 @@ function NoticesContent() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#D8E3EF]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
             Hostel Bulletin & Communications
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
             Notice Board
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isTenant
               ? 'Stay updated on community announcements, maintenance schedules, and hostel rules.'
               : 'Publish building announcements, emergency circulars, and scheduled service notices.'}
@@ -318,7 +318,7 @@ function NoticesContent() {
       )}
 
       {/* Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!isTenant && properties.length > 1 && (
             <select
@@ -327,7 +327,7 @@ function NoticesContent() {
                 setSelectedPropertyId(e.target.value);
                 setPage(1);
               }}
-              className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+              className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
             >
               <option value="all">All Properties ({properties.length})</option>
               {properties.map((p) => (
@@ -344,7 +344,7 @@ function NoticesContent() {
               setAudienceFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
           >
             <option value="all">All Audiences</option>
             <option value="residents">Residents Only</option>
@@ -358,7 +358,7 @@ function NoticesContent() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
           >
             <option value="all">All Statuses</option>
             <option value="published">Published</option>
@@ -367,20 +367,20 @@ function NoticesContent() {
           </select>
         </div>
 
-        <div className="text-xs font-semibold text-[#5A7184]">
+        <div className="text-xs font-semibold text-[#64748B]">
           Showing {notices.length} of {noticeTotal} notices
         </div>
       </div>
 
       {/* Notices Feed / Table */}
       {isLoading && notices.length === 0 ? (
-        <div className="text-center py-12 text-[#5A7184] text-sm">
+        <div className="text-center py-12 text-[#64748B] text-sm">
           Loading notices from board...
         </div>
       ) : notices.length === 0 ? (
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12">
-          <p className="text-sm font-semibold text-[#0B1F3A]">No notices found.</p>
-          <p className="text-xs text-[#5A7184] mt-1">
+          <p className="text-sm font-semibold text-[#102A43]">No notices found.</p>
+          <p className="text-xs text-[#64748B] mt-1">
             There are no announcements currently published matching your selected filter.
           </p>
         </Card>
@@ -392,7 +392,7 @@ function NoticesContent() {
               variant="base"
               padding="md"
               rounded="card"
-              className="flex flex-col justify-between hover:border-[#1769AA] transition-colors"
+              className="flex flex-col justify-between hover:border-[#2563EB] transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -400,29 +400,29 @@ function NoticesContent() {
                     {getPriorityBadge(n.priority)}
                     {getStatusBadge(n.status)}
                   </div>
-                  <span className="text-[11px] text-[#5A7184]">
+                  <span className="text-[11px] text-[#64748B]">
                     {formatDate(n.publishedAt)}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-sm text-[#0B1F3A] line-clamp-2">
+                  <h3 className="font-bold text-sm text-[#102A43] line-clamp-2">
                     {n.title}
                   </h3>
-                  <span className="text-[11px] text-[#1769AA] font-medium block mt-0.5">
+                  <span className="text-[11px] text-[#2563EB] font-medium block mt-0.5">
                     Audience: {n.audience} {n.property?.name ? `• ${n.property.name}` : ''}
                   </span>
                 </div>
 
-                <p className="text-xs text-[#20344D] line-clamp-3">
+                <p className="text-xs text-[#172B4D] line-clamp-3">
                   {n.body}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-[#EAF3FB] mt-3 flex items-center justify-between gap-2">
+              <div className="pt-4 border-t border-[#EFF6FF] mt-3 flex items-center justify-between gap-2">
                 <button
                   onClick={() => setSelectedNoticeForView(n)}
-                  className="text-xs font-semibold text-[#1769AA] hover:underline"
+                  className="text-xs font-semibold text-[#2563EB] hover:underline"
                 >
                   Read Full Notice →
                 </button>
@@ -431,7 +431,7 @@ function NoticesContent() {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => openEditModal(n)}
-                      className="text-xs font-semibold px-2 py-1 rounded bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                      className="text-xs font-semibold px-2 py-1 rounded bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                     >
                       Edit
                     </button>
@@ -451,21 +451,21 @@ function NoticesContent() {
 
       {/* Pagination */}
       {noticeTotal > 10 && (
-        <div className="bg-white p-3 rounded-xl border border-[#D8E3EF] flex items-center justify-between">
+        <div className="bg-white p-3 rounded-xl border border-[#E2E8F0] flex items-center justify-between">
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+            className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
           >
             ← Previous
           </button>
-          <span className="text-xs text-[#5A7184]">
+          <span className="text-xs text-[#64748B]">
             Page {page} of {Math.ceil(noticeTotal / 10)}
           </span>
           <button
             disabled={page * 10 >= noticeTotal}
             onClick={() => setPage((p) => p + 1)}
-            className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+            className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
           >
             Next →
           </button>
@@ -476,24 +476,24 @@ function NoticesContent() {
       {selectedNoticeForView && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div className="flex items-center gap-2">
                 {getPriorityBadge(selectedNoticeForView.priority)}
                 {getStatusBadge(selectedNoticeForView.status)}
               </div>
               <button
                 onClick={() => setSelectedNoticeForView(null)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-base font-extrabold text-[#0B1F3A]">
+              <h2 className="text-base font-extrabold text-[#102A43]">
                 {selectedNoticeForView.title}
               </h2>
-              <div className="text-[11px] text-[#5A7184] space-x-2">
+              <div className="text-[11px] text-[#64748B] space-x-2">
                 <span>Published: {formatDate(selectedNoticeForView.publishedAt)}</span>
                 {selectedNoticeForView.expiresAt && (
                   <span>• Expires: {formatDate(selectedNoticeForView.expiresAt)}</span>
@@ -502,11 +502,11 @@ function NoticesContent() {
               </div>
             </div>
 
-            <div className="p-4 bg-[#FAFDFB] rounded-xl border border-[#EAF3FB] text-xs text-[#0B1F3A] whitespace-pre-wrap leading-relaxed">
+            <div className="p-4 bg-[#FAFDFB] rounded-xl border border-[#EFF6FF] text-xs text-[#102A43] whitespace-pre-wrap leading-relaxed">
               {selectedNoticeForView.body}
             </div>
 
-            <div className="pt-2 flex justify-end border-t border-[#D8E3EF]">
+            <div className="pt-2 flex justify-end border-t border-[#E2E8F0]">
               <Button
                 variant="secondary"
                 size="sm"
@@ -523,11 +523,11 @@ function NoticesContent() {
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Publish Bulletin Notice</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Publish Bulletin Notice</h3>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -535,13 +535,13 @@ function NoticesContent() {
 
             <form onSubmit={handleCreateNotice} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Property <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={createPropertyId}
                   onChange={(e) => setCreatePropertyId(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 >
                   {properties.map((p) => (
@@ -553,7 +553,7 @@ function NoticesContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -561,18 +561,18 @@ function NoticesContent() {
                   placeholder="e.g. Scheduled Water Tank Cleaning this Saturday"
                   value={createTitle}
                   onChange={(e) => setCreateTitle(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Audience</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Audience</label>
                   <select
                     value={createAudience}
                     onChange={(e) => setCreateAudience(e.target.value as NoticeAudience)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="all">All</option>
                     <option value="residents">Residents</option>
@@ -582,11 +582,11 @@ function NoticesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Priority</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                   <select
                     value={createPriority}
                     onChange={(e) => setCreatePriority(e.target.value as NoticePriority)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="standard">Standard</option>
                     <option value="important">Important</option>
@@ -596,11 +596,11 @@ function NoticesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Status</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Status</label>
                   <select
                     value={createStatus}
                     onChange={(e) => setCreateStatus(e.target.value as NoticeStatus)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
@@ -609,17 +609,17 @@ function NoticesContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Expiration Date (Optional)</label>
+                <label className="block font-bold text-[#102A43] mb-1">Expiration Date (Optional)</label>
                 <input
                   type="date"
                   value={createExpiresAt}
                   onChange={(e) => setCreateExpiresAt(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Message Body <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -627,12 +627,12 @@ function NoticesContent() {
                   placeholder="Enter notice details, instructions, or rules for residents..."
                   value={createBody}
                   onChange={(e) => setCreateBody(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -659,11 +659,11 @@ function NoticesContent() {
       {showEditModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Edit Bulletin Notice</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Edit Bulletin Notice</h3>
               <button
                 onClick={() => setShowEditModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -671,25 +671,25 @@ function NoticesContent() {
 
             <form onSubmit={handleUpdateNotice} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Title <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Audience</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Audience</label>
                   <select
                     value={editAudience}
                     onChange={(e) => setEditAudience(e.target.value as NoticeAudience)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="all">All</option>
                     <option value="residents">Residents</option>
@@ -699,11 +699,11 @@ function NoticesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Priority</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                   <select
                     value={editPriority}
                     onChange={(e) => setEditPriority(e.target.value as NoticePriority)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="standard">Standard</option>
                     <option value="important">Important</option>
@@ -713,11 +713,11 @@ function NoticesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Status</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Status</label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as NoticeStatus)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
@@ -727,29 +727,29 @@ function NoticesContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Expiration Date</label>
+                <label className="block font-bold text-[#102A43] mb-1">Expiration Date</label>
                 <input
                   type="date"
                   value={editExpiresAt}
                   onChange={(e) => setEditExpiresAt(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Message Body <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   rows={4}
                   value={editBody}
                   onChange={(e) => setEditBody(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -779,7 +779,7 @@ export default function NoticesPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#5A7184]">
+        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#64748B]">
           Loading notice board...
         </div>
       }

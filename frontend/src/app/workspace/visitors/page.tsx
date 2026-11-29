@@ -271,15 +271,15 @@ function VisitorsContent() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#D8E3EF]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
             Hostel Security & Access Control
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
             Visitor Passes & Logs
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isTenant
               ? 'Pre-register expected guests and track visitor access to your residence.'
               : 'Monitor gate security, record guest check-ins, check-outs, and verify host residents.'}
@@ -321,7 +321,7 @@ function VisitorsContent() {
       )}
 
       {/* Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!isTenant && properties.length > 1 && (
             <select
@@ -330,7 +330,7 @@ function VisitorsContent() {
                 setSelectedPropertyId(e.target.value);
                 setPage(1);
               }}
-              className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+              className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
             >
               <option value="all">All Properties ({properties.length})</option>
               {properties.map((p) => (
@@ -347,7 +347,7 @@ function VisitorsContent() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
           >
             <option value="all">All Statuses</option>
             <option value="expected">Expected</option>
@@ -357,25 +357,25 @@ function VisitorsContent() {
           </select>
         </div>
 
-        <div className="text-xs font-semibold text-[#5A7184]">
+        <div className="text-xs font-semibold text-[#64748B]">
           Showing {visitors.length} of {visitorTotal} visitor passes
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-[#D8E3EF] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
         {isLoading && visitors.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             Loading visitor records...
           </div>
         ) : visitors.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             No visitor records found matching your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] text-[#20344D] font-bold uppercase tracking-wider">
+              <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] text-[#172B4D] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Visitor Name</th>
                   <th className="px-4 py-3">Host Resident</th>
@@ -386,59 +386,59 @@ function VisitorsContent() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAF3FB]">
+              <tbody className="divide-y divide-[#EFF6FF]">
                 {visitors.map((v) => (
-                  <tr key={v.id} className="hover:bg-[#F5F9FD] transition-colors">
+                  <tr key={v.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-bold text-sm text-[#0B1F3A] block">
+                      <span className="font-bold text-sm text-[#102A43] block">
                         {v.visitorName}
                       </span>
                       {v.contactNumber && (
-                        <span className="text-[11px] text-[#5A7184]">
+                        <span className="text-[11px] text-[#64748B]">
                           {v.contactNumber}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-medium text-[#0B1F3A] block">
+                      <span className="font-medium text-[#102A43] block">
                         {v.tenant?.fullName || 'Resident'}
                       </span>
                       {v.property?.name && (
-                        <span className="text-[11px] text-[#5A7184]">
+                        <span className="text-[11px] text-[#64748B]">
                           {v.property.name}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 max-w-xs">
-                      <span className="text-xs text-[#20344D] line-clamp-1">
+                      <span className="text-xs text-[#172B4D] line-clamp-1">
                         {v.purpose}
                       </span>
                       {v.notes && (
-                        <span className="text-[10px] text-[#5A7184] block truncate">
+                        <span className="text-[10px] text-[#64748B] block truncate">
                           Note: {v.notes}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-xs text-[#0B1F3A] block">
+                      <span className="text-xs text-[#102A43] block">
                         {formatDate(v.inAt)}
                       </span>
-                      <span className="text-[10px] text-[#5A7184]">
+                      <span className="text-[10px] text-[#64748B]">
                         {new Date(v.inAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {v.outAt ? (
                         <>
-                          <span className="text-xs text-[#0B1F3A] block">
+                          <span className="text-xs text-[#102A43] block">
                             {formatDate(v.outAt)}
                           </span>
-                          <span className="text-[10px] text-[#5A7184]">
+                          <span className="text-[10px] text-[#64748B]">
                             {new Date(v.outAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </>
                       ) : (
-                        <span className="text-[11px] text-[#5A7184] italic">Still inside</span>
+                        <span className="text-[11px] text-[#64748B] italic">Still inside</span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -448,7 +448,7 @@ function VisitorsContent() {
                       {v.status === 'expected' && (
                         <button
                           onClick={() => handleCheckIn(v.id)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#1769AA] text-[#13568C] hover:opacity-90 transition-opacity"
+                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-[#1D4ED8] hover:opacity-90 transition-opacity"
                         >
                           Check In
                         </button>
@@ -456,7 +456,7 @@ function VisitorsContent() {
                       {v.status === 'checked_in' && (
                         <button
                           onClick={() => handleCheckOut(v.id)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#1769AA] text-white hover:bg-[#0B1F3A] transition-colors"
+                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-white hover:bg-[#102A43] transition-colors"
                         >
                           Check Out
                         </button>
@@ -468,7 +468,7 @@ function VisitorsContent() {
                           setUpdateNotes(v.notes || '');
                           setShowUpdateModal(true);
                         }}
-                        className="text-xs font-semibold px-2 py-1 rounded border border-[#D8E3EF] text-[#20344D] hover:bg-[#F5F9FD]"
+                        className="text-xs font-semibold px-2 py-1 rounded border border-[#E2E8F0] text-[#172B4D] hover:bg-[#F8FAFC]"
                       >
                         Edit
                       </button>
@@ -482,21 +482,21 @@ function VisitorsContent() {
 
         {/* Pagination */}
         {visitorTotal > 10 && (
-          <div className="p-3 border-t border-[#D8E3EF] flex items-center justify-between">
+          <div className="p-3 border-t border-[#E2E8F0] flex items-center justify-between">
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               ← Previous
             </button>
-            <span className="text-xs text-[#5A7184]">
+            <span className="text-xs text-[#64748B]">
               Page {page} of {Math.ceil(visitorTotal / 10)}
             </span>
             <button
               disabled={page * 10 >= visitorTotal}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               Next →
             </button>
@@ -508,11 +508,11 @@ function VisitorsContent() {
       {showRegisterModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Register Visitor Pass</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Register Visitor Pass</h3>
               <button
                 onClick={() => setShowRegisterModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -520,13 +520,13 @@ function VisitorsContent() {
 
             <form onSubmit={handleRegisterVisitor} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Property <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={regPropertyId}
                   onChange={(e) => setRegPropertyId(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 >
                   {properties.map((p) => (
@@ -539,13 +539,13 @@ function VisitorsContent() {
 
               {!isTenant && tenants.length > 0 && (
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Host Resident <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={regTenantId}
                     onChange={(e) => setRegTenantId(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   >
                     {tenants.map((t) => (
@@ -558,7 +558,7 @@ function VisitorsContent() {
               )}
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Visitor Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -566,14 +566,14 @@ function VisitorsContent() {
                   placeholder="e.g. Anand Sharma (Parent / Friend)"
                   value={regVisitorName}
                   onChange={(e) => setRegVisitorName(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Contact Phone
                   </label>
                   <input
@@ -581,24 +581,24 @@ function VisitorsContent() {
                     placeholder="e.g. +91 9876543210"
                     value={regContactNumber}
                     onChange={(e) => setRegContactNumber(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Expected Arrival Time
                   </label>
                   <input
                     type="datetime-local"
                     value={regInAt}
                     onChange={(e) => setRegInAt(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Purpose of Visit <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -606,12 +606,12 @@ function VisitorsContent() {
                   placeholder="e.g. Family visit / Book delivery"
                   value={regPurpose}
                   onChange={(e) => setRegPurpose(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -638,11 +638,11 @@ function VisitorsContent() {
       {showUpdateModal && selectedVisitorForUpdate && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Update Visitor Record</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Update Visitor Record</h3>
               <button
                 onClick={() => setShowUpdateModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -650,20 +650,20 @@ function VisitorsContent() {
 
             <form onSubmit={handleUpdateStatus} className="space-y-4 text-xs">
               <div>
-                <span className="text-[11px] font-bold text-[#5A7184] uppercase block">
+                <span className="text-[11px] font-bold text-[#64748B] uppercase block">
                   Visitor
                 </span>
-                <span className="font-bold text-sm text-[#0B1F3A] block mt-0.5">
+                <span className="font-bold text-sm text-[#102A43] block mt-0.5">
                   {selectedVisitorForUpdate.visitorName}
                 </span>
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Status</label>
+                <label className="block font-bold text-[#102A43] mb-1">Status</label>
                 <select
                   value={updateStatus}
                   onChange={(e) => setUpdateStatus(e.target.value as VisitorStatus)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 >
                   <option value="expected">Expected</option>
                   <option value="checked_in">Checked In</option>
@@ -673,17 +673,17 @@ function VisitorsContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Gate Notes / Security Remarks</label>
+                <label className="block font-bold text-[#102A43] mb-1">Gate Notes / Security Remarks</label>
                 <textarea
                   rows={3}
                   value={updateNotes}
                   onChange={(e) => setUpdateNotes(e.target.value)}
                   placeholder="e.g. Visitor left ID card at security desk..."
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -713,7 +713,7 @@ export default function VisitorsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#5A7184]">
+        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#64748B]">
           Loading visitor passes...
         </div>
       }

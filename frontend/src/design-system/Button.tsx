@@ -29,38 +29,38 @@ export const Button: React.FC<ButtonProps> = ({
   let variantClasses = '';
   switch (variant) {
     case 'primary':
-      // Brand Blue #1769AA with active/hover states
+      // Primary Blue #2563EB with active/hover states
       variantClasses =
-        'bg-[#1769AA] hover:bg-[#13568C] text-white shadow-xs focus-visible:ring-2 focus-visible:ring-[#1769AA] focus-visible:ring-offset-2 active:bg-[#0E426D]';
+        'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-xs focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:bg-[#1E40AF]';
       break;
 
     case 'secondary':
-      // Secondary Action: Light Blue #EAF3FB or Blue Tint #F5F9FD
+      // Secondary Action: White background with subtle border
       variantClasses =
-        'bg-[#EAF3FB] hover:bg-[#D8E3EF] text-[#0B1F3A] border border-[#D8E3EF] shadow-xs focus-visible:ring-2 focus-visible:ring-[#1769AA] active:bg-[#CBDDF2]';
+        'bg-white hover:bg-[#F8FAFC] text-[#172B4D] border border-[#E2E8F0] shadow-xs focus-visible:ring-2 focus-visible:ring-[#2563EB] active:bg-[#EFF6FF]';
       break;
 
     case 'outline':
-      // Border #D8E3EF on white canvas
+      // Border #E2E8F0 on white canvas
       variantClasses =
-        'bg-white hover:bg-[#F5F9FD] text-[#0B1F3A] border border-[#D8E3EF] shadow-xs focus-visible:ring-2 focus-visible:ring-[#1769AA] active:bg-[#EAF3FB]';
+        'bg-white hover:bg-[#F8FAFC] text-[#172B4D] border border-[#E2E8F0] shadow-xs focus-visible:ring-2 focus-visible:ring-[#2563EB] active:bg-[#EFF6FF]';
       break;
 
     case 'ghost':
       // Restrained ghost button
       variantClasses =
-        'bg-transparent hover:bg-[#EAF3FB] text-[#20344D] hover:text-[#0B1F3A] focus-visible:ring-2 focus-visible:ring-[#1769AA]';
+        'bg-transparent hover:bg-[#EFF6FF] text-[#64748B] hover:text-[#102A43] focus-visible:ring-2 focus-visible:ring-[#2563EB]';
       break;
 
     case 'hero-cta':
       // Editorial Primary CTA
       variantClasses =
-        'bg-[#1769AA] hover:bg-[#13568C] text-white shadow-sm border border-transparent font-semibold active:bg-[#0E426D]';
+        'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm border border-transparent font-semibold active:bg-[#1E40AF]';
       break;
 
     case 'danger':
       variantClasses =
-        'bg-red-600 hover:bg-red-700 text-white shadow-xs focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 active:bg-red-800';
+        'bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-xs focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2 active:bg-[#991B1B]';
       break;
   }
 

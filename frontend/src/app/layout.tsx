@@ -24,17 +24,17 @@ export default function RootLayout({
       signUpUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL || '/sign-up'}
       appearance={{
         variables: {
-          colorPrimary: '#1769AA',
+          colorPrimary: '#2563EB',
           borderRadius: '0.5rem',
           fontFamily: 'inherit',
         },
         elements: {
-          card: 'rounded-xl shadow-xs border border-[#D8E3EF] bg-white',
-          formButtonPrimary: 'bg-[#1769AA] hover:bg-[#13568C] text-white font-medium rounded-lg',
-          headerTitle: 'text-[#0B1F3A] font-bold text-xl',
-          headerSubtitle: 'text-[#20344D] text-xs',
-          socialButtonsBlockButton: 'rounded-lg border border-[#D8E3EF] hover:bg-[#F5F9FD]',
-          footerActionLink: 'text-[#1769AA] hover:text-[#13568C] font-semibold',
+          card: 'rounded-xl shadow-xs border border-[#E2E8F0] bg-white',
+          formButtonPrimary: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium rounded-lg',
+          headerTitle: 'text-[#102A43] font-bold text-xl',
+          headerSubtitle: 'text-[#172B4D] text-xs',
+          socialButtonsBlockButton: 'rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC]',
+          footerActionLink: 'text-[#2563EB] hover:text-[#1D4ED8] font-semibold',
         },
       }}
     >
@@ -42,7 +42,7 @@ export default function RootLayout({
         lang="en"
         className="h-full antialiased"
       >
-        <body className="min-h-full flex flex-col bg-white text-[#20344D]">
+        <body className="min-h-full flex flex-col bg-white text-[#172B4D]">
           <WorkspaceProvider>{children}</WorkspaceProvider>
         </body>
       </html>

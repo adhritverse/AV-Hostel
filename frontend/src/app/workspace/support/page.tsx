@@ -221,10 +221,10 @@ function SupportContent() {
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-[#D8E3EF] shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-xs">
         <div>
-          <h1 className="text-2xl font-bold text-[#0B1F3A]">Support & Help Desk</h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <h1 className="text-2xl font-bold text-[#102A43]">Support & Help Desk</h1>
+          <p className="text-sm text-[#64748B] mt-1">
             Submit service requests, report platform issues, and track official support resolutions.
           </p>
         </div>
@@ -249,15 +249,15 @@ function SupportContent() {
       )}
 
       {/* Filter toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#D8E3EF]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#E2E8F0]">
         <div className="flex flex-wrap items-center gap-3">
           {/* Status selector */}
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-semibold text-[#5A7184]">Status:</label>
+            <label className="text-xs font-semibold text-[#64748B]">Status:</label>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as SupportTicketStatus | 'all')}
-              className="text-xs p-1.5 border border-[#D8E3EF] rounded-lg bg-[#FAFDFB] font-medium"
+              className="text-xs p-1.5 border border-[#E2E8F0] rounded-lg bg-[#FAFDFB] font-medium"
             >
               {STATUSES.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -269,11 +269,11 @@ function SupportContent() {
 
           {/* Category selector */}
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-semibold text-[#5A7184]">Category:</label>
+            <label className="text-xs font-semibold text-[#64748B]">Category:</label>
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value as SupportTicketCategory | 'all')}
-              className="text-xs p-1.5 border border-[#D8E3EF] rounded-lg bg-[#FAFDFB] font-medium"
+              className="text-xs p-1.5 border border-[#E2E8F0] rounded-lg bg-[#FAFDFB] font-medium"
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -285,11 +285,11 @@ function SupportContent() {
 
           {/* Priority selector */}
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-semibold text-[#5A7184]">Priority:</label>
+            <label className="text-xs font-semibold text-[#64748B]">Priority:</label>
             <select
               value={filterPriority}
               onChange={(e) => setFilterPriority(e.target.value as SupportTicketPriority | 'all')}
-              className="text-xs p-1.5 border border-[#D8E3EF] rounded-lg bg-[#FAFDFB] font-medium"
+              className="text-xs p-1.5 border border-[#E2E8F0] rounded-lg bg-[#FAFDFB] font-medium"
             >
               {PRIORITIES.map((p) => (
                 <option key={p.value} value={p.value}>
@@ -300,24 +300,24 @@ function SupportContent() {
           </div>
         </div>
 
-        <span className="text-xs text-[#5A7184]">
+        <span className="text-xs text-[#64748B]">
           Showing {tickets.length} of {pagination.total} tickets
         </span>
       </div>
 
       {/* Tickets listing */}
       {isLoading ? (
-        <div className="bg-white p-12 rounded-2xl border border-[#D8E3EF] text-center text-[#5A7184]">
-          <div className="animate-spin h-8 w-8 border-4 border-[#1769AA] border-t-transparent rounded-full mx-auto mb-4" />
+        <div className="bg-white p-12 rounded-2xl border border-[#E2E8F0] text-center text-[#64748B]">
+          <div className="animate-spin h-8 w-8 border-4 border-[#2563EB] border-t-transparent rounded-full mx-auto mb-4" />
           Loading support tickets...
         </div>
       ) : tickets.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border border-[#D8E3EF] text-center space-y-3">
-          <div className="h-12 w-12 rounded-full bg-[#F4F7F5] flex items-center justify-center mx-auto text-[#1769AA] font-bold text-xl">
+        <div className="bg-white p-12 rounded-2xl border border-[#E2E8F0] text-center space-y-3">
+          <div className="h-12 w-12 rounded-full bg-[#F4F7F5] flex items-center justify-center mx-auto text-[#2563EB] font-bold text-xl">
             💬
           </div>
-          <h3 className="font-bold text-base text-[#0B1F3A]">No support tickets found</h3>
-          <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+          <h3 className="font-bold text-base text-[#102A43]">No support tickets found</h3>
+          <p className="text-xs text-[#64748B] max-w-sm mx-auto">
             Need assistance or have questions regarding your hostel or platform features? Click Submit Support Ticket above.
           </p>
         </div>
@@ -326,15 +326,15 @@ function SupportContent() {
           {tickets.map((t) => (
             <div
               key={t.id}
-              className="bg-white p-4 rounded-xl border border-[#D8E3EF] hover:border-[#1769AA]/40 transition-colors shadow-xs"
+              className="bg-white p-4 rounded-xl border border-[#E2E8F0] hover:border-[#2563EB]/40 transition-colors shadow-xs"
             >
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1 max-w-2xl">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-[#1769AA]">
+                    <span className="font-mono text-xs font-bold text-[#2563EB]">
                       {t.ticketNumber}
                     </span>
-                    <h3 className="font-bold text-sm text-[#0B1F3A]">{t.subject}</h3>
+                    <h3 className="font-bold text-sm text-[#102A43]">{t.subject}</h3>
                     <Badge variant="neutral">
                       {t.category}
                     </Badge>
@@ -343,14 +343,14 @@ function SupportContent() {
                     </Badge>
                   </div>
 
-                  <p className="text-xs text-[#5A7184] line-clamp-2">
+                  <p className="text-xs text-[#64748B] line-clamp-2">
                     {t.description}
                   </p>
 
-                  <div className="flex items-center gap-3 pt-1 text-[11px] text-[#5A7184] flex-wrap">
+                  <div className="flex items-center gap-3 pt-1 text-[11px] text-[#64748B] flex-wrap">
                     <span>Opened: {formatDate(t.createdAt)}</span>
                     {t.creator?.displayName && (
-                      <span>By: <span className="font-semibold text-[#0B1F3A]">{t.creator.displayName}</span></span>
+                      <span>By: <span className="font-semibold text-[#102A43]">{t.creator.displayName}</span></span>
                     )}
                     {t.scope && (
                       <span>Scope: <span className="font-mono">{t.scope}</span></span>
@@ -371,7 +371,7 @@ function SupportContent() {
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            <div className="flex justify-between items-center pt-4 px-2 text-xs text-[#5A7184]">
+            <div className="flex justify-between items-center pt-4 px-2 text-xs text-[#64748B]">
               <span>
                 Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
               </span>
@@ -401,9 +401,9 @@ function SupportContent() {
       {/* Create Support Ticket Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-[#D8E3EF] max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-lg font-bold text-[#0B1F3A]">Submit Support Ticket</h2>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-[#E2E8F0] max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-lg font-bold text-[#102A43]">Submit Support Ticket</h2>
               <button
                 onClick={() => setShowCreateModal(false)}
                 className="text-gray-400 hover:text-gray-600 text-lg font-bold"
@@ -414,13 +414,13 @@ function SupportContent() {
 
             <form onSubmit={handleCreateTicket} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Subject *</label>
+                <label className="block font-bold text-[#102A43] mb-1">Subject *</label>
                 <input
                   type="text"
                   value={newSubject}
                   onChange={(e) => setNewSubject(e.target.value)}
                   placeholder="Summary of issue or question (e.g., Booking refund verification query)"
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   minLength={3}
                   maxLength={200}
                   required
@@ -429,11 +429,11 @@ function SupportContent() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Category *</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Category *</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as SupportTicketCategory)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   >
                     <option value="general">General Enquiry</option>
@@ -446,11 +446,11 @@ function SupportContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Priority</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                   <select
                     value={newPriority}
                     onChange={(e) => setNewPriority(e.target.value as SupportTicketPriority)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -461,31 +461,31 @@ function SupportContent() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Scope / City (Optional)</label>
+                <label className="block font-bold text-[#102A43] mb-1">Scope / City (Optional)</label>
                 <input
                   type="text"
                   value={newScope}
                   onChange={(e) => setNewScope(e.target.value)}
                   placeholder="e.g. Pune, Bangalore, or Property Name"
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   maxLength={100}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Detailed Description *</label>
+                <label className="block font-bold text-[#102A43] mb-1">Detailed Description *</label>
                 <textarea
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   placeholder="Please provide full details, timestamps, or identifiers to help resolve your request."
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB] min-h-[120px]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB] min-h-[120px]"
                   minLength={5}
                   maxLength={3000}
                   required
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -511,18 +511,18 @@ function SupportContent() {
       {/* Ticket Details & Resolution Modal */}
       {activeTicket && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-[#D8E3EF] max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-start border-b border-[#D8E3EF] pb-3">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-[#E2E8F0] max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-start border-b border-[#E2E8F0] pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#1769AA]">
+                  <span className="font-mono text-xs font-bold text-[#2563EB]">
                     {activeTicket.ticketNumber}
                   </span>
                   <Badge variant={activeTicket.status === 'resolved' || activeTicket.status === 'closed' ? 'forest' : activeTicket.status === 'in_progress' ? 'lime' : 'neutral'}>
                     {activeTicket.status.replace('_', ' ')}
                   </Badge>
                 </div>
-                <h2 className="text-base font-bold text-[#0B1F3A] mt-1">{activeTicket.subject}</h2>
+                <h2 className="text-base font-bold text-[#102A43] mt-1">{activeTicket.subject}</h2>
               </div>
               <button
                 onClick={() => setActiveTicket(null)}
@@ -533,31 +533,31 @@ function SupportContent() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="bg-[#FAFDFB] p-3 rounded-xl border border-[#D8E3EF] space-y-1 text-[#5A7184]">
-                <div>Category: <span className="font-semibold text-[#0B1F3A] capitalize">{activeTicket.category}</span></div>
-                <div>Priority: <span className="font-semibold text-[#0B1F3A] capitalize">{activeTicket.priority}</span></div>
-                <div>Created: <span className="font-semibold text-[#0B1F3A]">{formatDate(activeTicket.createdAt)}</span></div>
+              <div className="bg-[#FAFDFB] p-3 rounded-xl border border-[#E2E8F0] space-y-1 text-[#64748B]">
+                <div>Category: <span className="font-semibold text-[#102A43] capitalize">{activeTicket.category}</span></div>
+                <div>Priority: <span className="font-semibold text-[#102A43] capitalize">{activeTicket.priority}</span></div>
+                <div>Created: <span className="font-semibold text-[#102A43]">{formatDate(activeTicket.createdAt)}</span></div>
                 {activeTicket.creator?.displayName && (
-                  <div>Requester: <span className="font-semibold text-[#0B1F3A]">{activeTicket.creator.displayName} ({activeTicket.creator.email})</span></div>
+                  <div>Requester: <span className="font-semibold text-[#102A43]">{activeTicket.creator.displayName} ({activeTicket.creator.email})</span></div>
                 )}
                 {activeTicket.scope && (
-                  <div>Scope: <span className="font-mono text-[#0B1F3A]">{activeTicket.scope}</span></div>
+                  <div>Scope: <span className="font-mono text-[#102A43]">{activeTicket.scope}</span></div>
                 )}
               </div>
 
               <div>
-                <h4 className="font-bold text-[#0B1F3A] mb-1">Description:</h4>
-                <div className="p-3 bg-white border border-[#D8E3EF] rounded-xl whitespace-pre-wrap text-[#4A5568]">
+                <h4 className="font-bold text-[#102A43] mb-1">Description:</h4>
+                <div className="p-3 bg-white border border-[#E2E8F0] rounded-xl whitespace-pre-wrap text-[#4A5568]">
                   {activeTicket.description}
                 </div>
               </div>
 
               {activeTicket.resolutionNotes && (
-                <div className="p-3 bg-[#EAF3FB] rounded-xl border border-[#1769AA]/20 space-y-1">
-                  <h4 className="font-bold text-[#1769AA]">Resolution Summary:</h4>
-                  <p className="text-[#1769AA] whitespace-pre-wrap">{activeTicket.resolutionNotes}</p>
+                <div className="p-3 bg-[#EFF6FF] rounded-xl border border-[#2563EB]/20 space-y-1">
+                  <h4 className="font-bold text-[#2563EB]">Resolution Summary:</h4>
+                  <p className="text-[#2563EB] whitespace-pre-wrap">{activeTicket.resolutionNotes}</p>
                   {activeTicket.resolvedAt && (
-                    <div className="text-[10px] text-[#5A7184] pt-1">
+                    <div className="text-[10px] text-[#64748B] pt-1">
                       Resolved on {formatDate(activeTicket.resolvedAt)}
                     </div>
                   )}
@@ -566,16 +566,16 @@ function SupportContent() {
 
               {/* Staff update actions (Super Admin / Platform Manager) */}
               {isStaff ? (
-                <form onSubmit={handleUpdateTicketByStaff} className="p-4 bg-[#F4F7F5] rounded-xl border border-[#D8E3EF] space-y-3 mt-4">
-                  <h4 className="font-bold text-[#0B1F3A] text-xs">Staff Management & Resolution</h4>
+                <form onSubmit={handleUpdateTicketByStaff} className="p-4 bg-[#F4F7F5] rounded-xl border border-[#E2E8F0] space-y-3 mt-4">
+                  <h4 className="font-bold text-[#102A43] text-xs">Staff Management & Resolution</h4>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-bold text-[#0B1F3A] mb-1">Update Status</label>
+                      <label className="block font-bold text-[#102A43] mb-1">Update Status</label>
                       <select
                         value={updateStatus}
                         onChange={(e) => setUpdateStatus(e.target.value as SupportTicketStatus)}
-                        className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                        className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                       >
                         <option value="open">Open</option>
                         <option value="in_progress">In Progress</option>
@@ -586,11 +586,11 @@ function SupportContent() {
                     </div>
 
                     <div>
-                      <label className="block font-bold text-[#0B1F3A] mb-1">Update Priority</label>
+                      <label className="block font-bold text-[#102A43] mb-1">Update Priority</label>
                       <select
                         value={updatePriority}
                         onChange={(e) => setUpdatePriority(e.target.value as SupportTicketPriority)}
-                        className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                        className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -601,22 +601,22 @@ function SupportContent() {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-[#0B1F3A] mb-1">Resolution Notes (Visible to Requester)</label>
+                    <label className="block font-bold text-[#102A43] mb-1">Resolution Notes (Visible to Requester)</label>
                     <textarea
                       value={resolutionNotes}
                       onChange={(e) => setResolutionNotes(e.target.value)}
                       placeholder="Explain resolution steps taken or outcome for the user..."
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white min-h-[60px]"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white min-h-[60px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-bold text-[#0B1F3A] mb-1">Internal Notes (Staff Only)</label>
+                    <label className="block font-bold text-[#102A43] mb-1">Internal Notes (Staff Only)</label>
                     <textarea
                       value={internalNotes}
                       onChange={(e) => setInternalNotes(e.target.value)}
                       placeholder="Internal audit remarks or operational logs..."
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white min-h-[50px]"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white min-h-[50px]"
                     />
                   </div>
 
@@ -648,7 +648,7 @@ function SupportContent() {
               )}
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[#D8E3EF]">
+            <div className="flex justify-end pt-3 border-t border-[#E2E8F0]">
               <Button
                 variant="secondary"
                 size="sm"

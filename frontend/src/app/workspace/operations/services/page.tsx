@@ -198,14 +198,14 @@ function ServicesContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               Hostel Services & Operations
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
             Housekeeping, Food & Laundry
           </h1>
-          <p className="text-xs text-[#5A7184] mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             Manage routine property cleaning, mess / catering operations, and tenant laundry requests.
           </p>
         </div>
@@ -238,13 +238,13 @@ function ServicesContent() {
       )}
 
       {/* Property Selector Bar */}
-      <Card className="p-4 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <Card className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <div className="flex items-center gap-3 text-xs">
-          <label className="font-semibold text-[#5A7184]">Select Property:</label>
+          <label className="font-semibold text-[#64748B]">Select Property:</label>
           <select
             value={selectedPropertyId}
             onChange={(e) => setSelectedPropertyId(e.target.value)}
-            className="bg-slate-50 border border-[#D8E3EF] rounded-lg px-3 py-1.5 text-xs text-slate-800 font-medium"
+            className="bg-slate-50 border border-[#E2E8F0] rounded-lg px-3 py-1.5 text-xs text-slate-800 font-medium"
           >
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
@@ -256,11 +256,11 @@ function ServicesContent() {
       </Card>
 
       {/* Tabs */}
-      <div className="flex border-b border-[#D8E3EF] gap-6 text-xs font-semibold">
+      <div className="flex border-b border-[#E2E8F0] gap-6 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('housekeeping')}
           className={`pb-3 transition-colors ${
-            activeTab === 'housekeeping' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'housekeeping' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Housekeeping & Cleaning
@@ -268,7 +268,7 @@ function ServicesContent() {
         <button
           onClick={() => setActiveTab('food')}
           className={`pb-3 transition-colors ${
-            activeTab === 'food' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'food' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Food & Mess Services
@@ -276,7 +276,7 @@ function ServicesContent() {
         <button
           onClick={() => setActiveTab('laundry')}
           className={`pb-3 transition-colors ${
-            activeTab === 'laundry' ? 'text-[#1769AA] border-b-2 border-[#1769AA]' : 'text-[#5A7184]'
+            activeTab === 'laundry' ? 'text-[#2563EB] border-b-2 border-[#2563EB]' : 'text-[#64748B]'
           }`}
         >
           Laundry Services
@@ -285,20 +285,20 @@ function ServicesContent() {
 
       {/* Tab 1: Housekeeping */}
       {activeTab === 'housekeeping' && (
-        <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#1769AA]">Cleaning Tasks</h2>
-            <span className="text-xs text-[#5A7184]">{housekeepingTasks.length} tasks scheduled</span>
+            <h2 className="text-base font-bold text-[#2563EB]">Cleaning Tasks</h2>
+            <span className="text-xs text-[#64748B]">{housekeepingTasks.length} tasks scheduled</span>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">Loading tasks...</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">Loading tasks...</div>
           ) : housekeepingTasks.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">No housekeeping tasks scheduled for this property.</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">No housekeeping tasks scheduled for this property.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-[#D8E3EF] text-[#5A7184]">
+                <thead className="bg-slate-50 border-b border-[#E2E8F0] text-[#64748B]">
                   <tr>
                     <th className="py-2.5 px-3">Date</th>
                     <th className="py-2.5 px-3">Task & Location</th>
@@ -307,7 +307,7 @@ function ServicesContent() {
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E3EF]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {housekeepingTasks.map((t) => (
                     <tr key={t._id} className="hover:bg-slate-50/50">
                       <td className="py-3 px-3">{formatDate(t.scheduledDate)}</td>
@@ -341,11 +341,11 @@ function ServicesContent() {
 
       {/* Tab 2: Food & Mess Config */}
       {activeTab === 'food' && (
-        <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4 border-b pb-3">
             <div>
-              <h2 className="text-base font-bold text-[#1769AA]">Food & Meal Operations</h2>
-              <p className="text-xs text-[#5A7184]">Property dining schedules, diet offerings, and mess configuration.</p>
+              <h2 className="text-base font-bold text-[#2563EB]">Food & Meal Operations</h2>
+              <p className="text-xs text-[#64748B]">Property dining schedules, diet offerings, and mess configuration.</p>
             </div>
             {isStaffOrOwner && !isEditingFood && (
               <Button size="sm" onClick={() => setIsEditingFood(true)}>
@@ -403,13 +403,13 @@ function ServicesContent() {
           ) : (
             <div className="space-y-3 text-xs">
               <div className="flex items-center gap-3">
-                <span className="font-semibold text-[#5A7184]">Service Status:</span>
+                <span className="font-semibold text-[#64748B]">Service Status:</span>
                 <Badge variant={foodConfig?.isFoodServiceEnabled ? 'success' : 'neutral'} size="sm">
                   {foodConfig?.isFoodServiceEnabled ? 'Active' : 'Disabled'}
                 </Badge>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-semibold text-[#5A7184]">Model:</span>
+                <span className="font-semibold text-[#64748B]">Model:</span>
                 <span className="text-slate-900 font-medium capitalize">
                   {foodConfig?.serviceType?.replace('_', ' ') || 'None'}
                 </span>
@@ -427,20 +427,20 @@ function ServicesContent() {
 
       {/* Tab 3: Laundry Services */}
       {activeTab === 'laundry' && (
-        <Card className="p-6 bg-white border border-[#D8E3EF] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <Card className="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#1769AA]">Laundry Requests</h2>
-            <span className="text-xs text-[#5A7184]">{laundryRequests.length} requests</span>
+            <h2 className="text-base font-bold text-[#2563EB]">Laundry Requests</h2>
+            <span className="text-xs text-[#64748B]">{laundryRequests.length} requests</span>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">Loading laundry requests...</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">Loading laundry requests...</div>
           ) : laundryRequests.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#5A7184]">No laundry requests logged.</div>
+            <div className="py-8 text-center text-xs text-[#64748B]">No laundry requests logged.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-[#D8E3EF] text-[#5A7184]">
+                <thead className="bg-slate-50 border-b border-[#E2E8F0] text-[#64748B]">
                   <tr>
                     <th className="py-2.5 px-3">Received At</th>
                     <th className="py-2.5 px-3">Type & Clothes</th>
@@ -448,7 +448,7 @@ function ServicesContent() {
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E3EF]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {laundryRequests.map((lr) => (
                     <tr key={lr._id} className="hover:bg-slate-50/50">
                       <td className="py-3 px-3">{formatDate(lr.receivedAt)}</td>
@@ -491,7 +491,7 @@ function ServicesContent() {
       {showCreateTaskModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <Card className="w-full max-w-md bg-white rounded-2xl p-6 border shadow-xl">
-            <h3 className="text-base font-bold text-[#1769AA] mb-3">Schedule Housekeeping Task</h3>
+            <h3 className="text-base font-bold text-[#2563EB] mb-3">Schedule Housekeeping Task</h3>
             <form onSubmit={handleCreateHousekeeping} className="space-y-3 text-xs">
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Title *</label>
@@ -560,7 +560,7 @@ function ServicesContent() {
       {showCreateLaundryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <Card className="w-full max-w-md bg-white rounded-2xl p-6 border shadow-xl">
-            <h3 className="text-base font-bold text-[#1769AA] mb-3">New Laundry Request</h3>
+            <h3 className="text-base font-bold text-[#2563EB] mb-3">New Laundry Request</h3>
             <form onSubmit={handleCreateLaundry} className="space-y-3 text-xs">
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Number of Clothes *</label>
@@ -614,7 +614,7 @@ function ServicesContent() {
 
 export default function ServicesPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-xs text-[#5A7184]">Loading Services...</div>}>
+    <Suspense fallback={<div className="p-6 text-xs text-[#64748B]">Loading Services...</div>}>
       <ServicesContent />
     </Suspense>
   );

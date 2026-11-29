@@ -1,52 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  /* 7.1 Brand Direction: AV Hostel Tokens */
+  /* AV Hostel Premium SaaS Design Tokens */
   --color-canvas: #FFFFFF;
-  --color-navy: #0B1F3A;
-  --color-brand-blue: #1769AA;
-  --color-brand-blue-hover: #13568C;
-  --color-secondary-blue: #2F80C3;
-  --color-secondary-blue-hover: #256ba6;
-  --color-light-blue: #EAF3FB;
-  --color-blue-tint: #F5F9FD;
-  --color-border: #D8E3EF;
-  --color-body-text: #20344D;
+  --color-main-bg: #F8FAFC;
+  --color-navy: #102A43;
+  --color-brand-blue: #2563EB;
+  --color-brand-blue-hover: #1D4ED8;
+  --color-secondary-blue: #3B82F6;
+  --color-secondary-blue-hover: #2563EB;
+  --color-light-blue: #EFF6FF;
+  --color-blue-tint: #F8FAFC;
+  --color-border: #E2E8F0;
+  --color-body-text: #172B4D;
+  --color-secondary-text: #64748B;
+  --color-muted-text: #94A3B8;
+
+  /* Semantic Status Colors */
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+  --color-info: #0284C7;
 
   /* Backward Compatibility Aliases for Design System */
   --color-surface-base: #FFFFFF;
-  --color-surface-soft: #F5F9FD;
-  --color-surface-muted: #EAF3FB;
-  --color-surface-border: #D8E3EF;
-  --color-surface-border-subtle: rgba(216, 227, 239, 0.6);
-  --color-text-main: #0B1F3A;
-  --color-text-muted: #20344D;
-  --color-text-subtle: #5A7184;
+  --color-surface-soft: #F8FAFC;
+  --color-surface-muted: #EFF6FF;
+  --color-surface-border: #E2E8F0;
+  --color-surface-border-subtle: rgba(226, 232, 240, 0.8);
+  --color-text-main: #102A43;
+  --color-text-muted: #172B4D;
+  --color-text-subtle: #64748B;
   --color-text-inverse: #FFFFFF;
 
   /* Legacy aliases mapped cleanly */
-  --color-forest: #0B1F3A;
-  --color-forest-dark: #0B1F3A;
-  --color-forest-light: #1769AA;
-  --color-forest-surface: #EAF3FB;
-  --color-lime: #1769AA;
-  --color-lime-hover: #13568C;
-  --color-lime-muted: #EAF3FB;
-  --color-lime-dark: #0B1F3A;
+  --color-forest: #102A43;
+  --color-forest-dark: #102A43;
+  --color-forest-light: #2563EB;
+  --color-forest-surface: #EFF6FF;
+  --color-lime: #2563EB;
+  --color-lime-hover: #1D4ED8;
+  --color-lime-muted: #EFF6FF;
+  --color-lime-dark: #102A43;
 
-  /* Responsive Typography Clamps (SRS §7.2) */
-  --text-heading: clamp(1.875rem, 3.5vw + 1rem, 3.5rem);   /* 30px - 56px */
-  --text-subheading: clamp(1rem, 1.25vw + 0.75rem, 1.5rem); /* 16px - 24px */
+  /* Responsive Typography Clamps */
+  --text-heading: clamp(1.75rem, 3vw + 1rem, 2.5rem);      /* 28px - 40px */
+  --text-subheading: clamp(1rem, 1vw + 0.75rem, 1.25rem);  /* 16px - 20px */
   --text-description: clamp(0.875rem, 0.4vw + 0.75rem, 1rem); /* 14px - 16px */
 
-  /* 7.3 Restrained Geometry & Radii */
+  /* SaaS Geometry & Radii */
   --radius-sm: 0.375rem; /* 6px */
   --radius-md: 0.5rem;   /* 8px */
   --radius-lg: 0.75rem;  /* 12px */
   --radius-card: 0.75rem; /* 12px */
   --radius-pill: 9999px;
 
-  /* 7.3 Accessibility */
+  /* Touch & Layout Targets */
   --min-touch-target: 44px;
   --content-max-width: 1280px;
 
@@ -79,35 +88,35 @@
 }
 
 body {
-  background-color: #FFFFFF;
-  color: #20344D;
+  background-color: var(--color-main-bg, #F8FAFC);
+  color: var(--color-body-text, #172B4D);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Three Core Typography Tiers (SRS §7.2) */
+/* Three Core Typography Tiers */
 .font-heading {
   font-size: var(--text-heading);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: #0B1F3A;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #102A43;
 }
 
 .font-subheading {
   font-size: var(--text-subheading);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -0.015em;
-  color: #0B1F3A;
+  letter-spacing: -0.01em;
+  color: #102A43;
 }
 
 .font-description {
   font-size: var(--text-description);
   font-weight: 400;
   line-height: 1.6;
-  color: #20344D;
+  color: #64748B;
 }
 
 /* Responsive Container with consistent gutters (SRS §7.3) */

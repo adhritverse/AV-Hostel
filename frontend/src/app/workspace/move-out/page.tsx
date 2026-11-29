@@ -228,15 +228,15 @@ function MoveOutContent() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#D8E3EF]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
             Tenancy Conclusion & Deposit Settlement
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
             Move-Out & Checkout Requests
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isTenant
               ? 'Submit departure notices, schedule room handover inspections, and provide refund bank details.'
               : 'Process departure requests, verify room checkout conditions, and track security deposit refunds.'}
@@ -280,7 +280,7 @@ function MoveOutContent() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!isTenant && properties.length > 1 && (
             <select
@@ -289,7 +289,7 @@ function MoveOutContent() {
                 setSelectedPropertyId(e.target.value);
                 setPage(1);
               }}
-              className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+              className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
             >
               <option value="all">All Properties ({properties.length})</option>
               {properties.map((p) => (
@@ -306,7 +306,7 @@ function MoveOutContent() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
           >
             <option value="all">All Request Statuses</option>
             <option value="submitted">Submitted</option>
@@ -318,25 +318,25 @@ function MoveOutContent() {
           </select>
         </div>
 
-        <div className="text-xs font-semibold text-[#5A7184]">
+        <div className="text-xs font-semibold text-[#64748B]">
           Showing {requests.length} of {requestTotal} requests
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-[#D8E3EF] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
         {isLoading && requests.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             Loading move-out requests...
           </div>
         ) : requests.length === 0 ? (
-          <div className="text-center py-12 text-[#5A7184] text-sm">
+          <div className="text-center py-12 text-[#64748B] text-sm">
             No move-out requests found matching the selected filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] text-[#20344D] font-bold uppercase tracking-wider">
+              <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] text-[#172B4D] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Resident</th>
                   <th className="px-4 py-3">Property</th>
@@ -347,38 +347,38 @@ function MoveOutContent() {
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAF3FB]">
+              <tbody className="divide-y divide-[#EFF6FF]">
                 {requests.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#F5F9FD] transition-colors">
+                  <tr key={r.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-bold text-sm text-[#0B1F3A] block">
+                      <span className="font-bold text-sm text-[#102A43] block">
                         {r.tenant?.fullName || 'Resident'}
                       </span>
                       {r.tenant?.phone && (
-                        <span className="text-[11px] text-[#5A7184]">
+                        <span className="text-[11px] text-[#64748B]">
                           {r.tenant.phone}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-xs text-[#0B1F3A]">
+                      <span className="text-xs text-[#102A43]">
                         {r.property?.name || 'Hostel Property'}
                       </span>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-bold text-xs text-[#1769AA] block">
+                      <span className="font-bold text-xs text-[#2563EB] block">
                         {formatDate(r.requestedExitDate)}
                       </span>
-                      <span className="text-[10px] text-[#5A7184]">
+                      <span className="text-[10px] text-[#64748B]">
                         Logged: {formatDate(r.createdAt)}
                       </span>
                     </td>
                     <td className="px-4 py-3 max-w-xs">
-                      <span className="text-xs text-[#20344D] line-clamp-2 block">
+                      <span className="text-xs text-[#172B4D] line-clamp-2 block">
                         {r.reason}
                       </span>
                       {r.reviewNotes && (
-                        <span className="text-[10px] text-[#1769AA] block mt-1">
+                        <span className="text-[10px] text-[#2563EB] block mt-1">
                           Review note: {r.reviewNotes}
                         </span>
                       )}
@@ -386,15 +386,15 @@ function MoveOutContent() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       {r.bankDetailsForRefund ? (
                         <div className="text-[11px]">
-                          <span className="font-mono text-[#0B1F3A] block">
+                          <span className="font-mono text-[#102A43] block">
                             A/C: {r.bankDetailsForRefund.accountNumber}
                           </span>
-                          <span className="text-[#5A7184] block">
+                          <span className="text-[#64748B] block">
                             IFSC: {r.bankDetailsForRefund.ifscCode}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[#5A7184] italic">Not provided</span>
+                        <span className="text-[11px] text-[#64748B] italic">Not provided</span>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -410,7 +410,7 @@ function MoveOutContent() {
                             setSettlementRef(r.settlementRef || '');
                             setShowReviewModal(true);
                           }}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                          className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                         >
                           Review →
                         </button>
@@ -444,21 +444,21 @@ function MoveOutContent() {
 
         {/* Pagination */}
         {requestTotal > 10 && (
-          <div className="p-3 border-t border-[#D8E3EF] flex items-center justify-between">
+          <div className="p-3 border-t border-[#E2E8F0] flex items-center justify-between">
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               ← Previous
             </button>
-            <span className="text-xs text-[#5A7184]">
+            <span className="text-xs text-[#64748B]">
               Page {page} of {Math.ceil(requestTotal / 10)}
             </span>
             <button
               disabled={page * 10 >= requestTotal}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+              className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
             >
               Next →
             </button>
@@ -470,11 +470,11 @@ function MoveOutContent() {
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Submit Move-Out Notice</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Submit Move-Out Notice</h3>
               <button
                 onClick={() => setShowSubmitModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -482,20 +482,20 @@ function MoveOutContent() {
 
             <form onSubmit={handleSubmitRequest} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Expected Exit Date <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="date"
                   value={reqExitDate}
                   onChange={(e) => setReqExitDate(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Reason for Moving Out <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -503,65 +503,65 @@ function MoveOutContent() {
                   placeholder="e.g. Completed semester / Relocating closer to college..."
                   value={reqReason}
                   onChange={(e) => setReqReason(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               {/* Bank Details for Refund */}
-              <div className="p-3 bg-[#FAFDFB] rounded-xl border border-[#EAF3FB] space-y-3">
-                <span className="block font-bold text-[#1769AA] text-xs uppercase tracking-wider">
+              <div className="p-3 bg-[#FAFDFB] rounded-xl border border-[#EFF6FF] space-y-3">
+                <span className="block font-bold text-[#2563EB] text-xs uppercase tracking-wider">
                   Bank Account for Deposit Settlement
                 </span>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-[#20344D] mb-1">Account Number</label>
+                    <label className="block font-medium text-[#172B4D] mb-1">Account Number</label>
                     <input
                       type="text"
                       placeholder="e.g. 123456789012"
                       value={reqAccountNo}
                       onChange={(e) => setReqAccountNo(e.target.value)}
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-[#20344D] mb-1">IFSC Code</label>
+                    <label className="block font-medium text-[#172B4D] mb-1">IFSC Code</label>
                     <input
                       type="text"
                       placeholder="e.g. HDFC0001234"
                       value={reqIfsc}
                       onChange={(e) => setReqIfsc(e.target.value)}
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-[#20344D] mb-1">Account Holder Name</label>
+                    <label className="block font-medium text-[#172B4D] mb-1">Account Holder Name</label>
                     <input
                       type="text"
                       placeholder="e.g. Rahul Sharma"
                       value={reqHolderName}
                       onChange={(e) => setReqHolderName(e.target.value)}
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-[#20344D] mb-1">Bank Name (Optional)</label>
+                    <label className="block font-medium text-[#172B4D] mb-1">Bank Name (Optional)</label>
                     <input
                       type="text"
                       placeholder="e.g. HDFC Bank"
                       value={reqBankName}
                       onChange={(e) => setReqBankName(e.target.value)}
-                      className="w-full p-2 border border-[#D8E3EF] rounded-lg bg-white"
+                      className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-white"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -588,11 +588,11 @@ function MoveOutContent() {
       {showReviewModal && selectedReqForReview && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Review Move-Out Request</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Review Move-Out Request</h3>
               <button
                 onClick={() => setShowReviewModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -600,20 +600,20 @@ function MoveOutContent() {
 
             <form onSubmit={handleReviewRequest} className="space-y-4 text-xs">
               <div>
-                <span className="text-[11px] font-bold text-[#5A7184] uppercase block">
+                <span className="text-[11px] font-bold text-[#64748B] uppercase block">
                   Resident
                 </span>
-                <span className="font-bold text-sm text-[#0B1F3A] block mt-0.5">
+                <span className="font-bold text-sm text-[#102A43] block mt-0.5">
                   {selectedReqForReview.tenant?.fullName || 'Resident'} • Exit Date: {formatDate(selectedReqForReview.requestedExitDate)}
                 </span>
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Action</label>
+                <label className="block font-bold text-[#102A43] mb-1">Action</label>
                 <select
                   value={reviewAction}
                   onChange={(e) => setReviewAction(e.target.value as 'approve' | 'reject' | 'complete' | 'cancel')}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 >
                   <option value="approve">Approve Move-Out</option>
                   <option value="reject">Reject Request</option>
@@ -624,7 +624,7 @@ function MoveOutContent() {
 
               {reviewAction === 'complete' && (
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Deposit Settlement Reference
                   </label>
                   <input
@@ -632,23 +632,23 @@ function MoveOutContent() {
                     placeholder="e.g. DEP-SETTLE-2026-0089"
                     value={settlementRef}
                     onChange={(e) => setSettlementRef(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Review Notes</label>
+                <label className="block font-bold text-[#102A43] mb-1">Review Notes</label>
                 <textarea
                   rows={3}
                   placeholder="Notes on room inspection, key return, or deposit deductions..."
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -678,7 +678,7 @@ export default function MoveOutPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#5A7184]">
+        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#64748B]">
           Loading move-out requests...
         </div>
       }

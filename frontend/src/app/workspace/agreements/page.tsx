@@ -272,15 +272,15 @@ function AgreementsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               {canManage ? 'Legal Compliance' : 'Rental Documents'}
             </span>
-            <span className="text-xs text-[#5A7184]">({total} records)</span>
+            <span className="text-xs text-[#64748B]">({total} records)</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
             {canManage ? 'Rental Agreements & Contracts' : 'My Rental Agreement'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#20344D] mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#172B4D] mt-1 max-w-2xl">
             {canManage
               ? 'Draft, track, attach signed legal documents, and manage validity periods for resident accommodation agreements.'
               : 'Review your formal resident stay contract, terms, effective dates, and view signed agreement documents.'}
@@ -327,8 +327,8 @@ function AgreementsContent() {
               onClick={() => setStatusFilter(tab)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-lg capitalize transition-colors ${
                 statusFilter === tab
-                  ? 'bg-white text-[#1769AA] shadow-xs'
-                  : 'text-[#20344D] hover:text-[#0B1F3A]'
+                  ? 'bg-white text-[#2563EB] shadow-xs'
+                  : 'text-[#172B4D] hover:text-[#102A43]'
               }`}
             >
               {tab === 'all' ? 'All Agreements' : tab}
@@ -339,16 +339,16 @@ function AgreementsContent() {
 
       {/* Agreements Listing */}
       {isLoading ? (
-        <div className="p-12 text-center text-[#5A7184] text-sm animate-pulse">
+        <div className="p-12 text-center text-[#64748B] text-sm animate-pulse">
           Loading agreements...
         </div>
       ) : agreements.length === 0 ? (
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#EAF3FB] text-[#1769AA] flex items-center justify-center mx-auto text-xl">
+          <div className="w-12 h-12 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto text-xl">
             📜
           </div>
-          <h3 className="font-bold text-base text-[#0B1F3A]">No Agreements Found</h3>
-          <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+          <h3 className="font-bold text-base text-[#102A43]">No Agreements Found</h3>
+          <p className="text-xs text-[#64748B] max-w-sm mx-auto">
             {canManage
               ? 'There are no agreements recorded in this filter view. Click "Create Agreement" to generate a contract.'
               : 'You do not currently have a rental agreement recorded.'}
@@ -362,38 +362,38 @@ function AgreementsContent() {
               variant="base"
               padding="md"
               rounded="card"
-              className="flex flex-col justify-between space-y-4 hover:border-[#1769AA] transition-colors"
+              className="flex flex-col justify-between space-y-4 hover:border-[#2563EB] transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-extrabold text-base text-[#0B1F3A]">
+                    <h3 className="font-extrabold text-base text-[#102A43]">
                       {agr.tenant?.fullName || 'Resident Tenant'}
                     </h3>
-                    <p className="text-xs text-[#5A7184] truncate">
+                    <p className="text-xs text-[#64748B] truncate">
                       {agr.property?.name || 'Property'} ({agr.property?.city})
                     </p>
                   </div>
                   {statusBadge(agr.status)}
                 </div>
 
-                <div className="space-y-1.5 text-xs text-[#20344D] bg-[#FAFDFB] p-3 rounded-xl border border-[#EAF3FB]">
+                <div className="space-y-1.5 text-xs text-[#172B4D] bg-[#FAFDFB] p-3 rounded-xl border border-[#EFF6FF]">
                   <div className="flex justify-between">
-                    <span className="text-[#5A7184]">Validity Period:</span>
-                    <span className="font-medium text-[#0B1F3A]">
+                    <span className="text-[#64748B]">Validity Period:</span>
+                    <span className="font-medium text-[#102A43]">
                       {formatDate(agr.startDate)} – {formatDate(agr.endDate)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5A7184]">Signed Document:</span>
-                    <span className="font-semibold text-[#1769AA]">
+                    <span className="text-[#64748B]">Signed Document:</span>
+                    <span className="font-semibold text-[#2563EB]">
                       {agr.hasDocument ? 'Attached & Signed' : 'Not Uploaded'}
                     </span>
                   </div>
                   {agr.signedAt && (
                     <div className="flex justify-between">
-                      <span className="text-[#5A7184]">Signed On:</span>
-                      <span className="text-[#5A7184]">{formatDate(agr.signedAt)}</span>
+                      <span className="text-[#64748B]">Signed On:</span>
+                      <span className="text-[#64748B]">{formatDate(agr.signedAt)}</span>
                     </div>
                   )}
                   {agr.terminatedAt && (
@@ -405,7 +405,7 @@ function AgreementsContent() {
                 </div>
 
                 {agr.termsSummary && (
-                  <p className="text-[11px] text-[#5A7184] line-clamp-2 px-1">
+                  <p className="text-[11px] text-[#64748B] line-clamp-2 px-1">
                     Terms: &quot;{agr.termsSummary}&quot;
                   </p>
                 )}
@@ -417,16 +417,16 @@ function AgreementsContent() {
                 )}
               </div>
 
-              <div className="pt-2 border-t border-[#EAF3FB] flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-2 border-t border-[#EFF6FF] flex flex-wrap items-center justify-between gap-2">
                 {agr.hasDocument ? (
                   <button
                     onClick={() => handleViewDocument(agr.id)}
-                    className="text-xs font-bold text-[#1769AA] hover:underline flex items-center gap-1"
+                    className="text-xs font-bold text-[#2563EB] hover:underline flex items-center gap-1"
                   >
                     View Document ↗
                   </button>
                 ) : (
-                  <span className="text-[11px] text-[#5A7184] italic">Pending Document</span>
+                  <span className="text-[11px] text-[#64748B] italic">Pending Document</span>
                 )}
 
                 {canManage && (
@@ -437,7 +437,7 @@ function AgreementsContent() {
                           setSelectedAgr(agr);
                           setShowAttachModal(true);
                         }}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EAF3FB] text-[#1769AA] hover:bg-[#D8E3EF] transition"
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB] hover:bg-[#E2E8F0] transition"
                       >
                         Attach Signed Copy
                       </button>
@@ -465,12 +465,12 @@ function AgreementsContent() {
       {/* Create Agreement Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-lg font-bold text-[#0B1F3A]">Draft Rental Agreement</h2>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-lg font-bold text-[#102A43]">Draft Rental Agreement</h2>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -478,14 +478,14 @@ function AgreementsContent() {
 
             <form onSubmit={handleCreateAgreement} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Resident Tenant *
                 </label>
                 <select
                   value={formTenantId}
                   onChange={(e) => setFormTenantId(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="">Select Resident...</option>
                   {tenants.map((t) => (
@@ -497,14 +497,14 @@ function AgreementsContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Hostel Property *
                 </label>
                 <select
                   value={formPropertyId}
                   onChange={(e) => setFormPropertyId(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -516,7 +516,7 @@ function AgreementsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     Start Date *
                   </label>
                   <input
@@ -524,12 +524,12 @@ function AgreementsContent() {
                     required
                     value={formStartDate}
                     onChange={(e) => setFormStartDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     End Date *
                   </label>
                   <input
@@ -537,25 +537,25 @@ function AgreementsContent() {
                     required
                     value={formEndDate}
                     onChange={(e) => setFormEndDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Agreement Terms Summary
                 </label>
                 <textarea
                   rows={3}
                   value={formTerms}
                   onChange={(e) => setFormTerms(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Document Asset Key (Optional)
                 </label>
                 <input
@@ -563,14 +563,14 @@ function AgreementsContent() {
                   value={formDocAssetId}
                   onChange={(e) => setFormDocAssetId(e.target.value)}
                   placeholder="e.g. docs/signed_agreement_2026.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
-                <span className="text-[11px] text-[#5A7184] block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   If provided, agreement will immediately activate as signed.
                 </span>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -596,25 +596,25 @@ function AgreementsContent() {
       {/* Attach Document Modal */}
       {showAttachModal && selectedAgr && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Attach Signed Document</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Attach Signed Document</h2>
               <button
                 onClick={() => setShowAttachModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleAttachDocument} className="space-y-4">
-              <p className="text-xs text-[#20344D]">
+              <p className="text-xs text-[#172B4D]">
                 Attaching a signed document activates the agreement for{' '}
-                <span className="font-bold text-[#0B1F3A]">{selectedAgr.tenant?.fullName || 'Resident'}</span>.
+                <span className="font-bold text-[#102A43]">{selectedAgr.tenant?.fullName || 'Resident'}</span>.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Document Asset ID / Cloudinary Key *
                 </label>
                 <input
@@ -623,11 +623,11 @@ function AgreementsContent() {
                   value={attachAssetId}
                   onChange={(e) => setAttachAssetId(e.target.value)}
                   placeholder="e.g. agreements/signed_contract_tenant_123.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -653,25 +653,25 @@ function AgreementsContent() {
       {/* Terminate Agreement Modal */}
       {showTerminateModal && selectedAgr && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Terminate Agreement</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Terminate Agreement</h2>
               <button
                 onClick={() => setShowTerminateModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleTerminateAgreement} className="space-y-4">
-              <p className="text-xs text-[#20344D]">
+              <p className="text-xs text-[#172B4D]">
                 Are you sure you want to terminate the agreement for{' '}
-                <span className="font-bold text-[#0B1F3A]">{selectedAgr.tenant?.fullName || 'Resident'}</span>?
+                <span className="font-bold text-[#102A43]">{selectedAgr.tenant?.fullName || 'Resident'}</span>?
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Termination Reason *
                 </label>
                 <textarea
@@ -680,11 +680,11 @@ function AgreementsContent() {
                   value={terminateReason}
                   onChange={(e) => setTerminateReason(e.target.value)}
                   placeholder="e.g. Mutual consent move-out, course completion"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -713,7 +713,7 @@ function AgreementsContent() {
 
 export default function AgreementsWorkspacePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-[#20344D]">Loading agreements...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#172B4D]">Loading agreements...</div>}>
       <AgreementsContent />
     </Suspense>
   );

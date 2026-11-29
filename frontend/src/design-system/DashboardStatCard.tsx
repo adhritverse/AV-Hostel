@@ -31,26 +31,26 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
   const getBadgeClass = (variant = 'slate') => {
     switch (variant) {
       case 'emerald':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-[#F0FDF4] text-[#16A34A] border-[#DCFCE7]';
       case 'amber':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-[#FFFBEB] text-[#D97706] border-[#FEF3C7]';
       case 'rose':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-[#FEF2F2] text-[#DC2626] border-[#FEE2E2]';
       case 'blue':
-        return 'bg-blue-50 text-[#1769AA] border-blue-200';
+        return 'bg-[#EFF6FF] text-[#2563EB] border-[#DBEAFE]';
       case 'slate':
       default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
+        return 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]';
     }
   };
 
   return (
     <div
-      className={`bg-white rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] p-5 flex flex-col justify-between transition-all hover:border-slate-300 ${className}`}
+      className={`bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_3px_rgb(0,0,0,0.03)] p-5 flex flex-col justify-between transition-all hover:border-slate-300 ${className}`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] truncate">
             {label}
           </span>
           {badge ? (
@@ -66,20 +66,20 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
           ) : null}
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-2">
-          <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+        <div className="mt-2.5 flex items-baseline justify-between gap-2">
+          <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#102A43]">
             {value}
           </div>
           {subValue && (
-            <div className="text-xs font-medium text-slate-500 truncate">{subValue}</div>
+            <div className="text-xs font-medium text-[#64748B] truncate">{subValue}</div>
           )}
         </div>
       </div>
 
       {(footerLabel || footerValue !== undefined) && (
         <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-          <span className="text-slate-500">{footerLabel}</span>
-          <span className={`font-semibold ${footerHighlight || 'text-slate-800'}`}>
+          <span className="text-[#64748B]">{footerLabel}</span>
+          <span className={`font-semibold ${footerHighlight || 'text-[#172B4D]'}`}>
             {footerValue}
           </span>
         </div>

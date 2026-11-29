@@ -206,14 +206,14 @@ export default function BookingsWorkspacePage() {
               <Badge variant="lime" dot>
                 {isOwner ? 'Owner Booking Desk' : 'Resident Reservations'}
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Role: {activeRoleKey || 'student_tenant'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               {isOwner ? 'Resident Booking Requests' : 'My Hostel Bookings'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               {isOwner
                 ? 'Review prospective tenant bed reservations, accept/reject requests, and track check-ins.'
                 : 'Track your room and bed reservations, confirmations, and stay schedules.'}
@@ -248,11 +248,11 @@ export default function BookingsWorkspacePage() {
         {/* Filter Toolbar */}
         <Card variant="base" padding="md" rounded="card" className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-[#0B1F3A]">Filter:</span>
+            <span className="text-xs font-bold text-[#102A43]">Filter:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs px-3 py-1.5 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+              className="text-xs px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
             >
               <option value="all">All Bookings ({total})</option>
               <option value="requested">Requested</option>
@@ -266,7 +266,7 @@ export default function BookingsWorkspacePage() {
 
           <button
             onClick={() => void loadBookings()}
-            className="text-xs text-[#1769AA] font-semibold hover:underline"
+            className="text-xs text-[#2563EB] font-semibold hover:underline"
           >
             ↻ Refresh List
           </button>
@@ -274,14 +274,14 @@ export default function BookingsWorkspacePage() {
 
         {/* Bookings List */}
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-[#5A7184]">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Loading booking records...
           </div>
         ) : (bookings || []).length === 0 ? (
           <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-3">
             <span className="text-4xl block">🛏️</span>
-            <h3 className="text-base font-bold text-[#0B1F3A]">No Bookings Found</h3>
-            <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+            <h3 className="text-base font-bold text-[#102A43]">No Bookings Found</h3>
+            <p className="text-xs text-[#64748B] max-w-sm mx-auto">
               {isOwner
                 ? 'No reservation requests have been submitted for your properties.'
                 : 'You have not reserved any accommodation yet. Browse properties and book a bed.'}
@@ -301,28 +301,28 @@ export default function BookingsWorkspacePage() {
                   variant="base"
                   padding="lg"
                   rounded="card"
-                  className="space-y-4 border border-[#D8E3EF]"
+                  className="space-y-4 border border-[#E2E8F0]"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#D8E3EF] pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-[#0B1F3A]">
+                        <h3 className="text-base font-bold text-[#102A43]">
                           {b.property?.name || 'Property'}
                         </h3>
                         {getStatusBadge(b.status)}
                       </div>
                       {b.property && (
-                        <p className="text-xs text-[#5A7184]">
+                        <p className="text-xs text-[#64748B]">
                           📍 {b.property.locality}, {b.property.city}
                         </p>
                       )}
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-xs font-mono font-bold text-[#1769AA] block">
+                      <span className="text-xs font-mono font-bold text-[#2563EB] block">
                         Bed: {b.bed?.bedCode || b.bedId.substring(0, 8)}
                       </span>
-                      <span className="text-[10px] text-[#5A7184]">
+                      <span className="text-[10px] text-[#64748B]">
                         Created: {formatDate(b.createdAt)}
                       </span>
                     </div>
@@ -330,50 +330,50 @@ export default function BookingsWorkspacePage() {
 
                   {/* Financial & Stay Schedule Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                      <span className="text-[10px] text-[#5A7184] block font-semibold">
+                    <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                      <span className="text-[10px] text-[#64748B] block font-semibold">
                         Monthly Rent
                       </span>
-                      <span className="font-extrabold text-sm text-[#1769AA] mt-0.5 block">
+                      <span className="font-extrabold text-sm text-[#2563EB] mt-0.5 block">
                         {b.bed ? formatMinorUnitsToInr(b.bed.rentAmountMinor) : '—'}
                       </span>
                     </div>
 
-                    <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                      <span className="text-[10px] text-[#5A7184] block font-semibold">
+                    <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                      <span className="text-[10px] text-[#64748B] block font-semibold">
                         Security Deposit
                       </span>
-                      <span className="font-extrabold text-sm text-[#0B1F3A] mt-0.5 block">
+                      <span className="font-extrabold text-sm text-[#102A43] mt-0.5 block">
                         {b.bed ? formatMinorUnitsToInr(b.bed.depositAmountMinor) : '—'}
                       </span>
                     </div>
 
-                    <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                      <span className="text-[10px] text-[#5A7184] block font-semibold">
+                    <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                      <span className="text-[10px] text-[#64748B] block font-semibold">
                         Check-in Start
                       </span>
-                      <span className="font-bold text-[#0B1F3A] mt-0.5 block">
+                      <span className="font-bold text-[#102A43] mt-0.5 block">
                         {formatDate(b.requestedStart)}
                       </span>
                     </div>
 
-                    <div className="p-3 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF]">
-                      <span className="text-[10px] text-[#5A7184] block font-semibold">
+                    <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                      <span className="text-[10px] text-[#64748B] block font-semibold">
                         Check-out End
                       </span>
-                      <span className="font-bold text-[#0B1F3A] mt-0.5 block">
+                      <span className="font-bold text-[#102A43] mt-0.5 block">
                         {formatDate(b.requestedEnd)}
                       </span>
                     </div>
                   </div>
 
                   {b.student && isOwner && (
-                    <div className="p-3 bg-white rounded-xl border border-[#D8E3EF] text-xs">
-                      <span className="text-[10px] text-[#5A7184] block font-semibold">
+                    <div className="p-3 bg-white rounded-xl border border-[#E2E8F0] text-xs">
+                      <span className="text-[10px] text-[#64748B] block font-semibold">
                         Student Contact
                       </span>
-                      <span className="font-bold text-[#0B1F3A] block">{b.student.displayName}</span>
-                      <span className="text-[#5A7184] text-[11px] block">
+                      <span className="font-bold text-[#102A43] block">{b.student.displayName}</span>
+                      <span className="text-[#64748B] text-[11px] block">
                         {b.student.email} {b.student.phone && `• ${b.student.phone}`}
                       </span>
                     </div>
@@ -394,11 +394,11 @@ export default function BookingsWorkspacePage() {
                   )}
 
                   {/* Actions Toolbar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#D8E3EF]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
                     {b.property && (
                       <Link
                         href={`/marketplace/${b.property.slug}`}
-                        className="text-xs font-semibold text-[#1769AA] hover:underline"
+                        className="text-xs font-semibold text-[#2563EB] hover:underline"
                       >
                         View Property →
                       </Link>
@@ -463,21 +463,21 @@ export default function BookingsWorkspacePage() {
       {/* Cancellation Modal */}
       {cancellingBookingId && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#D8E3EF]">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Cancel Reservation</h3>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E2E8F0]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Cancel Reservation</h3>
               <button onClick={() => setCancellingBookingId(null)} className="text-gray-400 font-bold">
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleCancelSubmit} className="space-y-4">
-              <p className="text-xs text-[#5A7184]">
+              <p className="text-xs text-[#64748B]">
                 Are you sure you want to cancel this booking? This action releases the reserved bed back to inventory.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label className="block text-xs font-bold text-[#102A43] mb-1">
                   Cancellation Reason <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -488,15 +488,15 @@ export default function BookingsWorkspacePage() {
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   placeholder="e.g. Change in college semester schedule; personal emergency..."
-                  className="w-full text-xs p-3 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                  className="w-full text-xs p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setCancellingBookingId(null)}
-                  className="px-3 py-1.5 text-xs text-[#5A7184]"
+                  className="px-3 py-1.5 text-xs text-[#64748B]"
                 >
                   Keep Reservation
                 </button>
@@ -512,9 +512,9 @@ export default function BookingsWorkspacePage() {
       {/* Owner Decision Modal */}
       {decidingBooking && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#D8E3EF]">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E2E8F0]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">
                 {decisionType === 'accept' ? 'Accept Reservation' : 'Reject Reservation'}
               </h3>
               <button onClick={() => setDecidingBooking(null)} className="text-gray-400 font-bold">
@@ -523,14 +523,14 @@ export default function BookingsWorkspacePage() {
             </div>
 
             <form onSubmit={handleDecisionSubmit} className="space-y-4">
-              <p className="text-xs text-[#20344D]">
+              <p className="text-xs text-[#172B4D]">
                 {decisionType === 'accept'
                   ? 'Accepting this request reserves the bed and notifies the student to confirm their stay.'
                   : 'Rejecting this request frees the bed and notifies the student with your rationale.'}
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label className="block text-xs font-bold text-[#102A43] mb-1">
                   {decisionType === 'accept' ? 'Decision Notes (Optional)' : 'Rejection Reason'}
                 </label>
                 <textarea
@@ -543,15 +543,15 @@ export default function BookingsWorkspacePage() {
                       ? 'e.g. Welcome! Please confirm before arrival...'
                       : 'e.g. Bed already allocated offline; occupancy full for this term.'
                   }
-                  className="w-full text-xs p-3 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A]"
+                  className="w-full text-xs p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setDecidingBooking(null)}
-                  className="px-3 py-1.5 text-xs text-[#5A7184]"
+                  className="px-3 py-1.5 text-xs text-[#64748B]"
                 >
                   Cancel
                 </button>

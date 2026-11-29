@@ -416,15 +416,15 @@ function OperationsContent() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#D8E3EF]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
             Hostel Operations & Care
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight mt-1">
             {isTenant ? 'Complaints & Maintenance Requests' : 'Operations Hub'}
           </h1>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isTenant
               ? 'Raise complaints, report broken fixtures, and track issue resolution status.'
               : 'Monitor occupancy KPIs, triage resident complaints, and manage facility work orders.'}
@@ -479,12 +479,12 @@ function OperationsContent() {
 
       {/* Property Selector for Multi-Property Managers */}
       {!isTenant && properties.length > 1 && (
-        <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-[#D8E3EF]">
-          <span className="text-xs font-semibold text-[#20344D]">Filter Property Scope:</span>
+        <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-[#E2E8F0]">
+          <span className="text-xs font-semibold text-[#172B4D]">Filter Property Scope:</span>
           <select
             value={selectedPropertyId}
             onChange={(e) => setSelectedPropertyId(e.target.value)}
-            className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB] focus:outline-hidden focus:ring-1 focus:ring-[#1769AA]"
+            className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB] focus:outline-hidden focus:ring-1 focus:ring-[#2563EB]"
           >
             <option value="all">All Assigned Properties ({properties.length})</option>
             {properties.map((p) => (
@@ -497,14 +497,14 @@ function OperationsContent() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center border-b border-[#D8E3EF] gap-2 overflow-x-auto scrollbar-none">
+      <div className="flex items-center border-b border-[#E2E8F0] gap-2 overflow-x-auto scrollbar-none">
         {!isTenant && (
           <button
             onClick={() => setActiveTab('dashboard')}
             className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
               activeTab === 'dashboard'
-                ? 'border-[#1769AA] text-[#1769AA] bg-white'
-                : 'border-transparent text-[#5A7184] hover:text-[#0B1F3A]'
+                ? 'border-[#2563EB] text-[#2563EB] bg-white'
+                : 'border-transparent text-[#64748B] hover:text-[#102A43]'
             }`}
           >
             📊 Operations Dashboard
@@ -514,8 +514,8 @@ function OperationsContent() {
           onClick={() => setActiveTab('complaints')}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
             activeTab === 'complaints'
-              ? 'border-[#1769AA] text-[#1769AA] bg-white'
-              : 'border-transparent text-[#5A7184] hover:text-[#0B1F3A]'
+              ? 'border-[#2563EB] text-[#2563EB] bg-white'
+              : 'border-transparent text-[#64748B] hover:text-[#102A43]'
           }`}
         >
           🚨 Complaints ({complaintTotal})
@@ -524,15 +524,15 @@ function OperationsContent() {
           onClick={() => setActiveTab('maintenance')}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
             activeTab === 'maintenance'
-              ? 'border-[#1769AA] text-[#1769AA] bg-white'
-              : 'border-transparent text-[#5A7184] hover:text-[#0B1F3A]'
+              ? 'border-[#2563EB] text-[#2563EB] bg-white'
+              : 'border-transparent text-[#64748B] hover:text-[#102A43]'
           }`}
         >
           Maintenance Tasks ({maintenanceTotal})
         </button>
         <Link
           href="/workspace/operations/services"
-          className="px-4 py-2.5 text-xs font-bold text-[#5A7184] hover:text-[#1769AA] transition-colors flex items-center gap-1.5"
+          className="px-4 py-2.5 text-xs font-bold text-[#64748B] hover:text-[#2563EB] transition-colors flex items-center gap-1.5"
         >
           <span>Housekeeping, Food & Laundry &rarr;</span>
         </Link>
@@ -542,7 +542,7 @@ function OperationsContent() {
       {activeTab === 'dashboard' && !isTenant && (
         <div className="space-y-6">
           {isLoading && !dashboardData ? (
-            <div className="text-center py-12 text-[#5A7184] text-sm">
+            <div className="text-center py-12 text-[#64748B] text-sm">
               Loading operations dashboard KPIs...
             </div>
           ) : dashboardData ? (
@@ -550,25 +550,25 @@ function OperationsContent() {
               {/* Primary Aggregate Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Total Beds
                   </span>
-                  <span className="text-xl font-extrabold text-[#0B1F3A] block mt-1">
+                  <span className="text-xl font-extrabold text-[#102A43] block mt-1">
                     {dashboardData.metrics.totalBeds}
                   </span>
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Occupied
                   </span>
-                  <span className="text-xl font-extrabold text-[#1769AA] block mt-1">
+                  <span className="text-xl font-extrabold text-[#2563EB] block mt-1">
                     {dashboardData.metrics.occupiedBeds}
                   </span>
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Vacant
                   </span>
                   <span className="text-xl font-extrabold text-amber-700 block mt-1">
@@ -577,19 +577,19 @@ function OperationsContent() {
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Occupancy %
                   </span>
-                  <span className="text-xl font-extrabold text-[#0B1F3A] block mt-1">
+                  <span className="text-xl font-extrabold text-[#102A43] block mt-1">
                     {dashboardData.metrics.occupancyRatePercentage}%
                   </span>
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Tenants
                   </span>
-                  <span className="text-xl font-extrabold text-[#0B1F3A] block mt-1">
+                  <span className="text-xl font-extrabold text-[#102A43] block mt-1">
                     {dashboardData.metrics.activeTenants}
                   </span>
                 </Card>
@@ -604,7 +604,7 @@ function OperationsContent() {
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Maintenance
                   </span>
                   <span className="text-xl font-extrabold text-blue-700 block mt-1">
@@ -613,10 +613,10 @@ function OperationsContent() {
                 </Card>
 
                 <Card variant="base" padding="sm" rounded="cardSm" className="text-center">
-                  <span className="block text-[10px] font-bold uppercase text-[#5A7184] tracking-wider">
+                  <span className="block text-[10px] font-bold uppercase text-[#64748B] tracking-wider">
                     Arrivals / Deps
                   </span>
-                  <span className="text-sm font-extrabold text-[#0B1F3A] block mt-2">
+                  <span className="text-sm font-extrabold text-[#102A43] block mt-2">
                     {dashboardData.metrics.todayArrivals} / {dashboardData.metrics.todayDepartures}
                   </span>
                 </Card>
@@ -626,34 +626,34 @@ function OperationsContent() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Recent Complaints */}
                 <Card variant="soft" padding="md" rounded="card">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#D8E3EF]">
-                    <h3 className="font-bold text-sm text-[#0B1F3A]">Recent Complaints</h3>
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                    <h3 className="font-bold text-sm text-[#102A43]">Recent Complaints</h3>
                     <button
                       onClick={() => setActiveTab('complaints')}
-                      className="text-xs font-semibold text-[#1769AA] hover:underline"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
                     >
                       View All →
                     </button>
                   </div>
                   {dashboardData.recentComplaints.length === 0 ? (
-                    <div className="text-xs text-[#5A7184] py-8 text-center">
+                    <div className="text-xs text-[#64748B] py-8 text-center">
                       No open complaints at this time.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EAF3FB] mt-2">
+                    <div className="divide-y divide-[#EFF6FF] mt-2">
                       {dashboardData.recentComplaints.map((c) => (
                         <div key={c.id} className="py-2.5 flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] text-[#5A7184]">{c.complaintNumber}</span>
+                              <span className="font-mono text-[10px] text-[#64748B]">{c.complaintNumber}</span>
                               <Link
                                 href={`/workspace/operations/complaints/${c.id}`}
-                                className="font-bold text-xs text-[#0B1F3A] hover:text-[#1769AA] truncate"
+                                className="font-bold text-xs text-[#102A43] hover:text-[#2563EB] truncate"
                               >
                                 {c.title}
                               </Link>
                             </div>
-                            <span className="text-[11px] text-[#5A7184] block mt-0.5 truncate">
+                            <span className="text-[11px] text-[#64748B] block mt-0.5 truncate">
                               {c.propertyName || 'Property'} • {c.category}
                             </span>
                           </div>
@@ -669,28 +669,28 @@ function OperationsContent() {
 
                 {/* Recent Maintenance Tasks */}
                 <Card variant="soft" padding="md" rounded="card">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#D8E3EF]">
-                    <h3 className="font-bold text-sm text-[#0B1F3A]">Active Maintenance Work Orders</h3>
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                    <h3 className="font-bold text-sm text-[#102A43]">Active Maintenance Work Orders</h3>
                     <button
                       onClick={() => setActiveTab('maintenance')}
-                      className="text-xs font-semibold text-[#1769AA] hover:underline"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
                     >
                       View All →
                     </button>
                   </div>
                   {dashboardData.recentMaintenanceTasks.length === 0 ? (
-                    <div className="text-xs text-[#5A7184] py-8 text-center">
+                    <div className="text-xs text-[#64748B] py-8 text-center">
                       No active maintenance work orders.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EAF3FB] mt-2">
+                    <div className="divide-y divide-[#EFF6FF] mt-2">
                       {dashboardData.recentMaintenanceTasks.map((t) => (
                         <div key={t.id} className="py-2.5 flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <span className="font-bold text-xs text-[#0B1F3A] block truncate">
+                            <span className="font-bold text-xs text-[#102A43] block truncate">
                               {t.title}
                             </span>
-                            <span className="text-[11px] text-[#5A7184] block mt-0.5">
+                            <span className="text-[11px] text-[#64748B] block mt-0.5">
                               {t.propertyName || 'Property'} • Cost: {t.costMinor ? formatMinorUnitsToInr(t.costMinor) : 'N/A'}
                             </span>
                           </div>
@@ -713,7 +713,7 @@ function OperationsContent() {
       {activeTab === 'complaints' && (
         <div className="space-y-4">
           {/* Filter Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Status Filter */}
               <select
@@ -722,7 +722,7 @@ function OperationsContent() {
                   setComplaintStatusFilter(e.target.value);
                   setComplaintPage(1);
                 }}
-                className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+                className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
               >
                 <option value="all">All Statuses</option>
                 <option value="open">Open</option>
@@ -739,7 +739,7 @@ function OperationsContent() {
                   setComplaintPriorityFilter(e.target.value);
                   setComplaintPage(1);
                 }}
-                className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+                className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
               >
                 <option value="all">All Priorities</option>
                 <option value="urgent">Urgent</option>
@@ -755,7 +755,7 @@ function OperationsContent() {
                   setComplaintCategoryFilter(e.target.value);
                   setComplaintPage(1);
                 }}
-                className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+                className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
               >
                 <option value="all">All Categories</option>
                 {COMPLAINT_CATEGORIES.map((c) => (
@@ -766,25 +766,25 @@ function OperationsContent() {
               </select>
             </div>
 
-            <div className="text-xs font-semibold text-[#5A7184]">
+            <div className="text-xs font-semibold text-[#64748B]">
               Showing {complaints.length} of {complaintTotal} complaints
             </div>
           </div>
 
           {/* Complaints Table */}
-          <div className="bg-white rounded-2xl border border-[#D8E3EF] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
             {isLoading && complaints.length === 0 ? (
-              <div className="text-center py-12 text-[#5A7184] text-sm">
+              <div className="text-center py-12 text-[#64748B] text-sm">
                 Loading complaints records...
               </div>
             ) : complaints.length === 0 ? (
-              <div className="text-center py-12 text-[#5A7184] text-sm">
+              <div className="text-center py-12 text-[#64748B] text-sm">
                 No complaints found matching the selected filters.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] text-[#20344D] font-bold uppercase tracking-wider">
+                  <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] text-[#172B4D] font-bold uppercase tracking-wider">
                     <tr>
                       <th className="px-4 py-3">Ticket / Date</th>
                       <th className="px-4 py-3">Complaint Details</th>
@@ -795,44 +795,44 @@ function OperationsContent() {
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAF3FB]">
+                  <tbody className="divide-y divide-[#EFF6FF]">
                     {complaints.map((c) => (
-                      <tr key={c.id} className="hover:bg-[#F5F9FD] transition-colors">
+                      <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="font-mono font-bold text-[#1769AA] block">
+                          <span className="font-mono font-bold text-[#2563EB] block">
                             {c.complaintNumber}
                           </span>
-                          <span className="text-[11px] text-[#5A7184]">
+                          <span className="text-[11px] text-[#64748B]">
                             {formatDate(c.createdAt)}
                           </span>
                         </td>
                         <td className="px-4 py-3 max-w-xs">
                           <Link
                             href={`/workspace/operations/complaints/${c.id}`}
-                            className="font-bold text-sm text-[#0B1F3A] hover:text-[#1769AA] hover:underline block truncate"
+                            className="font-bold text-sm text-[#102A43] hover:text-[#2563EB] hover:underline block truncate"
                           >
                             {c.title}
                           </Link>
-                          <span className="text-[11px] text-[#5A7184] line-clamp-1 mt-0.5">
+                          <span className="text-[11px] text-[#64748B] line-clamp-1 mt-0.5">
                             {c.description}
                           </span>
                           {c.tenant?.roomNumber && (
-                            <span className="inline-block mt-1 text-[10px] bg-[#EAF3FB] text-[#1769AA] px-1.5 py-0.5 rounded font-mono">
+                            <span className="inline-block mt-1 text-[10px] bg-[#EFF6FF] text-[#2563EB] px-1.5 py-0.5 rounded font-mono">
                               Room: {c.tenant.roomNumber} {c.tenant.bedCode ? `• Bed: ${c.tenant.bedCode}` : ''}
                             </span>
                           )}
                         </td>
                         {!isTenant && (
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="font-medium text-[#0B1F3A] block">
+                            <span className="font-medium text-[#102A43] block">
                               {c.tenant?.fullName || 'Resident'}
                             </span>
-                            <span className="text-[11px] text-[#5A7184]">
+                            <span className="text-[11px] text-[#64748B]">
                               {c.tenant?.phone || 'No phone'}
                             </span>
                           </td>
                         )}
-                        <td className="px-4 py-3 whitespace-nowrap font-medium text-[#20344D] capitalize">
+                        <td className="px-4 py-3 whitespace-nowrap font-medium text-[#172B4D] capitalize">
                           {c.category.replace('_', ' ')}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -844,7 +844,7 @@ function OperationsContent() {
                         <td className="px-4 py-3 whitespace-nowrap text-right">
                           <Link
                             href={`/workspace/operations/complaints/${c.id}`}
-                            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                           >
                             View Audit →
                           </Link>
@@ -858,21 +858,21 @@ function OperationsContent() {
 
             {/* Pagination Controls */}
             {complaintTotal > 10 && (
-              <div className="p-3 border-t border-[#D8E3EF] flex items-center justify-between">
+              <div className="p-3 border-t border-[#E2E8F0] flex items-center justify-between">
                 <button
                   disabled={complaintPage <= 1}
                   onClick={() => setComplaintPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
                 >
                   ← Previous
                 </button>
-                <span className="text-xs text-[#5A7184]">
+                <span className="text-xs text-[#64748B]">
                   Page {complaintPage} of {Math.ceil(complaintTotal / 10)}
                 </span>
                 <button
                   disabled={complaintPage * 10 >= complaintTotal}
                   onClick={() => setComplaintPage((p) => p + 1)}
-                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
                 >
                   Next →
                 </button>
@@ -886,7 +886,7 @@ function OperationsContent() {
       {activeTab === 'maintenance' && (
         <div className="space-y-4">
           {/* Filter Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-[#D8E3EF] flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <select
                 value={maintenanceStatusFilter}
@@ -894,7 +894,7 @@ function OperationsContent() {
                   setMaintenanceStatusFilter(e.target.value);
                   setMaintenancePage(1);
                 }}
-                className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+                className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
               >
                 <option value="all">All Task Statuses</option>
                 <option value="open">Open</option>
@@ -910,7 +910,7 @@ function OperationsContent() {
                   setMaintenancePriorityFilter(e.target.value);
                   setMaintenancePage(1);
                 }}
-                className="text-xs font-medium border border-[#D8E3EF] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
+                className="text-xs font-medium border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 bg-[#FAFDFB]"
               >
                 <option value="all">All Priorities</option>
                 <option value="urgent">Urgent</option>
@@ -920,25 +920,25 @@ function OperationsContent() {
               </select>
             </div>
 
-            <div className="text-xs font-semibold text-[#5A7184]">
+            <div className="text-xs font-semibold text-[#64748B]">
               Showing {maintenanceTasks.length} of {maintenanceTotal} work orders
             </div>
           </div>
 
           {/* Maintenance Table */}
-          <div className="bg-white rounded-2xl border border-[#D8E3EF] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
             {isLoading && maintenanceTasks.length === 0 ? (
-              <div className="text-center py-12 text-[#5A7184] text-sm">
+              <div className="text-center py-12 text-[#64748B] text-sm">
                 Loading maintenance work orders...
               </div>
             ) : maintenanceTasks.length === 0 ? (
-              <div className="text-center py-12 text-[#5A7184] text-sm">
+              <div className="text-center py-12 text-[#64748B] text-sm">
                 No maintenance tasks found.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAFDFB] border-b border-[#D8E3EF] text-[#20344D] font-bold uppercase tracking-wider">
+                  <thead className="bg-[#FAFDFB] border-b border-[#E2E8F0] text-[#172B4D] font-bold uppercase tracking-wider">
                     <tr>
                       <th className="px-4 py-3">Task / Date</th>
                       <th className="px-4 py-3">Assigned Staff</th>
@@ -950,32 +950,32 @@ function OperationsContent() {
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAF3FB]">
+                  <tbody className="divide-y divide-[#EFF6FF]">
                     {maintenanceTasks.map((t) => (
-                      <tr key={t.id} className="hover:bg-[#F5F9FD] transition-colors">
+                      <tr key={t.id} className="hover:bg-[#F8FAFC] transition-colors">
                         <td className="px-4 py-3 max-w-xs">
-                          <span className="font-bold text-sm text-[#0B1F3A] block">
+                          <span className="font-bold text-sm text-[#102A43] block">
                             {t.title}
                           </span>
-                          <span className="text-[11px] text-[#5A7184] line-clamp-1 mt-0.5">
+                          <span className="text-[11px] text-[#64748B] line-clamp-1 mt-0.5">
                             {t.description}
                           </span>
-                          <span className="text-[10px] text-[#5A7184] block mt-1">
+                          <span className="text-[10px] text-[#64748B] block mt-1">
                             Logged: {formatDate(t.createdAt)} {t.scheduledDate ? `• Scheduled: ${formatDate(t.scheduledDate)}` : ''}
                           </span>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="font-medium text-[#0B1F3A] block">
+                          <span className="font-medium text-[#102A43] block">
                             {t.assigneeName || 'Unassigned'}
                           </span>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {t.costMinor ? (
-                            <span className="font-bold text-[#1769AA] block">
+                            <span className="font-bold text-[#2563EB] block">
                               {formatMinorUnitsToInr(t.costMinor)}
                             </span>
                           ) : (
-                            <span className="text-[#5A7184] block">N/A</span>
+                            <span className="text-[#64748B] block">N/A</span>
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -993,7 +993,7 @@ function OperationsContent() {
                                   setUpdateTaskStatus(t.status === 'open' ? 'assigned' : 'completed');
                                   setShowUpdateTaskModal(true);
                                 }}
-                                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                               >
                                 Update Status
                               </button>
@@ -1009,21 +1009,21 @@ function OperationsContent() {
 
             {/* Pagination Controls */}
             {maintenanceTotal > 10 && (
-              <div className="p-3 border-t border-[#D8E3EF] flex items-center justify-between">
+              <div className="p-3 border-t border-[#E2E8F0] flex items-center justify-between">
                 <button
                   disabled={maintenancePage <= 1}
                   onClick={() => setMaintenancePage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
                 >
                   ← Previous
                 </button>
-                <span className="text-xs text-[#5A7184]">
+                <span className="text-xs text-[#64748B]">
                   Page {maintenancePage} of {Math.ceil(maintenanceTotal / 10)}
                 </span>
                 <button
                   disabled={maintenancePage * 10 >= maintenanceTotal}
                   onClick={() => setMaintenancePage((p) => p + 1)}
-                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#D8E3EF] disabled:opacity-40"
+                  className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E2E8F0] disabled:opacity-40"
                 >
                   Next →
                 </button>
@@ -1037,13 +1037,13 @@ function OperationsContent() {
       {showLogComplaintModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">
                 {isTenant ? 'Report Room or Hostel Issue' : 'Log Resident Complaint'}
               </h3>
               <button
                 onClick={() => setShowLogComplaintModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -1053,13 +1053,13 @@ function OperationsContent() {
               {/* Property Select (if manager or has properties) */}
               {!isTenant && properties.length > 0 && (
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Property <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={newComplaintPropertyId}
                     onChange={(e) => setNewComplaintPropertyId(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   >
                     {properties.map((p) => (
@@ -1073,7 +1073,7 @@ function OperationsContent() {
 
               {/* Title */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Issue Summary <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1081,7 +1081,7 @@ function OperationsContent() {
                   placeholder="e.g. Bathroom faucet leaking continuously"
                   value={newComplaintTitle}
                   onChange={(e) => setNewComplaintTitle(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
@@ -1089,11 +1089,11 @@ function OperationsContent() {
               {/* Category & Priority */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Category</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Category</label>
                   <select
                     value={newComplaintCategory}
                     onChange={(e) => setNewComplaintCategory(e.target.value as ComplaintCategory)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     {COMPLAINT_CATEGORIES.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1104,11 +1104,11 @@ function OperationsContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Priority</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                   <select
                     value={newComplaintPriority}
                     onChange={(e) => setNewComplaintPriority(e.target.value as ComplaintPriority)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   >
                     <option value="low">Low (Standard)</option>
                     <option value="medium">Medium (Regular)</option>
@@ -1120,7 +1120,7 @@ function OperationsContent() {
 
               {/* Detailed Description */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Detailed Description <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -1128,12 +1128,12 @@ function OperationsContent() {
                   placeholder="Describe when the issue started, exact location, and any safety hazards..."
                   value={newComplaintDescription}
                   onChange={(e) => setNewComplaintDescription(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -1160,11 +1160,11 @@ function OperationsContent() {
       {showNewTaskModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Create Maintenance Work Order</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Create Maintenance Work Order</h3>
               <button
                 onClick={() => setShowNewTaskModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -1173,13 +1173,13 @@ function OperationsContent() {
             <form onSubmit={handleCreateMaintenanceTask} className="space-y-4 text-xs">
               {/* Property Select */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Property <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={newTaskPropertyId}
                   onChange={(e) => setNewTaskPropertyId(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 >
                   {properties.map((p) => (
@@ -1192,7 +1192,7 @@ function OperationsContent() {
 
               {/* Title */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Task Title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1200,18 +1200,18 @@ function OperationsContent() {
                   placeholder="e.g. Geyser coil replacement on 2nd Floor"
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
 
               {/* Priority */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">Priority</label>
+                <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                 <select
                   value={newTaskPriority}
                   onChange={(e) => setNewTaskPriority(e.target.value as MaintenancePriority)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -1222,7 +1222,7 @@ function OperationsContent() {
 
               {/* Description */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Scope of Work / Description <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -1230,7 +1230,7 @@ function OperationsContent() {
                   placeholder="Specify parts needed, technician details, and room access instructions..."
                   value={newTaskDescription}
                   onChange={(e) => setNewTaskDescription(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   required
                 />
               </div>
@@ -1238,7 +1238,7 @@ function OperationsContent() {
               {/* Estimated Cost & Scheduled Date */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Estimated Cost (₹)
                   </label>
                   <input
@@ -1248,23 +1248,23 @@ function OperationsContent() {
                     placeholder="e.g. 1500"
                     value={newTaskCostRupees}
                     onChange={(e) => setNewTaskCostRupees(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">Scheduled Date</label>
+                  <label className="block font-bold text-[#102A43] mb-1">Scheduled Date</label>
                   <input
                     type="date"
                     value={newTaskScheduledDate}
                     onChange={(e) => setNewTaskScheduledDate(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
               </div>
 
               {/* Assigned Staff Name */}
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">
+                <label className="block font-bold text-[#102A43] mb-1">
                   Assigned Staff / Vendor
                 </label>
                 <input
@@ -1272,11 +1272,11 @@ function OperationsContent() {
                   placeholder="e.g. Ramesh Kumar (Electrician)"
                   value={newTaskAssigneeName}
                   onChange={(e) => setNewTaskAssigneeName(e.target.value)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -1303,11 +1303,11 @@ function OperationsContent() {
       {showUpdateTaskModal && selectedTaskForUpdate && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Update Task Status</h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-base font-bold text-[#102A43]">Update Task Status</h3>
               <button
                 onClick={() => setShowUpdateTaskModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -1315,20 +1315,20 @@ function OperationsContent() {
 
             <form onSubmit={handleUpdateMaintenanceTask} className="space-y-4 text-xs">
               <div>
-                <span className="text-[11px] font-bold text-[#5A7184] uppercase block">
+                <span className="text-[11px] font-bold text-[#64748B] uppercase block">
                   Task
                 </span>
-                <span className="font-bold text-sm text-[#0B1F3A] block mt-0.5">
+                <span className="font-bold text-sm text-[#102A43] block mt-0.5">
                   {selectedTaskForUpdate.title}
                 </span>
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1F3A] mb-1">New Status</label>
+                <label className="block font-bold text-[#102A43] mb-1">New Status</label>
                 <select
                   value={updateTaskStatus}
                   onChange={(e) => setUpdateTaskStatus(e.target.value as MaintenanceStatus)}
-                  className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                 >
                   <option value="assigned">Assigned</option>
                   <option value="in_progress">In Progress</option>
@@ -1339,7 +1339,7 @@ function OperationsContent() {
 
               {updateTaskStatus === 'completed' && (
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Actual Expense Incurred (₹)
                   </label>
                   <input
@@ -1349,14 +1349,14 @@ function OperationsContent() {
                     placeholder="e.g. 1200"
                     value={updateTaskCostRupees}
                     onChange={(e) => setUpdateTaskCostRupees(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                   />
                 </div>
               )}
 
               {updateTaskStatus === 'cancelled' && (
                 <div>
-                  <label className="block font-bold text-[#0B1F3A] mb-1">
+                  <label className="block font-bold text-[#102A43] mb-1">
                     Cancellation Reason <span className="text-red-500">*</span>
                   </label>
                   <textarea
@@ -1364,13 +1364,13 @@ function OperationsContent() {
                     placeholder="Explain why this maintenance task is cancelled..."
                     value={updateTaskCancellationReason}
                     onChange={(e) => setUpdateTaskCancellationReason(e.target.value)}
-                    className="w-full p-2.5 border border-[#D8E3EF] rounded-xl bg-[#FAFDFB]"
+                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
                     required
                   />
                 </div>
               )}
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#D8E3EF]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -1400,7 +1400,7 @@ export default function OperationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#5A7184]">
+        <div className="min-h-[50vh] flex items-center justify-center text-sm text-[#64748B]">
           Loading hostel operations...
         </div>
       }

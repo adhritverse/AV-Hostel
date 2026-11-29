@@ -42,7 +42,7 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769AA] rounded-md"
+      className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-md"
     >
       {/* AV Hostel Architectural Emblem */}
       <div
@@ -50,8 +50,8 @@ export const Logo: React.FC<LogoProps> = ({
           iconSizes[size]
         } ${
           isLight
-            ? 'bg-white text-[#0B1F3A] shadow-xs'
-            : 'bg-[#0B1F3A] text-white shadow-xs'
+            ? 'bg-white text-[#102A43] shadow-xs'
+            : 'bg-[#102A43] text-white shadow-xs'
         }`}
       >
         <svg
@@ -66,7 +66,7 @@ export const Logo: React.FC<LogoProps> = ({
           {/* Refined House / Geometric Architectural Apex */}
           <path d="M3 10.5L12 3l9 7.5" stroke="currentColor" />
           <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" stroke="currentColor" />
-          <path d="M9 21v-7h6v7" stroke="#1769AA" fill="#EAF3FB" />
+          <path d="M9 21v-7h6v7" stroke="#2563EB" fill="#EFF6FF" />
           <path d="M12 7.5v2" stroke="#2F80C3" strokeWidth="2.5" />
         </svg>
       </div>
@@ -75,21 +75,21 @@ export const Logo: React.FC<LogoProps> = ({
         <div className="flex items-center gap-1.5">
           <span
             className={`font-extrabold tracking-tight uppercase ${textSizes[size]} ${
-              isLight ? 'text-white' : 'text-[#0B1F3A]'
+              isLight ? 'text-white' : 'text-[#102A43]'
             }`}
           >
             {firstWord}
             {restWords ? (
               <>
                 {' '}
-                <span className={isLight ? 'text-[#87BCE6]' : 'text-[#1769AA]'}>
+                <span className={isLight ? 'text-[#87BCE6]' : 'text-[#2563EB]'}>
                   {restWords}
                 </span>
               </>
             ) : null}
           </span>
           {showBadge && (
-            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF]">
+            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]">
               PROPERTIES
             </span>
           )}
@@ -98,7 +98,7 @@ export const Logo: React.FC<LogoProps> = ({
           className={`font-medium tracking-widest uppercase ${subtextSizes[size]} ${
             hideTaglineOnMobile ? 'hidden xs:inline-block sm:inline-block' : ''
           } ${
-            isLight ? 'text-white/70' : 'text-[#5A7184]'
+            isLight ? 'text-white/70' : 'text-[#64748B]'
           }`}
         >
           {APP_TAGLINE}

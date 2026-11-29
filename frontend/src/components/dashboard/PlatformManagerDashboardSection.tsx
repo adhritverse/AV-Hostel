@@ -150,7 +150,7 @@ export function PlatformManagerDashboardSection() {
           badge={{ text: 'Occupants', variant: 'blue' }}
           footerLabel="Today Arrivals / Departures:"
           footerValue={`+${metrics.todayArrivals} / -${metrics.todayDepartures}`}
-          footerHighlight="text-[#1769AA]"
+          footerHighlight="text-[#2563EB]"
         />
 
         <DashboardStatCard

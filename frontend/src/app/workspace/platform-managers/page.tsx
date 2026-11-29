@@ -212,8 +212,8 @@ export default function PlatformManagersPage() {
       <AppShell>
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-4">
           <span className="text-4xl block">🛡️</span>
-          <h2 className="text-xl font-bold text-[#0B1F3A]">Super Admin Restricted Area</h2>
-          <p className="text-xs text-[#5A7184] max-w-md mx-auto">
+          <h2 className="text-xl font-bold text-[#102A43]">Super Admin Restricted Area</h2>
+          <p className="text-xs text-[#64748B] max-w-md mx-auto">
             Delegating platform managers and municipal scope governance requires an active Super Admin role with platform_all scope.
           </p>
           <div className="pt-2">
@@ -234,12 +234,12 @@ export default function PlatformManagersPage() {
           <div>
             <div className="inline-flex items-center gap-2 mb-1.5">
               <Badge variant="navy">Governance & Scopes</Badge>
-              <span className="text-xs text-[#5A7184] font-mono">Scope: platform_all</span>
+              <span className="text-xs text-[#64748B] font-mono">Scope: platform_all</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Platform Managers & Municipal Scopes
             </h1>
-            <p className="text-xs sm:text-sm text-[#20344D]">
+            <p className="text-xs sm:text-sm text-[#172B4D]">
               Delegate city-level authority scopes, KYC audit review, and localized property verification permissions.
             </p>
           </div>
@@ -269,7 +269,7 @@ export default function PlatformManagersPage() {
         <Card variant="tint" padding="md" rounded="card">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="filter-city" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+              <label htmlFor="filter-city" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                 Filter by Assigned City
               </label>
               <input
@@ -281,11 +281,11 @@ export default function PlatformManagersPage() {
                   setCurrentPage(1);
                 }}
                 placeholder="e.g. Bengaluru, Kota, Delhi..."
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
             <div>
-              <label htmlFor="filter-status" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+              <label htmlFor="filter-status" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                 Account Status
               </label>
               <select
@@ -295,7 +295,7 @@ export default function PlatformManagersPage() {
                   setStatusFilter(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                className="w-full px-3.5 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 <option value="">All Statuses</option>
                 <option value="active">Active</option>
@@ -309,8 +309,8 @@ export default function PlatformManagersPage() {
         {/* Managers Table */}
         <Card variant="base" padding="none" rounded="card" className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-[#20344D]">
-              <thead className="bg-[#F5F9FD] border-b border-[#D8E3EF] text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider">
+            <table className="w-full text-left text-xs text-[#172B4D]">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#102A43] uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Manager Identity</th>
                   <th className="py-3 px-4">Assigned Cities</th>
@@ -320,19 +320,19 @@ export default function PlatformManagersPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D8E3EF]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#5A7184]">
-                      <div className="w-8 h-8 border-3 border-[#1769AA] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <td colSpan={6} className="py-12 text-center text-[#64748B]">
+                      <div className="w-8 h-8 border-3 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       Loading Platform Managers...
                     </td>
                   </tr>
                 ) : managers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#5A7184] space-y-2">
+                    <td colSpan={6} className="py-12 text-center text-[#64748B] space-y-2">
                       <span className="text-3xl block">🏛️</span>
-                      <p className="font-semibold text-[#0B1F3A]">No Platform Managers Delegated</p>
+                      <p className="font-semibold text-[#102A43]">No Platform Managers Delegated</p>
                       <p className="text-xs">No Platform Managers have been assigned to municipal city scopes yet.</p>
                       <div className="pt-2">
                         <Button onClick={() => setShowModal(true)} variant="primary" size="sm">
@@ -343,15 +343,15 @@ export default function PlatformManagersPage() {
                   </tr>
                 ) : (
                   managers.map((m) => (
-                    <tr key={m.id} className="hover:bg-[#F5F9FD]/60 transition-colors">
+                    <tr key={m.id} className="hover:bg-[#F8FAFC]/60 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#EAF3FB] text-[#1769AA] font-bold flex items-center justify-center shrink-0 border border-[#D8E3EF]">
+                          <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold flex items-center justify-center shrink-0 border border-[#E2E8F0]">
                             {m.displayName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <span className="font-bold text-[#0B1F3A] block">{m.displayName}</span>
-                            <span className="text-[11px] text-[#5A7184] font-mono block">{m.email}</span>
+                            <span className="font-bold text-[#102A43] block">{m.displayName}</span>
+                            <span className="text-[11px] text-[#64748B] font-mono block">{m.email}</span>
                           </div>
                         </div>
                       </td>
@@ -361,7 +361,7 @@ export default function PlatformManagersPage() {
                           {m.assignment.scopeIds.map((city) => (
                             <span
                               key={city}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF]"
+                              className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]"
                             >
                               📍 {city}
                             </span>
@@ -370,10 +370,10 @@ export default function PlatformManagersPage() {
                       </td>
 
                       <td className="py-3 px-4">
-                        <span className="text-[11px] font-semibold text-[#0B1F3A]">
+                        <span className="text-[11px] font-semibold text-[#102A43]">
                           {m.permissions?.length || 0} explicit grants
                         </span>
-                        <div className="text-[10px] text-[#5A7184] truncate max-w-xs">
+                        <div className="text-[10px] text-[#64748B] truncate max-w-xs">
                           {m.permissions?.map((p) => p.permissionKey.split('.').pop()).join(', ')}
                         </div>
                       </td>
@@ -390,7 +390,7 @@ export default function PlatformManagersPage() {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 text-[11px] text-[#5A7184]">
+                      <td className="py-3 px-4 text-[11px] text-[#64748B]">
                         {formatDate(m.createdAt)}
                       </td>
 
@@ -417,10 +417,10 @@ export default function PlatformManagersPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="p-4 border-t border-[#D8E3EF] bg-white flex items-center justify-between text-xs text-[#5A7184]">
+            <div className="p-4 border-t border-[#E2E8F0] bg-white flex items-center justify-between text-xs text-[#64748B]">
               <span>
-                Page <strong className="text-[#0B1F3A]">{currentPage}</strong> of{' '}
-                <strong className="text-[#0B1F3A]">{totalPages}</strong> ({total} total managers)
+                Page <strong className="text-[#102A43]">{currentPage}</strong> of{' '}
+                <strong className="text-[#102A43]">{totalPages}</strong> ({total} total managers)
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -446,10 +446,10 @@ export default function PlatformManagersPage() {
 
         {/* Delegate Modal */}
         {showModal && (
-          <div className="fixed inset-0 z-50 bg-[#0B1F3A]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[#102A43]/40 backdrop-blur-xs flex items-center justify-center p-4">
             <Card variant="base" padding="lg" rounded="card" className="w-full max-w-lg space-y-5">
-              <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-                <h3 className="text-base font-bold text-[#0B1F3A]">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                <h3 className="text-base font-bold text-[#102A43]">
                   Delegate New Platform Manager
                 </h3>
                 <button
@@ -463,13 +463,13 @@ export default function PlatformManagersPage() {
 
               <form onSubmit={handleCreateManager} className="space-y-4 text-xs">
                 {/* Registered User Quick Selector */}
-                <div className="bg-[#EAF3FB] p-3.5 rounded-xl border border-[#D8E3EF] space-y-1.5">
+                <div className="bg-[#EFF6FF] p-3.5 rounded-xl border border-[#E2E8F0] space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="registered-user-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#1769AA]">
+                    <label htmlFor="registered-user-select" className="block text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
                       Choose from Registered Users
                     </label>
                     {isLoadingUsers && (
-                      <span className="text-[10px] text-[#5A7184] animate-pulse">
+                      <span className="text-[10px] text-[#64748B] animate-pulse">
                         Loading accounts...
                       </span>
                     )}
@@ -478,7 +478,7 @@ export default function PlatformManagersPage() {
                     id="registered-user-select"
                     value={selectedUserId}
                     onChange={(e) => handleSelectUser(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                   >
                     <option value="">-- Select an existing user (or type manually below) --</option>
                     {registeredUsers.map((u) => {
@@ -492,13 +492,13 @@ export default function PlatformManagersPage() {
                       );
                     })}
                   </select>
-                  <p className="text-[10px] text-[#5A7184]">
+                  <p className="text-[10px] text-[#64748B]">
                     Selecting a registered user auto-populates their email, name, phone, and Clerk account link.
                   </p>
                 </div>
 
                 <div>
-                  <label htmlFor="form-email" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+                  <label htmlFor="form-email" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                     Email Address *
                   </label>
                   <input
@@ -508,12 +508,12 @@ export default function PlatformManagersPage() {
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     placeholder="pm.bengaluru@avhostel.internal"
-                    className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3EF] text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="form-display-name" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+                  <label htmlFor="form-display-name" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                     Full Name *
                   </label>
                   <input
@@ -523,13 +523,13 @@ export default function PlatformManagersPage() {
                     value={formDisplayName}
                     onChange={(e) => setFormDisplayName(e.target.value)}
                     placeholder="e.g. Ramesh Kumar"
-                    className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3EF] text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="form-phone" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+                    <label htmlFor="form-phone" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                       Phone Number
                     </label>
                     <input
@@ -538,11 +538,11 @@ export default function PlatformManagersPage() {
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
                       placeholder="+919876543210"
-                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3EF] text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="form-clerk-id" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+                    <label htmlFor="form-clerk-id" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                       Clerk User ID (Optional)
                     </label>
                     <input
@@ -551,13 +551,13 @@ export default function PlatformManagersPage() {
                       value={formClerkId}
                       onChange={(e) => setFormClerkId(e.target.value)}
                       placeholder="user_..."
-                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3EF] text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="form-cities" className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-1">
+                  <label htmlFor="form-cities" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
                     Assigned Cities (Comma-separated) *
                   </label>
                   <input
@@ -567,33 +567,33 @@ export default function PlatformManagersPage() {
                     value={formCities}
                     onChange={(e) => setFormCities(e.target.value)}
                     placeholder="Bengaluru, Pune, Kota"
-                    className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3EF] text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                   />
-                  <span className="text-[10px] text-[#5A7184] mt-1 block">
+                  <span className="text-[10px] text-[#64748B] mt-1 block">
                     Manager will be strictly scoped to properties and verification queues in these cities.
                   </span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A] mb-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-2">
                     Explicit Permission Grants (SRS §5.3)
                   </label>
-                  <div className="space-y-2 border border-[#D8E3EF] rounded-lg p-3 bg-[#F5F9FD]">
+                  <div className="space-y-2 border border-[#E2E8F0] rounded-lg p-3 bg-[#F8FAFC]">
                     {AVAILABLE_PERMISSIONS.map((perm) => (
                       <label key={perm.key} className="flex items-center gap-2 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={selectedPermissions.includes(perm.key)}
                           onChange={() => handleTogglePermission(perm.key)}
-                          className="rounded text-[#1769AA] focus:ring-[#1769AA]"
+                          className="rounded text-[#2563EB] focus:ring-[#2563EB]"
                         />
-                        <span className="text-xs text-[#0B1F3A] font-medium">{perm.label}</span>
+                        <span className="text-xs text-[#102A43] font-medium">{perm.label}</span>
                       </label>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-3 pt-3 border-t border-[#D8E3EF]">
+                <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
                   <Button
                     type="button"
                     onClick={() => setShowModal(false)}

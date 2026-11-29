@@ -201,7 +201,7 @@ export default function TenantDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="p-12 text-center text-[#5A7184] text-sm animate-pulse">
+      <div className="p-12 text-center text-[#64748B] text-sm animate-pulse">
         Loading tenant record and documents...
       </div>
     );
@@ -210,8 +210,8 @@ export default function TenantDetailPage() {
   if (!tenant) {
     return (
       <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-4">
-        <h2 className="text-lg font-bold text-[#0B1F3A]">Tenant Record Not Found</h2>
-        <p className="text-xs text-[#5A7184]">
+        <h2 className="text-lg font-bold text-[#102A43]">Tenant Record Not Found</h2>
+        <p className="text-xs text-[#64748B]">
           The requested resident record could not be found or you do not have permission to view it.
         </p>
         <Button href="/workspace/tenants" variant="secondary" size="sm">
@@ -224,12 +224,12 @@ export default function TenantDetailPage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-xs text-[#5A7184]">
-        <Link href="/workspace/tenants" className="hover:text-[#1769AA]">
+      <div className="flex items-center gap-2 text-xs text-[#64748B]">
+        <Link href="/workspace/tenants" className="hover:text-[#2563EB]">
           Tenants
         </Link>
         <span>/</span>
-        <span className="text-[#0B1F3A] font-semibold">{tenant.profileSnapshot.fullName}</span>
+        <span className="text-[#102A43] font-semibold">{tenant.profileSnapshot.fullName}</span>
       </div>
 
       {/* Header Card */}
@@ -239,13 +239,13 @@ export default function TenantDetailPage() {
             <Badge variant="lime" dot>
               {tenant.status.toUpperCase()}
             </Badge>
-            <span className="text-xs text-[#5A7184]">ID: {tenant.id.substring(0, 10)}...</span>
+            <span className="text-xs text-[#64748B]">ID: {tenant.id.substring(0, 10)}...</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
             {tenant.profileSnapshot.fullName}
           </h1>
-          <p className="text-xs sm:text-sm text-[#20344D] mt-0.5">
-            Registered resident at <span className="font-semibold text-[#0B1F3A]">{tenant.property?.name || 'Assigned Property'}</span> ({tenant.property?.city})
+          <p className="text-xs sm:text-sm text-[#172B4D] mt-0.5">
+            Registered resident at <span className="font-semibold text-[#102A43]">{tenant.property?.name || 'Assigned Property'}</span> ({tenant.property?.city})
           </p>
         </div>
 
@@ -303,65 +303,65 @@ export default function TenantDetailPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Personal Details */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <h3 className="font-bold text-sm text-[#0B1F3A] border-b border-[#EAF3FB] pb-2">
+          <h3 className="font-bold text-sm text-[#102A43] border-b border-[#EFF6FF] pb-2">
             Personal Information
           </h3>
           <div className="space-y-2 text-xs">
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Email Address</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.profileSnapshot.email}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Email Address</span>
+              <span className="font-medium text-[#102A43]">{tenant.profileSnapshot.email}</span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Phone Number</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.profileSnapshot.phone || 'Not provided'}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Phone Number</span>
+              <span className="font-medium text-[#102A43]">{tenant.profileSnapshot.phone || 'Not provided'}</span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">ID Proof ({tenant.profileSnapshot.idProofType || 'Identity'})</span>
-              <span className="font-mono text-[#0B1F3A]">{tenant.profileSnapshot.idProofNumber || 'Not recorded'}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">ID Proof ({tenant.profileSnapshot.idProofType || 'Identity'})</span>
+              <span className="font-mono text-[#102A43]">{tenant.profileSnapshot.idProofNumber || 'Not recorded'}</span>
             </div>
           </div>
         </Card>
 
         {/* Emergency Contact */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <h3 className="font-bold text-sm text-[#0B1F3A] border-b border-[#EAF3FB] pb-2">
+          <h3 className="font-bold text-sm text-[#102A43] border-b border-[#EFF6FF] pb-2">
             Emergency Contact
           </h3>
           <div className="space-y-2 text-xs">
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Contact Person</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.emergencyContact?.name || 'None listed'}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Contact Person</span>
+              <span className="font-medium text-[#102A43]">{tenant.emergencyContact?.name || 'None listed'}</span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Relationship</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.emergencyContact?.relationship || 'N/A'}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Relationship</span>
+              <span className="font-medium text-[#102A43]">{tenant.emergencyContact?.relationship || 'N/A'}</span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Emergency Phone</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.emergencyContact?.phone || 'Not provided'}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Emergency Phone</span>
+              <span className="font-medium text-[#102A43]">{tenant.emergencyContact?.phone || 'Not provided'}</span>
             </div>
           </div>
         </Card>
 
         {/* Current Stay & Bed Allocation */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
-          <h3 className="font-bold text-sm text-[#0B1F3A] border-b border-[#EAF3FB] pb-2">
+          <h3 className="font-bold text-sm text-[#102A43] border-b border-[#EFF6FF] pb-2">
             Active Accommodation
           </h3>
           <div className="space-y-2 text-xs">
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Property</span>
-              <span className="font-medium text-[#0B1F3A]">{tenant.property?.name}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Property</span>
+              <span className="font-medium text-[#102A43]">{tenant.property?.name}</span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Bed Assignment</span>
-              <span className="font-bold text-[#1769AA]">
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Bed Assignment</span>
+              <span className="font-bold text-[#2563EB]">
                 {tenant.activeAllocation ? `Bed ${tenant.activeAllocation.bedId.substring(0, 8)}...` : 'No active bed allocated'}
               </span>
             </div>
             <div>
-              <span className="text-[#5A7184] block text-[11px] uppercase tracking-wider">Onboarding Date</span>
-              <span className="text-[#5A7184]">{formatDate(tenant.createdAt)}</span>
+              <span className="text-[#64748B] block text-[11px] uppercase tracking-wider">Onboarding Date</span>
+              <span className="text-[#64748B]">{formatDate(tenant.createdAt)}</span>
             </div>
           </div>
         </Card>
@@ -369,10 +369,10 @@ export default function TenantDetailPage() {
 
       {/* Tenant KYC & Documents Section */}
       <Card variant="base" padding="lg" rounded="card" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAF3FB] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EFF6FF] pb-4">
           <div>
-            <h3 className="text-base font-bold text-[#0B1F3A]">Resident Documents & KYC</h3>
-            <p className="text-xs text-[#5A7184] mt-0.5">
+            <h3 className="text-base font-bold text-[#102A43]">Resident Documents & KYC</h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
               Securely stored identity verification documents, college records, and agreement forms.
             </p>
           </div>
@@ -387,12 +387,12 @@ export default function TenantDetailPage() {
         </div>
 
         {documents.length === 0 ? (
-          <div className="text-center py-8 text-xs text-[#5A7184] space-y-2">
+          <div className="text-center py-8 text-xs text-[#64748B] space-y-2">
             <p>No documents currently attached to this resident record.</p>
             <p className="text-[11px]">Click &quot;Attach Document&quot; to register government ID or admission records.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#EAF3FB]">
+          <div className="divide-y divide-[#EFF6FF]">
             {documents.map((doc) => (
               <div
                 key={doc.id}
@@ -400,7 +400,7 @@ export default function TenantDetailPage() {
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#0B1F3A] capitalize">
+                    <span className="text-xs font-bold text-[#102A43] capitalize">
                       {doc.documentType.replace('_', ' ')}
                     </span>
                     <span
@@ -415,7 +415,7 @@ export default function TenantDetailPage() {
                       {doc.verificationStatus.toUpperCase()}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#5A7184]">
+                  <p className="text-[11px] text-[#64748B]">
                     File: <span className="font-mono">{doc.originalFilename || doc.cloudinaryPublicId}</span> • Uploaded {formatDate(doc.createdAt)}
                   </p>
                 </div>
@@ -423,7 +423,7 @@ export default function TenantDetailPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleViewDocument(doc.id)}
-                    className="text-xs font-bold text-[#1769AA] bg-[#EAF3FB] hover:bg-[#D8E3EF] px-3 py-1.5 rounded-lg transition"
+                    className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#E2E8F0] px-3 py-1.5 rounded-lg transition"
                   >
                     View / Download ↗
                   </button>
@@ -444,12 +444,12 @@ export default function TenantDetailPage() {
       {/* Edit Profile Modal */}
       {showEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Edit Resident Profile</h2>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Edit Resident Profile</h2>
               <button
                 onClick={() => setShowEditModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -457,7 +457,7 @@ export default function TenantDetailPage() {
 
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Full Name *
                 </label>
                 <input
@@ -465,12 +465,12 @@ export default function TenantDetailPage() {
                   required
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Email Address *
                 </label>
                 <input
@@ -478,31 +478,31 @@ export default function TenantDetailPage() {
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Phone Number
                 </label>
                 <input
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     ID Proof Type
                   </label>
                   <select
                     value={editIdProofType}
                     onChange={(e) => setEditIdProofType(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   >
                     <option value="aadhaar">Aadhaar Card</option>
                     <option value="passport">Passport</option>
@@ -513,20 +513,20 @@ export default function TenantDetailPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     ID Proof Number
                   </label>
                   <input
                     type="text"
                     value={editIdProofNumber}
                     onChange={(e) => setEditIdProofNumber(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
-              <div className="border-t border-[#EAF3FB] pt-3">
-                <span className="block text-xs font-bold text-[#1769AA] mb-2 uppercase tracking-wider">
+              <div className="border-t border-[#EFF6FF] pt-3">
+                <span className="block text-xs font-bold text-[#2563EB] mb-2 uppercase tracking-wider">
                   Emergency Contact
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -535,26 +535,26 @@ export default function TenantDetailPage() {
                     value={editEmergencyName}
                     onChange={(e) => setEditEmergencyName(e.target.value)}
                     placeholder="Contact Name"
-                    className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                   <input
                     type="text"
                     value={editEmergencyRel}
                     onChange={(e) => setEditEmergencyRel(e.target.value)}
                     placeholder="Relationship"
-                    className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                   <input
                     type="text"
                     value={editEmergencyPhone}
                     onChange={(e) => setEditEmergencyPhone(e.target.value)}
                     placeholder="Contact Phone"
-                    className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -580,12 +580,12 @@ export default function TenantDetailPage() {
       {/* Attach Document Modal */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Attach Resident Document</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Attach Resident Document</h2>
               <button
                 onClick={() => setShowUploadModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -593,13 +593,13 @@ export default function TenantDetailPage() {
 
             <form onSubmit={handleAttachDocument} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Document Type *
                 </label>
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as TenantDocumentType)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="id_proof">Government ID Proof (Aadhaar / Passport)</option>
                   <option value="college_id">College / University ID</option>
@@ -611,7 +611,7 @@ export default function TenantDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Cloudinary Public ID / Asset Key *
                 </label>
                 <input
@@ -620,12 +620,12 @@ export default function TenantDetailPage() {
                   value={docPublicId}
                   onChange={(e) => setDocPublicId(e.target.value)}
                   placeholder="e.g. docs/tenant_aadhaar_card"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   File Display Name
                 </label>
                 <input
@@ -633,11 +633,11 @@ export default function TenantDetailPage() {
                   value={docFileName}
                   onChange={(e) => setDocFileName(e.target.value)}
                   placeholder="e.g. Aadhaar_Front_Back.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"

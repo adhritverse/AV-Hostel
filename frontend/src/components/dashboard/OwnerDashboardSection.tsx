@@ -170,7 +170,7 @@ export function OwnerDashboardSection() {
           badge={{ text: 'Compliance', variant: 'rose' }}
           footerLabel="Corrections:"
           footerValue="Resubmission allowed"
-          footerHighlight="text-[#1769AA]"
+          footerHighlight="text-[#2563EB]"
         />
 
         <DashboardStatCard

@@ -4,37 +4,52 @@
  */
 
 export const THEME_COLORS = {
-  // Core Brand Direction (SRS §7.1)
-  canvas: '#FFFFFF',          // Base / Canvas: Main page background and content surfaces
-  navy: '#0B1F3A',            // Navy / Text: Headings, primary text, navigation and important labels
-  brandBlue: '#1769AA',       // Brand Blue: Primary buttons, links, active states and key accents
-  secondaryBlue: '#2F80C3',   // Secondary Blue: Secondary actions, icons and hover states
-  lightBlue: '#EAF3FB',       // Light Blue: Quiet highlight areas, chips and selected filters
-  blueTint: '#F5F9FD',        // Blue Tint: Subtle card/section backgrounds
-  border: '#D8E3EF',          // Border: Input borders, separators and card outlines
-  bodyText: '#20344D',        // Body Text: Paragraphs and supporting information
+  // Primary SaaS Design Tokens
+  primaryNavy: '#102A43',
+  primaryBlue: '#2563EB',
+  secondaryBlue: '#3B82F6',
+  lightBlue: '#EFF6FF',
+  mainBg: '#F8FAFC',
+  cardBg: '#FFFFFF',
+  primaryText: '#172B4D',
+  secondaryText: '#64748B',
+  mutedText: '#94A3B8',
+  border: '#E2E8F0',
+
+  // Status Colors
+  success: '#16A34A',
+  warning: '#D97706',
+  danger: '#DC2626',
+  info: '#0284C7',
+
+  // Semantic mappings
+  canvas: '#FFFFFF',
+  navy: '#102A43',
+  brandBlue: '#2563EB',
+  blueTint: '#F8FAFC',
+  bodyText: '#172B4D',
 
   // Surface aliases for backward compatibility
   surfaceBase: '#FFFFFF',
-  surfaceSoft: '#F5F9FD',
-  surfaceMuted: '#EAF3FB',
-  surfaceBorder: '#D8E3EF',
-  surfaceBorderSubtle: 'rgba(216, 227, 239, 0.6)',
+  surfaceSoft: '#F8FAFC',
+  surfaceMuted: '#EFF6FF',
+  surfaceBorder: '#E2E8F0',
+  surfaceBorderSubtle: 'rgba(226, 232, 240, 0.8)',
 
   // Legacy aliases mapped cleanly to new palette
-  forest: '#0B1F3A',
-  forestDark: '#0B1F3A',
-  forestLight: '#1769AA',
-  forestSurface: '#EAF3FB',
-  lime: '#1769AA',
-  limeHover: '#13568C',
-  limeMuted: '#EAF3FB',
-  limeDark: '#0B1F3A',
+  forest: '#102A43',
+  forestDark: '#102A43',
+  forestLight: '#2563EB',
+  forestSurface: '#EFF6FF',
+  lime: '#2563EB',
+  limeHover: '#1D4ED8',
+  limeMuted: '#EFF6FF',
+  limeDark: '#102A43',
 
   // Text aliases
-  textMain: '#0B1F3A',
-  textMuted: '#20344D',
-  textSubtle: '#5A7184',
+  textMain: '#102A43',
+  textMuted: '#172B4D',
+  textSubtle: '#64748B',
   textInverse: '#FFFFFF',
 } as const;
 

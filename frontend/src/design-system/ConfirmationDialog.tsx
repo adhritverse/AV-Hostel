@@ -37,7 +37,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         <div className="flex items-start gap-3">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isDestructive ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-[#1769AA]'
+              isDestructive ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-[#2563EB]'
             }`}
           >
             {isDestructive ? (
@@ -70,7 +70,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             disabled={isLoading}
             onClick={onConfirm}
             className={`px-4 py-2 text-xs font-semibold rounded-lg text-white transition-colors shadow-2xs disabled:opacity-50 flex items-center gap-2 ${
-              isDestructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1769AA] hover:bg-[#13568c]'
+              isDestructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
             }`}
           >
             {isLoading && (

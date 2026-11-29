@@ -33,24 +33,24 @@ export default function WorkspacePage() {
                 Scope: {activeWorkspace?.scopeType || 'own_record'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               Welcome, {user?.displayName || 'Resident'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500">
-              Operating in <strong className="text-[#1769AA] font-semibold">{activeWorkspace?.roleName}</strong> workspace context.
+            <p className="mt-1 text-xs sm:text-sm text-[#64748B]">
+              Operating in <strong className="text-[#2563EB] font-semibold">{activeWorkspace?.roleName}</strong> workspace context.
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
             <Link
               href="/workspace/profile"
-              className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+              className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-[#172B4D] hover:bg-slate-50 transition-colors shadow-2xs"
             >
               Edit Profile
             </Link>
             <a
               href="#quick-actions"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
             >
               <span>Quick Actions</span>
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -77,7 +77,7 @@ export default function WorkspacePage() {
                 <span className="block text-[11px] font-bold uppercase text-slate-500 tracking-wider">
                   Active Role
                 </span>
-                <span className="font-bold text-[#1769AA] text-sm mt-1 block">
+                <span className="font-bold text-[#2563EB] text-sm mt-1 block">
                   {activeWorkspace?.roleName || 'Unassigned'}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export default function WorkspacePage() {
                     key={role.assignmentId}
                     className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
                       isActive
-                        ? 'bg-blue-50/40 border-[#1769AA] shadow-2xs'
+                        ? 'bg-blue-50/40 border-[#2563EB] shadow-2xs'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -149,7 +149,7 @@ export default function WorkspacePage() {
                           {role.roleName}
                         </span>
                         {isActive && (
-                          <span className="text-[10px] bg-[#1769AA] text-white px-2 py-0.5 rounded-md font-semibold">
+                          <span className="text-[10px] bg-[#2563EB] text-white px-2 py-0.5 rounded-md font-semibold">
                             Active
                           </span>
                         )}
@@ -200,7 +200,7 @@ export default function WorkspacePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
                     Discovery
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Browse Hostels</h3>
@@ -211,7 +211,7 @@ export default function WorkspacePage() {
                 <div className="pt-3 flex gap-2">
                   <Link
                     href="/marketplace"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors"
                   >
                     <span>Explore</span>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -229,7 +229,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
                     Pipeline
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Enquiries & Visits</h3>
@@ -255,7 +255,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
                     Reservations
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Bookings & Bed Allocation</h3>
@@ -281,7 +281,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
                     Finance & Leases
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Invoices & Agreements</h3>
@@ -311,12 +311,12 @@ export default function WorkspacePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Roll Call</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Roll Call</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Attendance Verification</h3>
                   <p className="text-xs text-slate-500 mt-1">Record daily night roll-call status for resident students.</p>
                 </div>
                 <div className="pt-3">
-                  <Link href="/workspace/attendance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/attendance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors inline-block">
                     Roll Call
                   </Link>
                 </div>
@@ -324,7 +324,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Security</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Security</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Visitor Entry Passes</h3>
                   <p className="text-xs text-slate-500 mt-1">Authorize, check-in, and check-out guest visitors.</p>
                 </div>
@@ -337,7 +337,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Maintenance</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Maintenance</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Complaints & Requests</h3>
                   <p className="text-xs text-slate-500 mt-1">Triage and resolve resident maintenance issues.</p>
                 </div>
@@ -354,12 +354,12 @@ export default function WorkspacePage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Inventory</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Inventory</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Properties & Beds</h3>
                   <p className="text-xs text-slate-500 mt-1">Configure buildings, floors, rooms, and bed allocations.</p>
                 </div>
                 <div className="pt-3">
-                  <Link href="/workspace/properties" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/properties" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors inline-block">
                     Properties
                   </Link>
                 </div>
@@ -367,7 +367,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Tenancy</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Tenancy</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Tenants & KYC</h3>
                   <p className="text-xs text-slate-500 mt-1">Audit resident KYC dossiers and bed allocations.</p>
                 </div>
@@ -380,7 +380,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Finances</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Finances</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Invoices & Collections</h3>
                   <p className="text-xs text-slate-500 mt-1">Generate invoices and verify student payments.</p>
                 </div>
@@ -393,7 +393,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Compliance</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Compliance</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Entity & Onboarding</h3>
                   <p className="text-xs text-slate-500 mt-1">Commercial KYC profile and business documents.</p>
                 </div>
@@ -410,12 +410,12 @@ export default function WorkspacePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Municipal Audits</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Municipal Audits</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Property Queue</h3>
                   <p className="text-xs text-slate-500 mt-1">Audit hostel verification applications within assigned city.</p>
                 </div>
                 <div className="pt-3">
-                  <Link href="/workspace/verifications" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/verifications" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors inline-block">
                     Audit Queue
                   </Link>
                 </div>
@@ -423,7 +423,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">KYC Compliance</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">KYC Compliance</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">Owner Approvals</h3>
                   <p className="text-xs text-slate-500 mt-1">Inspect owner commercial registrations in municipal jurisdiction.</p>
                 </div>
@@ -436,7 +436,7 @@ export default function WorkspacePage() {
 
               <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1769AA] uppercase tracking-wider">Marketplace</span>
+                  <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Marketplace</span>
                   <h3 className="font-bold text-sm text-slate-900 mt-1">City Telemetry</h3>
                   <p className="text-xs text-slate-500 mt-1">Inspect booking velocity and occupancy rates across the city.</p>
                 </div>

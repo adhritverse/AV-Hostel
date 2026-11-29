@@ -229,7 +229,7 @@ export default function ComplaintDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center text-sm text-[#20344D]">
+      <div className="p-8 text-center text-sm text-[#172B4D]">
         Loading complaint ticket details...
       </div>
     );
@@ -241,7 +241,7 @@ export default function ComplaintDetailPage() {
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
           {error || 'Complaint record not found.'}
         </div>
-        <Link href="/workspace/operations?tab=complaints" className="text-sm font-semibold text-[#1769AA] hover:underline">
+        <Link href="/workspace/operations?tab=complaints" className="text-sm font-semibold text-[#2563EB] hover:underline">
           &larr; Back to Complaints Queue
         </Link>
       </div>
@@ -255,15 +255,15 @@ export default function ComplaintDetailPage() {
         <div>
           <Link
             href="/workspace/operations?tab=complaints"
-            className="inline-flex items-center text-xs font-semibold text-[#20344D] hover:text-[#1769AA] mb-2"
+            className="inline-flex items-center text-xs font-semibold text-[#172B4D] hover:text-[#2563EB] mb-2"
           >
             &larr; Back to Complaints Queue
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+            <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
               {complaint.title}
             </h1>
-            <span className="font-mono text-xs text-[#5A7184] font-semibold">
+            <span className="font-mono text-xs text-[#64748B] font-semibold">
               #{complaint.complaintNumber}
             </span>
             {statusBadge(complaint.status)}
@@ -272,13 +272,13 @@ export default function ComplaintDetailPage() {
               {complaint.category.replace('_', ' ')}
             </Badge>
           </div>
-          <p className="text-xs text-[#5A7184] mt-1">
-            Property: <span className="font-medium text-[#0B1F3A]">{complaint.property?.name || 'Property'}</span>
+          <p className="text-xs text-[#64748B] mt-1">
+            Property: <span className="font-medium text-[#102A43]">{complaint.property?.name || 'Property'}</span>
             {complaint.tenant && (
-              <> &bull; Resident: <span className="font-medium text-[#0B1F3A]">{complaint.tenant.fullName}</span></>
+              <> &bull; Resident: <span className="font-medium text-[#102A43]">{complaint.tenant.fullName}</span></>
             )}
             {complaint.tenant?.phone && (
-              <> &bull; Contact: <span className="font-medium text-[#0B1F3A]">{complaint.tenant.phone}</span></>
+              <> &bull; Contact: <span className="font-medium text-[#102A43]">{complaint.tenant.phone}</span></>
             )}
           </p>
         </div>
@@ -341,11 +341,11 @@ export default function ComplaintDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Description, Location, Attachments */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="p-5 bg-white border border-[#D8E3EF] space-y-4">
-            <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+          <Card className="p-5 bg-white border border-[#E2E8F0] space-y-4">
+            <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
               Issue Description
             </h2>
-            <p className="text-xs text-[#0B1F3A] leading-relaxed whitespace-pre-line">
+            <p className="text-xs text-[#102A43] leading-relaxed whitespace-pre-line">
               {complaint.description}
             </p>
 
@@ -385,13 +385,13 @@ export default function ComplaintDetailPage() {
           </Card>
 
           {/* Attachments */}
-          <Card className="p-5 bg-white border border-[#D8E3EF] space-y-3">
-            <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+          <Card className="p-5 bg-white border border-[#E2E8F0] space-y-3">
+            <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
               Photo / Document Evidence ({complaint.attachments.length})
             </h2>
 
             {complaint.attachments.length === 0 ? (
-              <p className="text-xs text-[#5A7184] py-2">
+              <p className="text-xs text-[#64748B] py-2">
                 No attachments uploaded with this complaint.
               </p>
             ) : (
@@ -402,12 +402,12 @@ export default function ComplaintDetailPage() {
                     href={att.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="p-3 rounded-xl border border-[#CCD8D0] bg-[#F5F9FD] hover:bg-[#EAF3FB] flex flex-col justify-between transition-colors"
+                    className="p-3 rounded-xl border border-[#CCD8D0] bg-[#F8FAFC] hover:bg-[#EFF6FF] flex flex-col justify-between transition-colors"
                   >
-                    <span className="text-xs font-bold text-[#1769AA] truncate block">
+                    <span className="text-xs font-bold text-[#2563EB] truncate block">
                       {att.fileName || `Attachment #${idx + 1}`}
                     </span>
-                    <span className="text-[11px] font-semibold text-[#1769AA] underline mt-2 block">
+                    <span className="text-[11px] font-semibold text-[#2563EB] underline mt-2 block">
                       Open Document &rarr;
                     </span>
                   </a>
@@ -419,27 +419,27 @@ export default function ComplaintDetailPage() {
 
         {/* Right 1 Col: Ticket Meta & Timeline Events */}
         <div className="space-y-6">
-          <Card className="p-5 bg-white border border-[#D8E3EF] space-y-3">
-            <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+          <Card className="p-5 bg-white border border-[#E2E8F0] space-y-3">
+            <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
               Ticket Details
             </h2>
 
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#5A7184]">Logged On:</span>
-                <span className="font-semibold text-[#0B1F3A]">{formatDate(complaint.createdAt)}</span>
+                <span className="text-[#64748B]">Logged On:</span>
+                <span className="font-semibold text-[#102A43]">{formatDate(complaint.createdAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5A7184]">Category:</span>
-                <span className="font-semibold text-[#0B1F3A] capitalize">{complaint.category.replace('_', ' ')}</span>
+                <span className="text-[#64748B]">Category:</span>
+                <span className="font-semibold text-[#102A43] capitalize">{complaint.category.replace('_', ' ')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5A7184]">Priority:</span>
-                <span className="font-semibold text-[#0B1F3A] capitalize">{complaint.priority}</span>
+                <span className="text-[#64748B]">Priority:</span>
+                <span className="font-semibold text-[#102A43] capitalize">{complaint.priority}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5A7184]">Assigned Staff:</span>
-                <span className="font-semibold text-[#0B1F3A]">
+                <span className="text-[#64748B]">Assigned Staff:</span>
+                <span className="font-semibold text-[#102A43]">
                   {complaint.assignedTo?.email || 'Unassigned'}
                 </span>
               </div>
@@ -447,40 +447,40 @@ export default function ComplaintDetailPage() {
           </Card>
 
           {/* Timeline Events */}
-          <Card className="p-5 bg-white border border-[#D8E3EF] space-y-4">
+          <Card className="p-5 bg-white border border-[#E2E8F0] space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
                 Activity Timeline ({complaint.events?.length || 0})
               </h2>
               <button
                 onClick={() => setShowNoteModal(true)}
-                className="text-xs font-semibold text-[#1769AA] hover:underline"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 + Note
               </button>
             </div>
 
             {(!complaint.events || complaint.events.length === 0) ? (
-              <p className="text-xs text-[#5A7184] py-2">No activity logged yet.</p>
+              <p className="text-xs text-[#64748B] py-2">No activity logged yet.</p>
             ) : (
-              <div className="space-y-3 relative pl-4 before:absolute before:left-1 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D8E3EF]">
+              <div className="space-y-3 relative pl-4 before:absolute before:left-1 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E2E8F0]">
                 {complaint.events.map((ev) => (
                   <div key={ev.id} className="relative text-xs space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-[#1769AA] capitalize">
+                      <span className="font-bold text-[#2563EB] capitalize">
                         {ev.eventType.replace('_', ' ')}
                       </span>
-                      <span className="text-[10px] text-[#5A7184]">
+                      <span className="text-[10px] text-[#64748B]">
                         {formatDate(ev.occurredAt)}
                       </span>
                     </div>
                     {ev.note && (
-                      <p className="text-xs text-[#20344D] bg-[#F5F9FD] p-2 rounded-lg border border-[#EAF3FB]">
+                      <p className="text-xs text-[#172B4D] bg-[#F8FAFC] p-2 rounded-lg border border-[#EFF6FF]">
                         {ev.note}
                       </p>
                     )}
                     {ev.fromStatus && ev.toStatus && (
-                      <span className="text-[11px] text-[#5A7184] block">
+                      <span className="text-[11px] text-[#64748B] block">
                         Status changed: <span className="font-semibold">{ev.fromStatus}</span> &rarr; <span className="font-semibold">{ev.toStatus}</span>
                       </span>
                     )}
@@ -495,20 +495,20 @@ export default function ComplaintDetailPage() {
       {/* MODAL 1: Update Status */}
       {showStatusModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Update Complaint Status
             </h3>
 
             <form onSubmit={handleUpdateStatus} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Status Transition *
                 </label>
                 <select
                   value={targetStatus}
                   onChange={(e) => setTargetStatus(e.target.value as ComplaintStatus)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="assigned">Assigned</option>
                   <option value="in_progress">In Progress</option>
@@ -519,14 +519,14 @@ export default function ComplaintDetailPage() {
 
               {targetStatus === 'resolved' && (
                 <div>
-                  <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                  <label className="text-xs font-semibold text-[#102A43] block mb-1">
                     Resolution Notes
                   </label>
                   <textarea
                     value={resolutionNotes}
                     onChange={(e) => setResolutionNotes(e.target.value)}
                     rows={3}
-                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                     placeholder="Details of fix or repairs performed..."
                   />
                 </div>
@@ -557,17 +557,17 @@ export default function ComplaintDetailPage() {
       {/* MODAL 2: Reopen Complaint */}
       {showReopenModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
             <h3 className="text-base font-bold text-amber-800">
               Reopen Complaint Ticket
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Provide a clear reason why the previous resolution was unsatisfactory or recurred.
             </p>
 
             <form onSubmit={handleReopenComplaint} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Reopen Reason * (Min 3 characters)
                 </label>
                 <textarea
@@ -607,14 +607,14 @@ export default function ComplaintDetailPage() {
       {/* MODAL 3: Add Timeline Note */}
       {showNoteModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Add Timeline Note / Comment
             </h3>
 
             <form onSubmit={handleAddNote} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Note *
                 </label>
                 <textarea
@@ -622,7 +622,7 @@ export default function ComplaintDetailPage() {
                   rows={3}
                   value={eventNote}
                   onChange={(e) => setEventNote(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="Add communication or status update..."
                 />
               </div>
@@ -652,17 +652,17 @@ export default function ComplaintDetailPage() {
       {/* MODAL 4: Create Maintenance Task */}
       {showTaskModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Convert to Maintenance Work Order
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Generates a task work order linked to complaint #{complaint.complaintNumber}.
             </p>
 
             <form onSubmit={handleCreateMaintenanceTask} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Task Title *
                 </label>
                 <input
@@ -670,18 +670,18 @@ export default function ComplaintDetailPage() {
                   required
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Priority
                 </label>
                 <select
                   value={taskPriority}
                   onChange={(e) => setTaskPriority(e.target.value as 'low' | 'medium' | 'high' | 'urgent')}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -691,27 +691,27 @@ export default function ComplaintDetailPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Assignee / Technician Name
                 </label>
                 <input
                   type="text"
                   value={taskAssignee}
                   onChange={(e) => setTaskAssignee(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. Ramesh Plumber"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Task Scope / Work Description
                 </label>
                 <textarea
                   rows={2}
                   value={taskDesc}
                   onChange={(e) => setTaskDesc(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 />
               </div>
 

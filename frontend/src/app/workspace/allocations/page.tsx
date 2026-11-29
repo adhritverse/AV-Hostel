@@ -305,15 +305,15 @@ function AllocationsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               {canManage ? 'Inventory Occupancy' : 'Room & Bed Stay'}
             </span>
-            <span className="text-xs text-[#5A7184]">({total} records)</span>
+            <span className="text-xs text-[#64748B]">({total} records)</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
             {canManage ? 'Bed Allocations & Occupancy' : 'My Room & Bed Allocation'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#20344D] mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#172B4D] mt-1 max-w-2xl">
             {canManage
               ? 'Assign verified tenants to available beds, manage room transfers, and record check-outs with automatic inventory release.'
               : 'Details of your assigned room, bed number, move-in check-in dates, and active stay.'}
@@ -360,8 +360,8 @@ function AllocationsContent() {
               onClick={() => setStatusFilter(tab)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-lg capitalize transition-colors ${
                 statusFilter === tab
-                  ? 'bg-white text-[#1769AA] shadow-xs'
-                  : 'text-[#20344D] hover:text-[#0B1F3A]'
+                  ? 'bg-white text-[#2563EB] shadow-xs'
+                  : 'text-[#172B4D] hover:text-[#102A43]'
               }`}
             >
               {tab === 'all' ? 'All Allocations' : tab}
@@ -372,16 +372,16 @@ function AllocationsContent() {
 
       {/* Allocations Listing */}
       {isLoading ? (
-        <div className="p-12 text-center text-[#5A7184] text-sm animate-pulse">
+        <div className="p-12 text-center text-[#64748B] text-sm animate-pulse">
           Loading allocation records...
         </div>
       ) : allocations.length === 0 ? (
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#EAF3FB] text-[#1769AA] flex items-center justify-center mx-auto text-xl">
+          <div className="w-12 h-12 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto text-xl">
             🛏️
           </div>
-          <h3 className="font-bold text-base text-[#0B1F3A]">No Bed Allocations Found</h3>
-          <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+          <h3 className="font-bold text-base text-[#102A43]">No Bed Allocations Found</h3>
+          <p className="text-xs text-[#64748B] max-w-sm mx-auto">
             {canManage
               ? 'There are no allocations recorded in this filter view. Click "Allocate Bed" to assign a resident to an available bed.'
               : 'You do not currently have an active bed allocation.'}
@@ -395,64 +395,64 @@ function AllocationsContent() {
               variant="base"
               padding="md"
               rounded="card"
-              className="flex flex-col justify-between space-y-4 hover:border-[#1769AA] transition-colors"
+              className="flex flex-col justify-between space-y-4 hover:border-[#2563EB] transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-extrabold text-base text-[#0B1F3A]">
+                    <h3 className="font-extrabold text-base text-[#102A43]">
                       {a.tenant?.fullName || 'Resident Tenant'}
                     </h3>
-                    <p className="text-xs text-[#5A7184] truncate">
+                    <p className="text-xs text-[#64748B] truncate">
                       {a.tenant?.email || `Tenant: ${a.tenantId.substring(0, 8)}...`}
                     </p>
                   </div>
                   {statusBadge(a.status)}
                 </div>
 
-                <div className="space-y-1.5 text-xs text-[#20344D] bg-[#FAFDFB] p-3 rounded-xl border border-[#EAF3FB]">
+                <div className="space-y-1.5 text-xs text-[#172B4D] bg-[#FAFDFB] p-3 rounded-xl border border-[#EFF6FF]">
                   <div className="flex justify-between">
-                    <span className="text-[#5A7184]">Allocated Bed:</span>
-                    <span className="font-bold text-[#1769AA]">
+                    <span className="text-[#64748B]">Allocated Bed:</span>
+                    <span className="font-bold text-[#2563EB]">
                       {a.bed?.bedCode ? `Bed ${a.bed.bedCode}` : `Bed ${a.bedId.substring(0, 8)}...`}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5A7184]">Start Date:</span>
-                    <span className="font-medium text-[#0B1F3A]">{formatDate(a.startDate)}</span>
+                    <span className="text-[#64748B]">Start Date:</span>
+                    <span className="font-medium text-[#102A43]">{formatDate(a.startDate)}</span>
                   </div>
                   {a.endDate && (
                     <div className="flex justify-between">
-                      <span className="text-[#5A7184]">End Date:</span>
-                      <span className="font-medium text-[#0B1F3A]">{formatDate(a.endDate)}</span>
+                      <span className="text-[#64748B]">End Date:</span>
+                      <span className="font-medium text-[#102A43]">{formatDate(a.endDate)}</span>
                     </div>
                   )}
                   {a.checkInAt && (
                     <div className="flex justify-between">
-                      <span className="text-[#5A7184]">Check-in:</span>
-                      <span className="text-[#5A7184]">{formatDate(a.checkInAt)}</span>
+                      <span className="text-[#64748B]">Check-in:</span>
+                      <span className="text-[#64748B]">{formatDate(a.checkInAt)}</span>
                     </div>
                   )}
                   {a.checkOutAt && (
                     <div className="flex justify-between">
-                      <span className="text-[#5A7184]">Check-out:</span>
-                      <span className="text-[#5A7184]">{formatDate(a.checkOutAt)}</span>
+                      <span className="text-[#64748B]">Check-out:</span>
+                      <span className="text-[#64748B]">{formatDate(a.checkOutAt)}</span>
                     </div>
                   )}
                 </div>
 
                 {a.notes && (
-                  <p className="text-[11px] text-[#5A7184] italic px-1 line-clamp-2">
+                  <p className="text-[11px] text-[#64748B] italic px-1 line-clamp-2">
                     &quot;{a.notes}&quot;
                   </p>
                 )}
               </div>
 
               {canManage && a.status === 'active' && (
-                <div className="pt-2 border-t border-[#EAF3FB] flex items-center justify-end gap-2">
+                <div className="pt-2 border-t border-[#EFF6FF] flex items-center justify-end gap-2">
                   <button
                     onClick={() => openTransferModal(a)}
-                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EAF3FB] text-[#1769AA] hover:bg-[#D8E3EF] transition"
+                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB] hover:bg-[#E2E8F0] transition"
                   >
                     Transfer Bed
                   </button>
@@ -475,12 +475,12 @@ function AllocationsContent() {
       {/* Allocate Bed Modal */}
       {showAllocateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-lg font-bold text-[#0B1F3A]">Allocate Bed to Resident</h2>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-lg font-bold text-[#102A43]">Allocate Bed to Resident</h2>
               <button
                 onClick={() => setShowAllocateModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -488,14 +488,14 @@ function AllocationsContent() {
 
             <form onSubmit={handleCreateAllocation} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Resident Tenant *
                 </label>
                 <select
                   value={formTenantId}
                   onChange={(e) => setFormTenantId(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="">Select Resident...</option>
                   {tenants.map((t) => (
@@ -507,14 +507,14 @@ function AllocationsContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Property *
                 </label>
                 <select
                   value={formPropertyId}
                   onChange={(e) => setFormPropertyId(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -525,11 +525,11 @@ function AllocationsContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Available Bed *
                 </label>
                 {loadingBeds ? (
-                  <p className="text-xs text-[#5A7184] animate-pulse">Loading available beds...</p>
+                  <p className="text-xs text-[#64748B] animate-pulse">Loading available beds...</p>
                 ) : availableBeds.length === 0 ? (
                   <p className="text-xs text-rose-600 bg-rose-50 p-2 rounded-lg">
                     No available beds in this property. Make sure inventory is created and not fully occupied.
@@ -539,7 +539,7 @@ function AllocationsContent() {
                     value={formBedId}
                     onChange={(e) => setFormBedId(e.target.value)}
                     required
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   >
                     {availableBeds.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -552,7 +552,7 @@ function AllocationsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     Allocation Start Date *
                   </label>
                   <input
@@ -560,25 +560,25 @@ function AllocationsContent() {
                     required
                     value={formStartDate}
                     onChange={(e) => setFormStartDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                     Expected End Date
                   </label>
                   <input
                     type="date"
                     value={formEndDate}
                     onChange={(e) => setFormEndDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Allocation Notes
                 </label>
                 <textarea
@@ -586,11 +586,11 @@ function AllocationsContent() {
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Optional room preferences or intake notes..."
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -616,24 +616,24 @@ function AllocationsContent() {
       {/* Transfer Bed Modal */}
       {showTransferModal && transferAlloc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Transfer Resident Bed</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Transfer Resident Bed</h2>
               <button
                 onClick={() => setShowTransferModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleTransferAllocation} className="space-y-4">
-              <p className="text-xs text-[#20344D]">
-                Transferring <span className="font-bold text-[#0B1F3A]">{transferAlloc.tenant?.fullName || 'Resident'}</span> to a new bed. The current bed will be released.
+              <p className="text-xs text-[#172B4D]">
+                Transferring <span className="font-bold text-[#102A43]">{transferAlloc.tenant?.fullName || 'Resident'}</span> to a new bed. The current bed will be released.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Select New Available Bed *
                 </label>
                 {availableBeds.length === 0 ? (
@@ -645,7 +645,7 @@ function AllocationsContent() {
                     value={transferBedId}
                     onChange={(e) => setTransferBedId(e.target.value)}
                     required
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                   >
                     {availableBeds.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -657,7 +657,7 @@ function AllocationsContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Effective Transfer Date *
                 </label>
                 <input
@@ -665,12 +665,12 @@ function AllocationsContent() {
                   required
                   value={transferDate}
                   onChange={(e) => setTransferDate(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Reason / Notes
                 </label>
                 <input
@@ -678,11 +678,11 @@ function AllocationsContent() {
                   value={transferNotes}
                   onChange={(e) => setTransferNotes(e.target.value)}
                   placeholder="e.g. Moved to quieter room"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -708,24 +708,24 @@ function AllocationsContent() {
       {/* End Allocation / Check-out Modal */}
       {showEndModal && endAlloc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">End Allocation & Check Out</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">End Allocation & Check Out</h2>
               <button
                 onClick={() => setShowEndModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleEndAllocation} className="space-y-4">
-              <p className="text-xs text-[#20344D]">
-                Checking out <span className="font-bold text-[#0B1F3A]">{endAlloc.tenant?.fullName || 'Resident'}</span> from Bed <span className="font-mono text-[#1769AA]">{endAlloc.bed?.bedCode || endAlloc.bedId.substring(0, 6)}</span>. This releases the bed back into available inventory.
+              <p className="text-xs text-[#172B4D]">
+                Checking out <span className="font-bold text-[#102A43]">{endAlloc.tenant?.fullName || 'Resident'}</span> from Bed <span className="font-mono text-[#2563EB]">{endAlloc.bed?.bedCode || endAlloc.bedId.substring(0, 6)}</span>. This releases the bed back into available inventory.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Check-out Date *
                 </label>
                 <input
@@ -733,12 +733,12 @@ function AllocationsContent() {
                   required
                   value={endCheckOutAt}
                   onChange={(e) => setEndCheckOutAt(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Check-out Notes
                 </label>
                 <textarea
@@ -746,11 +746,11 @@ function AllocationsContent() {
                   value={endNotes}
                   onChange={(e) => setEndNotes(e.target.value)}
                   placeholder="e.g. Keys returned, room inspected cleanly"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
@@ -779,7 +779,7 @@ function AllocationsContent() {
 
 export default function AllocationsWorkspacePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-[#20344D]">Loading allocations...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#172B4D]">Loading allocations...</div>}>
       <AllocationsContent />
     </Suspense>
   );

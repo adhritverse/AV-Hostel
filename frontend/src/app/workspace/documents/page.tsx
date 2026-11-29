@@ -172,14 +172,14 @@ export default function TenantDocumentsWorkspacePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               Compliance & Verification
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
             My Resident Documents & KYC
           </h1>
-          <p className="text-xs sm:text-sm text-[#20344D] mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#172B4D] mt-1 max-w-2xl">
             Upload and track status of identity proofs, student ID cards, and admission documentation required for hostel accommodation.
           </p>
         </div>
@@ -216,16 +216,16 @@ export default function TenantDocumentsWorkspacePage() {
       )}
 
       {isLoading ? (
-        <div className="p-12 text-center text-[#5A7184] text-sm animate-pulse">
+        <div className="p-12 text-center text-[#64748B] text-sm animate-pulse">
           Loading resident documentation...
         </div>
       ) : !tenant ? (
         <Card variant="base" padding="lg" rounded="card" className="text-center py-12 space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#EAF3FB] text-[#1769AA] flex items-center justify-center mx-auto text-xl">
+          <div className="w-12 h-12 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto text-xl">
             📋
           </div>
-          <h2 className="text-lg font-bold text-[#0B1F3A]">No Active Resident Record Found</h2>
-          <p className="text-xs text-[#5A7184] max-w-md mx-auto">
+          <h2 className="text-lg font-bold text-[#102A43]">No Active Resident Record Found</h2>
+          <p className="text-xs text-[#64748B] max-w-md mx-auto">
             Once you confirm a booking and your hostel owner or warden registers your resident record, your KYC document portal will activate here.
           </p>
           <div className="pt-2 flex justify-center gap-3">
@@ -241,7 +241,7 @@ export default function TenantDocumentsWorkspacePage() {
         <div className="space-y-6">
           {/* Onboarding Checklist Card */}
           <Card variant="base" padding="md" rounded="card" className="space-y-3">
-            <h3 className="font-bold text-sm text-[#0B1F3A] border-b border-[#EAF3FB] pb-2">
+            <h3 className="font-bold text-sm text-[#102A43] border-b border-[#EFF6FF] pb-2">
               Resident KYC Checklist
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -250,18 +250,18 @@ export default function TenantDocumentsWorkspacePage() {
                 return (
                   <div
                     key={item.type}
-                    className="p-3 rounded-xl border border-[#EAF3FB] bg-[#FAFDFB] flex items-start justify-between gap-3"
+                    className="p-3 rounded-xl border border-[#EFF6FF] bg-[#FAFDFB] flex items-start justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0B1F3A]">{item.label}</span>
+                        <span className="text-xs font-bold text-[#102A43]">{item.label}</span>
                         {item.required && (
                           <span className="text-[10px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.2 rounded">
                             Required
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#5A7184]">{item.desc}</p>
+                      <p className="text-[11px] text-[#64748B]">{item.desc}</p>
                     </div>
 
                     <div>
@@ -283,7 +283,7 @@ export default function TenantDocumentsWorkspacePage() {
                             setDocType(item.type);
                             setShowUploadModal(true);
                           }}
-                          className="text-[11px] font-semibold text-[#1769AA] hover:underline whitespace-nowrap"
+                          className="text-[11px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
                         >
                           Upload →
                         </button>
@@ -297,16 +297,16 @@ export default function TenantDocumentsWorkspacePage() {
 
           {/* Uploaded Documents List */}
           <Card variant="base" padding="md" rounded="card" className="space-y-4">
-            <h3 className="font-bold text-sm text-[#0B1F3A] border-b border-[#EAF3FB] pb-2">
+            <h3 className="font-bold text-sm text-[#102A43] border-b border-[#EFF6FF] pb-2">
               Attached Documents ({documents.length})
             </h3>
 
             {documents.length === 0 ? (
-              <p className="text-xs text-[#5A7184] py-4 text-center">
+              <p className="text-xs text-[#64748B] py-4 text-center">
                 No documents uploaded yet. Use the checklist above or the &quot;Upload Document&quot; button.
               </p>
             ) : (
-              <div className="divide-y divide-[#EAF3FB]">
+              <div className="divide-y divide-[#EFF6FF]">
                 {documents.map((doc) => (
                   <div
                     key={doc.id}
@@ -314,7 +314,7 @@ export default function TenantDocumentsWorkspacePage() {
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0B1F3A] capitalize">
+                        <span className="text-xs font-bold text-[#102A43] capitalize">
                           {doc.documentType.replace('_', ' ')}
                         </span>
                         <span
@@ -329,7 +329,7 @@ export default function TenantDocumentsWorkspacePage() {
                           {doc.verificationStatus.toUpperCase()}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#5A7184]">
+                      <p className="text-[11px] text-[#64748B]">
                         File: <span className="font-mono">{doc.originalFilename || doc.cloudinaryPublicId}</span> • Uploaded {formatDate(doc.createdAt)}
                       </p>
                     </div>
@@ -337,7 +337,7 @@ export default function TenantDocumentsWorkspacePage() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleViewDocument(doc.id)}
-                        className="text-xs font-bold text-[#1769AA] bg-[#EAF3FB] hover:bg-[#D8E3EF] px-3 py-1.5 rounded-lg transition"
+                        className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#E2E8F0] px-3 py-1.5 rounded-lg transition"
                       >
                         View / Access ↗
                       </button>
@@ -360,12 +360,12 @@ export default function TenantDocumentsWorkspacePage() {
       {/* Upload Document Modal */}
       {showUploadModal && tenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8E3EF] pb-3">
-              <h2 className="text-base font-bold text-[#0B1F3A]">Upload Resident Document</h2>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Upload Resident Document</h2>
               <button
                 onClick={() => setShowUploadModal(false)}
-                className="text-[#5A7184] hover:text-[#0B1F3A] font-bold"
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
               >
                 ✕
               </button>
@@ -373,13 +373,13 @@ export default function TenantDocumentsWorkspacePage() {
 
             <form onSubmit={handleAttachDocument} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Document Type *
                 </label>
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as TenantDocumentType)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="id_proof">Government ID Proof (Aadhaar / Passport)</option>
                   <option value="college_id">College / Student ID Card</option>
@@ -390,7 +390,7 @@ export default function TenantDocumentsWorkspacePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   Cloudinary Public ID / Asset Key *
                 </label>
                 <input
@@ -399,12 +399,12 @@ export default function TenantDocumentsWorkspacePage() {
                   value={docPublicId}
                   onChange={(e) => setDocPublicId(e.target.value)}
                   placeholder="e.g. docs/my_college_id"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#20344D] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
                   File Display Name
                 </label>
                 <input
@@ -412,11 +412,11 @@ export default function TenantDocumentsWorkspacePage() {
                   value={docFileName}
                   onChange={(e) => setDocFileName(e.target.value)}
                   placeholder="e.g. University_ID_Card.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#D8E3EF]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"

@@ -9,7 +9,7 @@ import { Footer } from '../components/landing/Footer';
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-[#20344D] flex flex-col">
+    <div className="min-h-screen bg-white text-[#172B4D] flex flex-col">
       {/* Editorial Navigation */}
       <Navbar />
 

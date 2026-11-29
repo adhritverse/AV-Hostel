@@ -170,13 +170,13 @@ export default function MarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col text-[#20344D]">
+    <div className="min-h-screen bg-white flex flex-col text-[#172B4D]">
       <Navbar />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
         
         {/* Editorial Section Header (§7.1, §7.2) */}
-        <div className="pb-6 border-b border-[#D8E3EF]">
+        <div className="pb-6 border-b border-[#E2E8F0]">
           <div className="max-w-3xl space-y-2">
             <Badge variant="brand" dot>
               Verified Marketplace
@@ -184,7 +184,7 @@ export default function MarketplacePage() {
             <h1 className="font-heading">
               Student Accommodations & Living Spaces
             </h1>
-            <p className="font-description text-[#20344D]">
+            <p className="font-description text-[#172B4D]">
               Inspect verified hostels, student PGs, and co-living residences. View confirmed room capacities, bed availability, and transparent monthly pricing.
             </p>
           </div>
@@ -195,14 +195,14 @@ export default function MarketplacePage() {
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-[#D8E3EF] bg-[#F5F9FD] text-[#0B1F3A] font-semibold text-xs min-h-[44px]"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43] font-semibold text-xs min-h-[44px]"
           >
-            <svg className="w-4 h-4 text-[#1769AA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
             </svg>
             <span>{mobileFiltersOpen ? 'Hide Search Filters' : 'Filter & Search'}</span>
             {activeFiltersCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-[#1769AA] text-white text-[10px]">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#2563EB] text-white text-[10px]">
                 {activeFiltersCount}
               </span>
             )}
@@ -212,7 +212,7 @@ export default function MarketplacePage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-semibold text-[#1769AA] px-3 py-3 min-h-[44px]"
+              className="text-xs font-semibold text-[#2563EB] px-3 py-3 min-h-[44px]"
             >
               Reset
             </button>
@@ -228,7 +228,7 @@ export default function MarketplacePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               {/* Search text input */}
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-[#102A43] uppercase tracking-wider mb-1.5">
                   Search Property / Area
                 </label>
                 <div className="relative">
@@ -237,13 +237,13 @@ export default function MarketplacePage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="e.g. Koramangala, Indiranagar, North Campus..."
-                    className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-[#D8E3EF] bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A] min-h-[44px]"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43] min-h-[44px]"
                   />
                   {search && (
                     <button
                       type="button"
                       onClick={() => setSearch('')}
-                      className="absolute right-3 top-3 text-xs text-[#5A7184] hover:text-[#0B1F3A]"
+                      className="absolute right-3 top-3 text-xs text-[#64748B] hover:text-[#102A43]"
                     >
                       ✕
                     </button>
@@ -253,7 +253,7 @@ export default function MarketplacePage() {
 
               {/* City selector */}
               <div>
-                <label className="block text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-[#102A43] uppercase tracking-wider mb-1.5">
                   City
                 </label>
                 <input
@@ -261,19 +261,19 @@ export default function MarketplacePage() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Bengaluru, Kota, Delhi"
-                  className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-[#D8E3EF] bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A] min-h-[44px]"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43] min-h-[44px]"
                 />
               </div>
 
               {/* Property Type */}
               <div>
-                <label className="block text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-[#102A43] uppercase tracking-wider mb-1.5">
                   Accommodation Type
                 </label>
                 <select
                   value={propertyType}
                   onChange={(e) => setPropertyType(e.target.value as PropertyType | '')}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] min-h-[44px] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] min-h-[44px] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="">All Types</option>
                   <option value="hostel">Hostel</option>
@@ -285,13 +285,13 @@ export default function MarketplacePage() {
 
               {/* Gender Category */}
               <div>
-                <label className="block text-[11px] font-bold text-[#0B1F3A] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-[#102A43] uppercase tracking-wider mb-1.5">
                   Gender Policy
                 </label>
                 <select
                   value={genderCategory}
                   onChange={(e) => setGenderCategory(e.target.value as GenderCategory | '')}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] min-h-[44px] focus:outline-none focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] min-h-[44px] focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="">All Categories</option>
                   <option value="coed">Co-Ed</option>
@@ -302,24 +302,24 @@ export default function MarketplacePage() {
             </div>
 
             {/* Bottom Row Filters & Sorters */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5 border-t border-[#D8E3EF]">
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5 border-t border-[#E2E8F0]">
               <div className="flex flex-wrap items-center gap-4">
-                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0B1F3A] min-h-[44px]">
+                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#102A43] min-h-[44px]">
                   <input
                     type="checkbox"
                     checked={availableOnly}
                     onChange={(e) => setAvailableOnly(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#1769AA] border-[#D8E3EF] focus:ring-[#1769AA]"
+                    className="w-4 h-4 rounded text-[#2563EB] border-[#E2E8F0] focus:ring-[#2563EB]"
                   />
                   <span>Show Available Beds Only</span>
                 </label>
 
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-[#5A7184] font-medium">Sort by:</span>
+                  <span className="text-[#64748B] font-medium">Sort by:</span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as 'newest' | 'price' | 'name')}
-                    className="text-xs px-2.5 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] min-h-[36px]"
+                    className="text-xs px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] min-h-[36px]"
                   >
                     <option value="newest">Newest First</option>
                     <option value="price">Rent Price</option>
@@ -329,7 +329,7 @@ export default function MarketplacePage() {
                   <select
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                    className="text-xs px-2.5 py-1.5 rounded-lg border border-[#D8E3EF] bg-white text-[#0B1F3A] min-h-[36px]"
+                    className="text-xs px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] min-h-[36px]"
                   >
                     <option value="desc">High to Low / Z-A</option>
                     <option value="asc">Low to High / A-Z</option>
@@ -341,7 +341,7 @@ export default function MarketplacePage() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="text-xs font-semibold text-[#5A7184] hover:text-[#0B1F3A] px-3 py-2 min-h-[44px]"
+                  className="text-xs font-semibold text-[#64748B] hover:text-[#102A43] px-3 py-2 min-h-[44px]"
                 >
                   Reset
                 </button>
@@ -354,18 +354,18 @@ export default function MarketplacePage() {
         </form>
 
         {/* Results Counter & Saved Favorites Link */}
-        <div className="flex items-center justify-between text-xs text-[#5A7184]">
+        <div className="flex items-center justify-between text-xs text-[#64748B]">
           <span>
-            Showing <strong className="text-[#0B1F3A]">{properties.length}</strong> of{' '}
-            <strong className="text-[#0B1F3A]">{total}</strong> verified accommodations
+            Showing <strong className="text-[#102A43]">{properties.length}</strong> of{' '}
+            <strong className="text-[#102A43]">{total}</strong> verified accommodations
           </span>
           {isSignedIn && (
             <Link
               href="/workspace/saved"
-              className="text-xs font-semibold text-[#1769AA] hover:underline flex items-center gap-1.5 min-h-[44px]"
+              className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-1.5 min-h-[44px]"
             >
               <span>❤️ Saved Spaces</span>
-              <span className="bg-[#EAF3FB] text-[#1769AA] px-2 py-0.5 rounded-full text-[10px] font-bold border border-[#D8E3EF]">
+              <span className="bg-[#EFF6FF] text-[#2563EB] px-2 py-0.5 rounded-full text-[10px] font-bold border border-[#E2E8F0]">
                 {savedPropertyIds.size}
               </span>
             </Link>
@@ -384,14 +384,14 @@ export default function MarketplacePage() {
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="h-96 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF] animate-pulse p-4" />
+              <div key={n} className="h-96 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] animate-pulse p-4" />
             ))}
           </div>
         ) : properties.length === 0 ? (
-          <div className="text-center py-16 bg-[#F5F9FD] rounded-xl border border-[#D8E3EF] p-8 space-y-3">
+          <div className="text-center py-16 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-8 space-y-3">
             <span className="text-3xl block">🔍</span>
-            <h3 className="font-subheading text-[#0B1F3A]">No Accommodations Found</h3>
-            <p className="font-description text-xs text-[#5A7184] max-w-sm mx-auto">
+            <h3 className="font-subheading text-[#102A43]">No Accommodations Found</h3>
+            <p className="font-description text-xs text-[#64748B] max-w-sm mx-auto">
               No verified listings matched your filter criteria. Try broadening your city or resetting filters.
             </p>
             <div className="pt-2">
@@ -412,11 +412,11 @@ export default function MarketplacePage() {
                   variant="base"
                   padding="none"
                   rounded="card"
-                  className="h-full flex flex-col justify-between overflow-hidden hover:border-[#1769AA]/50 hover:shadow-sm transition-all duration-200 group"
+                  className="h-full flex flex-col justify-between overflow-hidden hover:border-[#2563EB]/50 hover:shadow-sm transition-all duration-200 group"
                 >
                   <div>
                     {/* Consistent 16:10 Media Container with Real Photography (§7.3, §7.4) */}
-                    <div className="relative w-full aspect-[16/10] bg-[#EAF3FB] overflow-hidden border-b border-[#D8E3EF]">
+                    <div className="relative w-full aspect-[16/10] bg-[#EFF6FF] overflow-hidden border-b border-[#E2E8F0]">
                       {coverImg?.assetId ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -426,7 +426,7 @@ export default function MarketplacePage() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-4xl text-[#5A7184]">
+                        <div className="w-full h-full flex items-center justify-center text-4xl text-[#64748B]">
                           🏢
                         </div>
                       )}
@@ -437,7 +437,7 @@ export default function MarketplacePage() {
                         onClick={(e) => handleToggleBookmark(e, prop.id)}
                         disabled={savingId === prop.id}
                         aria-label={isSaved ? 'Remove from favorites' : 'Save to favorites'}
-                        className="absolute top-3 right-3 w-10 h-10 rounded-lg bg-white/95 hover:bg-white text-[#0B1F3A] border border-[#D8E3EF] shadow-2xs backdrop-blur-xs flex items-center justify-center transition-transform active:scale-90"
+                        className="absolute top-3 right-3 w-10 h-10 rounded-lg bg-white/95 hover:bg-white text-[#102A43] border border-[#E2E8F0] shadow-2xs backdrop-blur-xs flex items-center justify-center transition-transform active:scale-90"
                       >
                         <span className={`text-base ${isSaved ? 'text-rose-500' : 'text-gray-400'}`}>
                           {isSaved ? '❤️' : '🤍'}
@@ -446,17 +446,17 @@ export default function MarketplacePage() {
 
                       {/* Top Badges */}
                       <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0B1F3A]/90 text-white uppercase tracking-wider backdrop-blur-xs">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#102A43]/90 text-white uppercase tracking-wider backdrop-blur-xs">
                           {prop.propertyType}
                         </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EAF3FB] text-[#1769AA] border border-[#D8E3EF] capitalize">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0] capitalize">
                           {prop.genderCategory}
                         </span>
                       </div>
 
                       {/* Availability Pill */}
                       <div className="absolute bottom-3 right-3">
-                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-white/95 text-[#0B1F3A] border border-[#D8E3EF] shadow-2xs">
+                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-white/95 text-[#102A43] border border-[#E2E8F0] shadow-2xs">
                           {prop.availability.availableBeds}/{prop.availability.totalBeds} Beds Free
                         </span>
                       </div>
@@ -466,14 +466,14 @@ export default function MarketplacePage() {
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-3.5">
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <h3 className="font-subheading text-base font-bold text-[#0B1F3A] group-hover:text-[#1769AA] transition-colors truncate">
+                          <h3 className="font-subheading text-base font-bold text-[#102A43] group-hover:text-[#2563EB] transition-colors truncate">
                             <Link href={`/marketplace/${prop.slug}`}>
                               {prop.name}
                             </Link>
                           </h3>
                         </div>
 
-                        <p className="text-xs text-[#5A7184] flex items-center gap-1 truncate font-medium">
+                        <p className="text-xs text-[#64748B] flex items-center gap-1 truncate font-medium">
                           📍 {prop.locality}, {prop.city}
                         </p>
 
@@ -483,13 +483,13 @@ export default function MarketplacePage() {
                             {prop.amenities.slice(0, 3).map((amenity) => (
                               <span
                                 key={amenity}
-                                className="text-[11px] font-medium bg-[#F5F9FD] border border-[#D8E3EF] text-[#20344D] px-2 py-0.5 rounded"
+                                className="text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] text-[#172B4D] px-2 py-0.5 rounded"
                               >
                                 {amenity}
                               </span>
                             ))}
                             {prop.amenities.length > 3 && (
-                              <span className="text-[11px] font-medium text-[#1769AA] bg-[#EAF3FB] px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] font-medium text-[#2563EB] bg-[#EFF6FF] px-1.5 py-0.5 rounded">
                                 +{prop.amenities.length - 3}
                               </span>
                             )}
@@ -500,20 +500,20 @@ export default function MarketplacePage() {
                   </div>
 
                   {/* Card Footer with Price and View Space CTA */}
-                  <div className="p-5 pt-0 border-t border-[#D8E3EF] mt-2 flex items-center justify-between">
+                  <div className="p-5 pt-0 border-t border-[#E2E8F0] mt-2 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#5A7184] block tracking-wider">
+                      <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">
                         Starting Rent
                       </span>
-                      <span className="text-base font-bold text-[#1769AA]">
+                      <span className="text-base font-bold text-[#2563EB]">
                         {formatMinorUnitsToInr(prop.pricing.minRentAmountMinor)}
-                        <span className="text-xs font-normal text-[#5A7184]">/mo</span>
+                        <span className="text-xs font-normal text-[#64748B]">/mo</span>
                       </span>
                     </div>
 
                     <Link
                       href={`/marketplace/${prop.slug}`}
-                      className="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-[#EAF3FB] hover:bg-[#1769AA] text-[#1769AA] hover:text-white transition-colors duration-150 min-h-[44px]"
+                      className="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-[#EFF6FF] hover:bg-[#2563EB] text-[#2563EB] hover:text-white transition-colors duration-150 min-h-[44px]"
                     >
                       View Space →
                     </Link>
@@ -526,21 +526,21 @@ export default function MarketplacePage() {
 
         {/* Pagination (§7.3) */}
         {totalPages > 1 && (
-          <div className="pt-6 border-t border-[#D8E3EF] flex items-center justify-center gap-2">
+          <div className="pt-6 border-t border-[#E2E8F0] flex items-center justify-center gap-2">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage <= 1}
-              className="px-4 py-2 rounded-lg border border-[#D8E3EF] bg-white text-xs font-semibold text-[#0B1F3A] hover:bg-[#F5F9FD] disabled:opacity-40 min-h-[44px]"
+              className="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#102A43] hover:bg-[#F8FAFC] disabled:opacity-40 min-h-[44px]"
             >
               ← Previous
             </button>
-            <span className="text-xs text-[#5A7184] px-3 font-medium">
+            <span className="text-xs text-[#64748B] px-3 font-medium">
               Page {currentPage} of {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}
-              className="px-4 py-2 rounded-lg border border-[#D8E3EF] bg-white text-xs font-semibold text-[#0B1F3A] hover:bg-[#F5F9FD] disabled:opacity-40 min-h-[44px]"
+              className="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#102A43] hover:bg-[#F8FAFC] disabled:opacity-40 min-h-[44px]"
             >
               Next →
             </button>

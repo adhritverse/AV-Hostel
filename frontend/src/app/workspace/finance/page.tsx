@@ -504,14 +504,14 @@ function FinanceContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
               Financial Management & Collections
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#1769AA] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#2563EB] tracking-tight">
             Finances, Invoices & Payments
           </h1>
-          <p className="text-xs text-[#5A7184] mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             Track rent dues, manual payment claims, offline verification, and security deposit settlements.
           </p>
         </div>
@@ -548,13 +548,13 @@ function FinanceContent() {
       )}
 
       {/* Tabs Navigation */}
-      <div className="flex border-b border-[#D8E3EF] gap-6 text-xs font-semibold">
+      <div className="flex border-b border-[#E2E8F0] gap-6 text-xs font-semibold">
         <button
           onClick={() => handleTabClick('overview')}
           className={`pb-3 transition-colors relative ${
             activeTab === 'overview'
-              ? 'text-[#1769AA] border-b-2 border-[#1769AA]'
-              : 'text-[#5A7184] hover:text-[#1769AA]'
+              ? 'text-[#2563EB] border-b-2 border-[#2563EB]'
+              : 'text-[#64748B] hover:text-[#2563EB]'
           }`}
         >
           Overview & Metrics
@@ -563,8 +563,8 @@ function FinanceContent() {
           onClick={() => handleTabClick('invoices')}
           className={`pb-3 transition-colors relative ${
             activeTab === 'invoices'
-              ? 'text-[#1769AA] border-b-2 border-[#1769AA]'
-              : 'text-[#5A7184] hover:text-[#1769AA]'
+              ? 'text-[#2563EB] border-b-2 border-[#2563EB]'
+              : 'text-[#64748B] hover:text-[#2563EB]'
           }`}
         >
           Invoices ({invoices.length})
@@ -573,8 +573,8 @@ function FinanceContent() {
           onClick={() => handleTabClick('payments')}
           className={`pb-3 transition-colors relative ${
             activeTab === 'payments'
-              ? 'text-[#1769AA] border-b-2 border-[#1769AA]'
-              : 'text-[#5A7184] hover:text-[#1769AA]'
+              ? 'text-[#2563EB] border-b-2 border-[#2563EB]'
+              : 'text-[#64748B] hover:text-[#2563EB]'
           }`}
         >
           Payments & Claims ({payments.length})
@@ -583,22 +583,22 @@ function FinanceContent() {
           onClick={() => handleTabClick('deposits')}
           className={`pb-3 transition-colors relative ${
             activeTab === 'deposits'
-              ? 'text-[#1769AA] border-b-2 border-[#1769AA]'
-              : 'text-[#5A7184] hover:text-[#1769AA]'
+              ? 'text-[#2563EB] border-b-2 border-[#2563EB]'
+              : 'text-[#64748B] hover:text-[#2563EB]'
           }`}
         >
           Security Deposits ({deposits.length})
         </button>
         <Link
           href="/workspace/finance/expenses"
-          className="pb-3 text-[#5A7184] hover:text-[#1769AA] transition-colors flex items-center gap-1.5"
+          className="pb-3 text-[#64748B] hover:text-[#2563EB] transition-colors flex items-center gap-1.5"
         >
           <span>Expenses & Operating Summary &rarr;</span>
         </Link>
       </div>
 
       {isLoading ? (
-        <div className="p-12 text-center text-sm text-[#20344D]">
+        <div className="p-12 text-center text-sm text-[#172B4D]">
           Loading financial data...
         </div>
       ) : (
@@ -608,50 +608,50 @@ function FinanceContent() {
             <div className="space-y-6">
               {/* Financial KPI Summary Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="p-4 bg-white border border-[#D8E3EF]">
-                  <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+                <Card className="p-4 bg-white border border-[#E2E8F0]">
+                  <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
                     Total Invoiced
                   </span>
-                  <span className="text-2xl font-bold text-[#1769AA]">
+                  <span className="text-2xl font-bold text-[#2563EB]">
                     {formatMinorUnitsToInr(totalInvoicedMinor)}
                   </span>
-                  <span className="text-xs text-[#5A7184] block mt-1">
+                  <span className="text-xs text-[#64748B] block mt-1">
                     {invoices.length} total invoice(s)
                   </span>
                 </Card>
 
-                <Card className="p-4 bg-white border border-[#D8E3EF]">
-                  <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+                <Card className="p-4 bg-white border border-[#E2E8F0]">
+                  <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
                     Outstanding Balance
                   </span>
                   <span className={`text-2xl font-bold ${totalOutstandingMinor > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                     {formatMinorUnitsToInr(totalOutstandingMinor)}
                   </span>
-                  <span className="text-xs text-[#5A7184] block mt-1">
+                  <span className="text-xs text-[#64748B] block mt-1">
                     Pending resident collection
                   </span>
                 </Card>
 
-                <Card className="p-4 bg-white border border-[#D8E3EF]">
-                  <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+                <Card className="p-4 bg-white border border-[#E2E8F0]">
+                  <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
                     Collected Revenue
                   </span>
                   <span className="text-2xl font-bold text-emerald-700">
                     {formatMinorUnitsToInr(totalPaidRevenueMinor)}
                   </span>
-                  <span className="text-xs text-[#5A7184] block mt-1">
+                  <span className="text-xs text-[#64748B] block mt-1">
                     Successfully realized
                   </span>
                 </Card>
 
-                <Card className="p-4 bg-white border border-[#D8E3EF]">
-                  <span className="text-[11px] font-bold text-[#5A7184] uppercase tracking-wider block mb-1">
+                <Card className="p-4 bg-white border border-[#E2E8F0]">
+                  <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
                     Deposits in Escrow
                   </span>
-                  <span className="text-2xl font-bold text-[#1769AA]">
+                  <span className="text-2xl font-bold text-[#2563EB]">
                     {formatMinorUnitsToInr(totalDepositsHeldMinor)}
                   </span>
-                  <span className="text-xs text-[#5A7184] block mt-1">
+                  <span className="text-xs text-[#64748B] block mt-1">
                     {deposits.filter((d) => d.status === 'held').length} held deposit(s)
                   </span>
                 </Card>
@@ -672,37 +672,37 @@ function FinanceContent() {
               {/* Quick Summary Lists */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Recent Invoices */}
-                <Card className="p-5 bg-white border border-[#D8E3EF] space-y-3">
+                <Card className="p-5 bg-white border border-[#E2E8F0] space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+                    <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
                       Recent Invoices
                     </h2>
                     <button
                       onClick={() => handleTabClick('invoices')}
-                      className="text-xs font-semibold text-[#1769AA] hover:underline"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
                     >
                       View All &rarr;
                     </button>
                   </div>
                   {invoices.length === 0 ? (
-                    <p className="text-xs text-[#5A7184] py-4">No invoices issued yet.</p>
+                    <p className="text-xs text-[#64748B] py-4">No invoices issued yet.</p>
                   ) : (
-                    <div className="divide-y divide-[#EAF3FB] text-xs">
+                    <div className="divide-y divide-[#EFF6FF] text-xs">
                       {invoices.slice(0, 5).map((inv) => (
                         <div key={inv.id} className="py-2.5 flex items-center justify-between gap-2">
                           <div>
                             <Link
                               href={`/workspace/finance/invoices/${inv.id}`}
-                              className="font-bold text-[#1769AA] hover:underline"
+                              className="font-bold text-[#2563EB] hover:underline"
                             >
                               #{inv.invoiceNumber}
                             </Link>
-                            <span className="text-[#5A7184] block text-[11px]">
+                            <span className="text-[#64748B] block text-[11px]">
                               Due: {formatDate(inv.dueDate)} &bull; {inv.property?.name || 'Property'}
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="font-bold text-[#0B1F3A] block">
+                            <span className="font-bold text-[#102A43] block">
                               {formatMinorUnitsToInr(inv.totalMinor)}
                             </span>
                             {invoiceBadge(inv.status)}
@@ -714,27 +714,27 @@ function FinanceContent() {
                 </Card>
 
                 {/* Recent Payments */}
-                <Card className="p-5 bg-white border border-[#D8E3EF] space-y-3">
+                <Card className="p-5 bg-white border border-[#E2E8F0] space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1769AA] uppercase tracking-wider">
+                    <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
                       Recent Payment Transactions
                     </h2>
                     <button
                       onClick={() => handleTabClick('payments')}
-                      className="text-xs font-semibold text-[#1769AA] hover:underline"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
                     >
                       View All &rarr;
                     </button>
                   </div>
                   {payments.length === 0 ? (
-                    <p className="text-xs text-[#5A7184] py-4">No payments recorded yet.</p>
+                    <p className="text-xs text-[#64748B] py-4">No payments recorded yet.</p>
                   ) : (
-                    <div className="divide-y divide-[#EAF3FB] text-xs">
+                    <div className="divide-y divide-[#EFF6FF] text-xs">
                       {payments.slice(0, 5).map((p) => (
                         <div key={p.id} className="py-2.5 flex items-center justify-between gap-2">
                           <div>
-                            <span className="font-bold text-[#0B1F3A] uppercase">{p.mode}</span>
-                            <span className="text-[#5A7184] block text-[11px]">
+                            <span className="font-bold text-[#102A43] uppercase">{p.mode}</span>
+                            <span className="text-[#64748B] block text-[11px]">
                               {formatDate(p.paymentDate)} &bull; Ref: {p.reference || '—'}
                             </span>
                           </div>
@@ -763,15 +763,15 @@ function FinanceContent() {
                   placeholder="Search invoice number, resident or property..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#2563EB]"
                 />
 
                 <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                  <span className="text-xs text-[#5A7184]">Status:</span>
+                  <span className="text-xs text-[#64748B]">Status:</span>
                   <select
                     value={invoiceStatusFilter}
                     onChange={(e) => setInvoiceStatusFilter(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#0B1F3A] focus:outline-hidden focus:border-[#1769AA]"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#102A43] focus:outline-hidden focus:border-[#2563EB]"
                   >
                     <option value="all">All Invoices</option>
                     <option value="draft">Draft</option>
@@ -785,10 +785,10 @@ function FinanceContent() {
               </div>
 
               {/* Invoices Table */}
-              <Card className="p-0 bg-white border border-[#D8E3EF] overflow-hidden">
+              <Card className="p-0 bg-white border border-[#E2E8F0] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F5F9FD] border-b border-[#D8E3EF] text-[#5A7184]">
+                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
                       <tr>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Invoice #</th>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Property</th>
@@ -800,7 +800,7 @@ function FinanceContent() {
                         <th className="py-3 px-4 font-bold uppercase tracking-wider text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAF3FB]">
+                    <tbody className="divide-y divide-[#EFF6FF]">
                       {invoices
                         .filter((inv) => {
                           if (invoiceStatusFilter !== 'all' && inv.status !== invoiceStatusFilter) return false;
@@ -814,22 +814,22 @@ function FinanceContent() {
                           return true;
                         })
                         .map((inv) => (
-                          <tr key={inv.id} className="hover:bg-[#F5F9FD]">
-                            <td className="py-3.5 px-4 font-bold text-[#1769AA]">
+                          <tr key={inv.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3.5 px-4 font-bold text-[#2563EB]">
                               <Link href={`/workspace/finance/invoices/${inv.id}`} className="hover:underline">
                                 #{inv.invoiceNumber}
                               </Link>
                             </td>
-                            <td className="py-3.5 px-4 font-medium text-[#0B1F3A]">
+                            <td className="py-3.5 px-4 font-medium text-[#102A43]">
                               {inv.property?.name || 'Property'}
                             </td>
-                            <td className="py-3.5 px-4 text-[#20344D]">
+                            <td className="py-3.5 px-4 text-[#172B4D]">
                               {inv.tenant?.fullName || 'Resident'}
                             </td>
-                            <td className="py-3.5 px-4 text-[#20344D]">
+                            <td className="py-3.5 px-4 text-[#172B4D]">
                               {formatDate(inv.dueDate)}
                             </td>
-                            <td className="py-3.5 px-4 font-bold text-[#1769AA]">
+                            <td className="py-3.5 px-4 font-bold text-[#2563EB]">
                               {formatMinorUnitsToInr(inv.totalMinor)}
                             </td>
                             <td className="py-3.5 px-4 font-semibold text-amber-700">
@@ -842,7 +842,7 @@ function FinanceContent() {
                               {canManageInvoices && inv.status === 'draft' && (
                                 <button
                                   onClick={() => handleIssueInvoice(inv.id)}
-                                  className="text-xs font-semibold text-[#1769AA] hover:underline"
+                                  className="text-xs font-semibold text-[#2563EB] hover:underline"
                                 >
                                   Issue
                                 </button>
@@ -850,14 +850,14 @@ function FinanceContent() {
                               {(inv.status === 'issued' || inv.status === 'partially_paid') && (
                                 <button
                                   onClick={() => handleOpenRecordPayment(inv)}
-                                  className="text-xs font-semibold text-[#1769AA] hover:underline"
+                                  className="text-xs font-semibold text-[#2563EB] hover:underline"
                                 >
                                   Pay
                                 </button>
                               )}
                               <Link
                                 href={`/workspace/finance/invoices/${inv.id}`}
-                                className="text-xs font-semibold text-[#20344D] hover:text-[#1769AA] hover:underline"
+                                className="text-xs font-semibold text-[#172B4D] hover:text-[#2563EB] hover:underline"
                               >
                                 View &rarr;
                               </Link>
@@ -881,15 +881,15 @@ function FinanceContent() {
                   placeholder="Search reference or invoice..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#2563EB]"
                 />
 
                 <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                  <span className="text-xs text-[#5A7184]">Status:</span>
+                  <span className="text-xs text-[#64748B]">Status:</span>
                   <select
                     value={paymentStatusFilter}
                     onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#0B1F3A] focus:outline-hidden focus:border-[#1769AA]"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#102A43] focus:outline-hidden focus:border-[#2563EB]"
                   >
                     <option value="all">All Payments</option>
                     <option value="submitted">Submitted</option>
@@ -901,10 +901,10 @@ function FinanceContent() {
               </div>
 
               {/* Payments Table */}
-              <Card className="p-0 bg-white border border-[#D8E3EF] overflow-hidden">
+              <Card className="p-0 bg-white border border-[#E2E8F0] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F5F9FD] border-b border-[#D8E3EF] text-[#5A7184]">
+                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
                       <tr>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Date</th>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Mode</th>
@@ -915,7 +915,7 @@ function FinanceContent() {
                         <th className="py-3 px-4 font-bold uppercase tracking-wider text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAF3FB]">
+                    <tbody className="divide-y divide-[#EFF6FF]">
                       {payments
                         .filter((p) => {
                           if (paymentStatusFilter !== 'all' && p.status !== paymentStatusFilter) return false;
@@ -928,17 +928,17 @@ function FinanceContent() {
                           return true;
                         })
                         .map((p) => (
-                          <tr key={p.id} className="hover:bg-[#F5F9FD]">
-                            <td className="py-3.5 px-4 text-[#0B1F3A]">
+                          <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3.5 px-4 text-[#102A43]">
                               {formatDate(p.paymentDate)}
                             </td>
-                            <td className="py-3.5 px-4 font-bold uppercase text-[#1769AA]">
+                            <td className="py-3.5 px-4 font-bold uppercase text-[#2563EB]">
                               {p.mode}
                             </td>
                             <td className="py-3.5 px-4 font-bold text-emerald-700">
                               {formatMinorUnitsToInr(p.amountMinor)}
                             </td>
-                            <td className="py-3.5 px-4 font-medium text-[#20344D]">
+                            <td className="py-3.5 px-4 font-medium text-[#172B4D]">
                               {p.invoice ? (
                                 <Link href={`/workspace/finance/invoices/${p.invoice.id}`} className="hover:underline">
                                   #{p.invoice.invoiceNumber}
@@ -947,7 +947,7 @@ function FinanceContent() {
                                 '—'
                               )}
                             </td>
-                            <td className="py-3.5 px-4 font-mono text-[#5A7184]">
+                            <td className="py-3.5 px-4 font-mono text-[#64748B]">
                               {p.reference || '—'}
                             </td>
                             <td className="py-3.5 px-4">
@@ -959,7 +959,7 @@ function FinanceContent() {
                                   href={p.proofUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-xs font-semibold text-[#1769AA] underline"
+                                  className="text-xs font-semibold text-[#2563EB] underline"
                                 >
                                   Proof
                                 </a>
@@ -970,7 +970,7 @@ function FinanceContent() {
                                     setSelectedPaymentForAction(p);
                                     setShowVerifyModal(true);
                                   }}
-                                  className="text-xs font-semibold text-[#1769AA] hover:underline"
+                                  className="text-xs font-semibold text-[#2563EB] hover:underline"
                                 >
                                   Audit & Verify
                                 </button>
@@ -1005,15 +1005,15 @@ function FinanceContent() {
                   placeholder="Search deposits..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full sm:w-80 text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] bg-white focus:outline-hidden focus:border-[#2563EB]"
                 />
 
                 <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                  <span className="text-xs text-[#5A7184]">Status:</span>
+                  <span className="text-xs text-[#64748B]">Status:</span>
                   <select
                     value={depositStatusFilter}
                     onChange={(e) => setDepositStatusFilter(e.target.value)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#0B1F3A] focus:outline-hidden focus:border-[#1769AA]"
+                    className="text-xs px-3 py-1.5 rounded-xl border border-[#CCD8D0] bg-white text-[#102A43] focus:outline-hidden focus:border-[#2563EB]"
                   >
                     <option value="all">All Deposits</option>
                     <option value="held">Held</option>
@@ -1039,10 +1039,10 @@ function FinanceContent() {
               </div>
 
               {/* Deposits Table */}
-              <Card className="p-0 bg-white border border-[#D8E3EF] overflow-hidden">
+              <Card className="p-0 bg-white border border-[#E2E8F0] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F5F9FD] border-b border-[#D8E3EF] text-[#5A7184]">
+                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
                       <tr>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Date Recorded</th>
                         <th className="py-3 px-4 font-bold uppercase tracking-wider">Resident</th>
@@ -1054,24 +1054,24 @@ function FinanceContent() {
                         <th className="py-3 px-4 font-bold uppercase tracking-wider text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAF3FB]">
+                    <tbody className="divide-y divide-[#EFF6FF]">
                       {deposits
                         .filter((d) => {
                           if (depositStatusFilter !== 'all' && d.status !== depositStatusFilter) return false;
                           return true;
                         })
                         .map((d) => (
-                          <tr key={d.id} className="hover:bg-[#F5F9FD]">
-                            <td className="py-3.5 px-4 text-[#0B1F3A]">
+                          <tr key={d.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3.5 px-4 text-[#102A43]">
                               {formatDate(d.createdAt)}
                             </td>
-                            <td className="py-3.5 px-4 font-medium text-[#0B1F3A]">
+                            <td className="py-3.5 px-4 font-medium text-[#102A43]">
                               {d.tenant?.fullName || 'Resident'}
                             </td>
-                            <td className="py-3.5 px-4 text-[#20344D]">
+                            <td className="py-3.5 px-4 text-[#172B4D]">
                               {d.property?.name || 'Property'}
                             </td>
-                            <td className="py-3.5 px-4 font-bold text-[#1769AA]">
+                            <td className="py-3.5 px-4 font-bold text-[#2563EB]">
                               {formatMinorUnitsToInr(d.amountMinor)}
                             </td>
                             <td className="py-3.5 px-4 font-semibold text-amber-700">
@@ -1087,7 +1087,7 @@ function FinanceContent() {
                               {canManageDeposits && d.status === 'held' && (
                                 <button
                                   onClick={() => handleOpenSettleModal(d)}
-                                  className="text-xs font-semibold text-[#1769AA] hover:underline"
+                                  className="text-xs font-semibold text-[#2563EB] hover:underline"
                                 >
                                   Settle / Deduct
                                 </button>
@@ -1107,24 +1107,24 @@ function FinanceContent() {
       {/* MODAL 1: Create Invoice */}
       {showCreateInvoiceModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Create Rent Invoice
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Generate a structured rent invoice for an onboarded resident with itemized charges.
             </p>
 
             <form onSubmit={handleCreateInvoice} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Property *
                 </label>
                 <select
                   required
                   value={formPropertyId}
                   onChange={(e) => setFormPropertyId(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="">Select Property...</option>
                   {properties.map((p) => (
@@ -1134,14 +1134,14 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Resident / Tenant *
                 </label>
                 <select
                   required
                   value={formTenantId}
                   onChange={(e) => setFormTenantId(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="">Select Resident...</option>
                   {tenants.map((t) => (
@@ -1154,7 +1154,7 @@ function FinanceContent() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                  <label className="text-xs font-semibold text-[#102A43] block mb-1">
                     Period Start *
                   </label>
                   <input
@@ -1162,11 +1162,11 @@ function FinanceContent() {
                     required
                     value={formPeriodStart}
                     onChange={(e) => setFormPeriodStart(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                  <label className="text-xs font-semibold text-[#102A43] block mb-1">
                     Period End *
                   </label>
                   <input
@@ -1174,13 +1174,13 @@ function FinanceContent() {
                     required
                     value={formPeriodEnd}
                     onChange={(e) => setFormPeriodEnd(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Payment Due Date *
                 </label>
                 <input
@@ -1188,20 +1188,20 @@ function FinanceContent() {
                   required
                   value={formDueDate}
                   onChange={(e) => setFormDueDate(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 />
               </div>
 
               {/* Dynamic Line Items */}
-              <div className="space-y-2 pt-2 border-t border-[#EAF3FB]">
+              <div className="space-y-2 pt-2 border-t border-[#EFF6FF]">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+                  <label className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
                     Line Items
                   </label>
                   <button
                     type="button"
                     onClick={handleAddLineItem}
-                    className="text-xs font-semibold text-[#1769AA] hover:underline"
+                    className="text-xs font-semibold text-[#2563EB] hover:underline"
                   >
                     + Add Charge
                   </button>
@@ -1252,19 +1252,19 @@ function FinanceContent() {
                   </div>
                 ))}
 
-                <div className="text-right text-xs font-bold text-[#1769AA] pt-1">
+                <div className="text-right text-xs font-bold text-[#2563EB] pt-1">
                   Total: {formatMinorUnitsToInr(formLineItems.reduce((acc, i) => acc + i.amountMinor, 0))}
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Initial Status
                 </label>
                 <select
                   value={formInvoiceStatus}
                   onChange={(e) => setFormInvoiceStatus(e.target.value as 'draft' | 'issued')}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="draft">Draft (Private, review before issuing)</option>
                   <option value="issued">Issued (Visible to resident immediately)</option>
@@ -1272,14 +1272,14 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Notes
                 </label>
                 <textarea
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   rows={2}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="Additional billing terms..."
                 />
               </div>
@@ -1309,17 +1309,17 @@ function FinanceContent() {
       {/* MODAL 2: Record Payment */}
       {showRecordPaymentModal && selectedInvoiceForPay && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Record Payment on Invoice #{selectedInvoiceForPay.invoiceNumber}
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Outstanding balance: {formatMinorUnitsToInr(selectedInvoiceForPay.balanceMinor)}.
             </p>
 
             <form onSubmit={handleSubmitRecordPayment} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Amount in Rupees (₹) *
                 </label>
                 <input
@@ -1330,18 +1330,18 @@ function FinanceContent() {
                   max={selectedInvoiceForPay.balanceMinor / 100}
                   value={payAmountRupees}
                   onChange={(e) => setPayAmountRupees(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Payment Mode *
                 </label>
                 <select
                   value={payMode}
                   onChange={(e) => setPayMode(e.target.value as PaymentMode)}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="upi">UPI / QR Code</option>
                   <option value="bank_transfer">Bank Transfer / NEFT / IMPS</option>
@@ -1352,27 +1352,27 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Reference / UTR Number
                 </label>
                 <input
                   type="text"
                   value={payReference}
                   onChange={(e) => setPayReference(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. UPI Ref / Bank UTR"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Payment Proof / Receipt URL
                 </label>
                 <input
                   type="url"
                   value={payProofUrl}
                   onChange={(e) => setPayProofUrl(e.target.value)}
-                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-sm px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="https://example.com/receipt.jpg"
                 />
               </div>
@@ -1402,21 +1402,21 @@ function FinanceContent() {
       {/* MODAL 3: Verify / Reject Payment */}
       {showVerifyModal && selectedPaymentForAction && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Audit Payment Claim
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Verify or reject offline claim of {formatMinorUnitsToInr(selectedPaymentForAction.amountMinor)} ({selectedPaymentForAction.mode}).
             </p>
 
             <form onSubmit={handleVerifyOrRejectPayment} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Audit Decision *
                 </label>
                 <div className="flex gap-4">
-                  <label className="flex items-center gap-1.5 text-xs text-[#0B1F3A] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-[#102A43] cursor-pointer">
                     <input
                       type="radio"
                       name="verifyAction"
@@ -1455,14 +1455,14 @@ function FinanceContent() {
               )}
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Audit Note (Optional)
                 </label>
                 <input
                   type="text"
                   value={verificationNote}
                   onChange={(e) => setVerificationNote(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. Matched with HDFC Bank statement."
                 />
               </div>
@@ -1492,17 +1492,17 @@ function FinanceContent() {
       {/* MODAL 4: Reverse Payment */}
       {showReverseModal && selectedPaymentForAction && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
             <h3 className="text-base font-bold text-red-700">
               Reverse Verified Payment
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Reversing restores the {formatMinorUnitsToInr(selectedPaymentForAction.amountMinor)} balance back to the invoice. This action is audited.
             </p>
 
             <form onSubmit={handleReversePayment} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Reversal Reason * (Min 3 characters)
                 </label>
                 <textarea
@@ -1543,24 +1543,24 @@ function FinanceContent() {
       {/* MODAL 5: Create Deposit */}
       {showCreateDepositModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Record Security Deposit
             </h3>
-            <p className="text-xs text-[#5A7184]">
+            <p className="text-xs text-[#64748B]">
               Record security deposit received from resident, held until move-out settlement.
             </p>
 
             <form onSubmit={handleCreateDeposit} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Property *
                 </label>
                 <select
                   required
                   value={depositPropId}
                   onChange={(e) => setDepositPropId(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="">Select Property...</option>
                   {properties.map((p) => (
@@ -1570,14 +1570,14 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Resident / Tenant *
                 </label>
                 <select
                   required
                   value={depositTenantId}
                   onChange={(e) => setDepositTenantId(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                 >
                   <option value="">Select Resident...</option>
                   {tenants.map((t) => (
@@ -1587,7 +1587,7 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Deposit Amount in Rupees (₹) *
                 </label>
                 <input
@@ -1596,20 +1596,20 @@ function FinanceContent() {
                   min="0"
                   value={depositAmountRupees}
                   onChange={(e) => setDepositAmountRupees(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. 10000"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Notes
                 </label>
                 <textarea
                   value={depositNotes}
                   onChange={(e) => setDepositNotes(e.target.value)}
                   rows={2}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. 2 months refundable security deposit."
                 />
               </div>
@@ -1639,31 +1639,31 @@ function FinanceContent() {
       {/* MODAL 6: Settle Deposit */}
       {showSettleModal && selectedDepositForSettle && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#D8E3EF] space-y-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-[#1769AA]">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-bold text-[#2563EB]">
               Move-Out Deposit Settlement
             </h3>
-            <p className="text-xs text-[#5A7184]">
-              Original deposit: <span className="font-bold text-[#1769AA]">{formatMinorUnitsToInr(selectedDepositForSettle.amountMinor)}</span>. Add itemized deductions (damages, cleaning, unpaid dues) and calculate refund.
+            <p className="text-xs text-[#64748B]">
+              Original deposit: <span className="font-bold text-[#2563EB]">{formatMinorUnitsToInr(selectedDepositForSettle.amountMinor)}</span>. Add itemized deductions (damages, cleaning, unpaid dues) and calculate refund.
             </p>
 
             <form onSubmit={handleSettleDeposit} className="space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-[#1769AA] uppercase tracking-wider">
+                  <label className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
                     Deductions & Recoveries
                   </label>
                   <button
                     type="button"
                     onClick={handleAddDeduction}
-                    className="text-xs font-semibold text-[#1769AA] hover:underline"
+                    className="text-xs font-semibold text-[#2563EB] hover:underline"
                   >
                     + Add Deduction
                   </button>
                 </div>
 
                 {settleDeductions.length === 0 ? (
-                  <p className="text-xs text-[#5A7184] py-2 bg-[#F5F9FD] rounded-xl px-3 border border-dashed border-[#CCD8D0]">
+                  <p className="text-xs text-[#64748B] py-2 bg-[#F8FAFC] rounded-xl px-3 border border-dashed border-[#CCD8D0]">
                     No deductions added. Full deposit will be marked for refund.
                   </p>
                 ) : (
@@ -1699,19 +1699,19 @@ function FinanceContent() {
               </div>
 
               {/* Settlement Summary Calculation */}
-              <div className="p-3 bg-[#F5F9FD] rounded-xl text-xs space-y-1">
+              <div className="p-3 bg-[#F8FAFC] rounded-xl text-xs space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-[#5A7184]">Total Deposit:</span>
+                  <span className="text-[#64748B]">Total Deposit:</span>
                   <span className="font-semibold">{formatMinorUnitsToInr(selectedDepositForSettle.amountMinor)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5A7184]">Total Deductions:</span>
+                  <span className="text-[#64748B]">Total Deductions:</span>
                   <span className="font-semibold text-amber-700">
                     -{formatMinorUnitsToInr(settleDeductions.reduce((acc, d) => acc + d.amountMinor, 0))}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#CCD8D0] pt-1 font-bold">
-                  <span className="text-[#1769AA]">Refundable Amount:</span>
+                  <span className="text-[#2563EB]">Refundable Amount:</span>
                   <span className="text-emerald-700">
                     {formatMinorUnitsToInr(
                       Math.max(
@@ -1725,14 +1725,14 @@ function FinanceContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#0B1F3A] block mb-1">
+                <label className="text-xs font-semibold text-[#102A43] block mb-1">
                   Settlement Notes / Observations
                 </label>
                 <textarea
                   value={settleNotes}
                   onChange={(e) => setSettleNotes(e.target.value)}
                   rows={2}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#1769AA]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#CCD8D0] focus:outline-hidden focus:border-[#2563EB]"
                   placeholder="e.g. Move-out inspection signed by tenant."
                 />
               </div>
@@ -1764,7 +1764,7 @@ function FinanceContent() {
 
 export default function FinanceWorkspacePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-[#20344D]">Loading financial records...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#172B4D]">Loading financial records...</div>}>
       <FinanceContent />
     </Suspense>
   );

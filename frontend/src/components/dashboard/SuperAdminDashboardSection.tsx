@@ -36,8 +36,8 @@ export function SuperAdminDashboardSection() {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h2 className="text-lg font-bold text-[#0B1F3A]">Platform Administration & Telemetry</h2>
-          <span className="text-xs text-slate-500">Loading metrics...</span>
+          <h2 className="text-lg font-bold text-[#102A43]">Platform Administration & Telemetry</h2>
+          <span className="text-xs text-[#64748B]">Loading metrics...</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
           {[1, 2, 3, 4].map((i) => (
@@ -79,8 +79,8 @@ export function SuperAdminDashboardSection() {
               Refreshed: {data?.generatedAt ? new Date(data.generatedAt).toLocaleTimeString() : 'Just now'}
             </span>
           </div>
-          <h2 className="text-xl font-bold text-[#0B1F3A]">Super Admin Global Command Center</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-xl font-bold text-[#102A43]">Super Admin Global Command Center</h2>
+          <p className="text-xs text-[#64748B] mt-0.5">
             Platform-wide identity distribution, hostel inventory telemetry, and actionable approval queues.
           </p>
         </div>
@@ -103,64 +103,64 @@ export function SuperAdminDashboardSection() {
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{kpis?.users.total ?? 0}</span>
-            <div className="text-right text-[11px] text-slate-500 font-medium space-x-1.5">
-              <span className="text-emerald-600 font-semibold">{kpis?.users.active ?? 0} Active</span>
+            <span className="text-2xl font-bold text-[#102A43]">{kpis?.users.total ?? 0}</span>
+            <div className="text-right text-[11px] text-[#64748B] font-medium space-x-1.5">
+              <span className="text-[#16A34A] font-semibold">{kpis?.users.active ?? 0} Active</span>
               <span>•</span>
-              <span className="text-rose-600 font-semibold">{kpis?.users.suspended ?? 0} Suspended</span>
+              <span className="text-[#DC2626] font-semibold">{kpis?.users.suspended ?? 0} Suspended</span>
             </div>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Pending Review:</span>
-            <span className="font-semibold text-amber-700">{kpis?.users.pending ?? 0}</span>
+            <span className="text-[#64748B]">Pending Review:</span>
+            <span className="font-semibold text-[#D97706]">{kpis?.users.pending ?? 0}</span>
           </div>
         </Card>
 
         {/* Owners & Managers */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Operators & Staff</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Operators & Staff</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A]" />
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{kpis?.owners.total ?? 0}</span>
-            <span className="text-xs text-slate-500">Hostel Owners ({kpis?.owners.active ?? 0} active)</span>
+            <span className="text-2xl font-bold text-[#102A43]">{kpis?.owners.total ?? 0}</span>
+            <span className="text-xs text-[#64748B]">Hostel Owners ({kpis?.owners.active ?? 0} active)</span>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Platform Managers:</span>
-            <span className="font-semibold text-blue-700">{kpis?.platformManagers.total ?? 0} ({kpis?.platformManagers.active ?? 0} active)</span>
+            <span className="text-[#64748B]">Platform Managers:</span>
+            <span className="font-semibold text-[#2563EB]">{kpis?.platformManagers.total ?? 0} ({kpis?.platformManagers.active ?? 0} active)</span>
           </div>
         </Card>
 
         {/* Properties Telemetry */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Properties</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Properties</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{kpis?.properties.total ?? 0}</span>
-            <span className="text-xs text-emerald-600 font-semibold">{kpis?.properties.verified ?? 0} Verified</span>
+            <span className="text-2xl font-bold text-[#102A43]">{kpis?.properties.total ?? 0}</span>
+            <span className="text-xs text-[#16A34A] font-semibold">{kpis?.properties.verified ?? 0} Verified</span>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Pending Verification:</span>
-            <span className="font-semibold text-amber-600">{queues?.propertyVerifications.count ?? 0}</span>
+            <span className="text-[#64748B]">Pending Verification:</span>
+            <span className="font-semibold text-[#D97706]">{queues?.propertyVerifications.count ?? 0}</span>
           </div>
         </Card>
 
         {/* Inventory & Bookings */}
         <Card variant="base" padding="md" rounded="card" className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Inventory & Stays</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-500" />
+            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Inventory & Stays</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]" />
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0B1F3A]">{kpis?.beds.total ?? 0}</span>
-            <span className="text-xs text-slate-500">Total Beds ({kpis?.beds.occupied ?? 0} occ)</span>
+            <span className="text-2xl font-bold text-[#102A43]">{kpis?.beds.total ?? 0}</span>
+            <span className="text-xs text-[#64748B]">Total Beds ({kpis?.beds.occupied ?? 0} occ)</span>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Bookings / Requests:</span>
-            <span className="font-semibold text-blue-700">{kpis?.bookings.total ?? 0} ({queues?.bookingRequests.count ?? 0} req)</span>
+            <span className="text-[#64748B]">Bookings / Requests:</span>
+            <span className="font-semibold text-[#2563EB]">{kpis?.bookings.total ?? 0} ({queues?.bookingRequests.count ?? 0} req)</span>
           </div>
         </Card>
       </div>

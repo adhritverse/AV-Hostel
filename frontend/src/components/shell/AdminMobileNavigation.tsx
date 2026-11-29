@@ -61,24 +61,24 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-in fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer */}
-      <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[#0B1528] text-slate-300 shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200">
+      <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white text-[#172B4D] shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200 border-r border-[#E2E8F0]">
         {/* Header */}
-        <div className="flex items-center justify-between h-16 px-4 border-b border-[#1B2A4A] bg-[#08101E]">
+        <div className="flex items-center justify-between h-16 px-4 border-b border-[#E2E8F0] bg-white">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#1769AA] text-white flex items-center justify-center font-bold text-sm tracking-tight shrink-0 shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm tracking-tight shrink-0 shadow-2xs">
               AV
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-white">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#102A43]">
                 AV-Hostel
               </span>
-              <span className="text-[10px] font-mono tracking-widest text-[#87BCE6] uppercase">
+              <span className="text-[10px] font-mono tracking-wider text-[#64748B] uppercase">
                 {activeWorkspace?.roleName || 'Workspace'}
               </span>
             </div>
@@ -87,7 +87,7 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1B2A4A] transition-colors"
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -112,14 +112,14 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
                     aria-expanded={isExpanded}
                     className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors ${
                       groupActive
-                        ? 'bg-[#15233E] text-white font-semibold'
-                        : 'text-slate-300 hover:bg-[#132038] hover:text-white'
+                        ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                        : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
                     }`}
                   >
                     <span>{item.label}</span>
                     <svg
-                      className={`w-4 h-4 text-slate-400 transition-transform ${
-                        isExpanded ? 'rotate-180 text-white' : ''
+                      className={`w-4 h-4 text-[#94A3B8] transition-transform ${
+                        isExpanded ? 'rotate-180 text-[#2563EB]' : ''
                       }`}
                       fill="none"
                       viewBox="0 0 24 24"
@@ -141,13 +141,13 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
                             onClick={onClose}
                             className={`flex items-center justify-between px-3 py-2 text-xs rounded-md transition-colors ${
                               childActive
-                                ? 'bg-[#1769AA] text-white font-semibold'
-                                : 'text-slate-400 hover:bg-[#15233E] hover:text-slate-200'
+                                ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                                : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
                             }`}
                           >
                             <span>{child.label}</span>
                             {childActive && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0" />
                             )}
                           </Link>
                         );
@@ -165,22 +165,22 @@ export const AdminMobileNavigation: React.FC<AdminMobileNavigationProps> = ({
                 onClick={onClose}
                 className={`flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg transition-colors ${
                   active
-                    ? 'bg-[#1769AA] text-white font-semibold'
-                    : 'text-slate-300 hover:bg-[#132038] hover:text-white'
+                    ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                    : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#102A43]'
                 }`}
               >
                 <span>{item.label}</span>
-                {active && <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                {active && <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0" />}
               </Link>
             );
           })}
         </nav>
 
         {/* Footer info */}
-        <div className="p-3 border-t border-[#1B2A4A] bg-[#08101E] text-[10px] text-slate-400">
+        <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC] text-[10px] text-[#64748B]">
           <div className="flex items-center justify-between">
             <span className="font-mono">Scope: {activeWorkspace?.scopeType || 'own_record'}</span>
-            <span className="text-[#87BCE6]">{activeWorkspace?.roleName || 'Workspace'}</span>
+            <span className="text-[#2563EB] font-semibold">{activeWorkspace?.roleName || 'Workspace'}</span>
           </div>
         </div>
       </div>

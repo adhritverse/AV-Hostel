@@ -138,17 +138,17 @@ function NotificationsContent() {
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-[#D8E3EF] shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-xs">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-[#0B1F3A]">Notifications</h1>
+            <h1 className="text-2xl font-bold text-[#102A43]">Notifications</h1>
             {unreadCount > 0 && (
               <Badge variant="lime">
                 {unreadCount} unread
               </Badge>
             )}
           </div>
-          <p className="text-sm text-[#5A7184] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             Real-time activity alerts, booking updates, payment invoices, and operational notices.
           </p>
         </div>
@@ -176,7 +176,7 @@ function NotificationsContent() {
       )}
 
       {/* Filter toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#D8E3EF]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#E2E8F0]">
         {/* Read state tabs */}
         <div className="flex items-center gap-1.5 p-1 bg-[#F4F7F5] rounded-lg">
           {(['all', 'unread', 'read'] as const).map((r) => (
@@ -185,8 +185,8 @@ function NotificationsContent() {
               onClick={() => setFilterRead(r)}
               className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors ${
                 filterRead === r
-                  ? 'bg-white text-[#1769AA] shadow-xs'
-                  : 'text-[#5A7184] hover:text-[#0B1F3A]'
+                  ? 'bg-white text-[#2563EB] shadow-xs'
+                  : 'text-[#64748B] hover:text-[#102A43]'
               }`}
             >
               {r === 'all' ? 'All' : r === 'unread' ? 'Unread' : 'Read'}
@@ -196,11 +196,11 @@ function NotificationsContent() {
 
         {/* Category selector */}
         <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-[#5A7184]">Category:</label>
+          <label className="text-xs font-semibold text-[#64748B]">Category:</label>
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value as NotificationType | 'all')}
-            className="text-xs p-1.5 border border-[#D8E3EF] rounded-lg bg-[#FAFDFB] font-medium"
+            className="text-xs p-1.5 border border-[#E2E8F0] rounded-lg bg-[#FAFDFB] font-medium"
           >
             {NOTIFICATION_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
@@ -213,17 +213,17 @@ function NotificationsContent() {
 
       {/* Notifications listing */}
       {isLoading ? (
-        <div className="bg-white p-12 rounded-2xl border border-[#D8E3EF] text-center text-[#5A7184]">
-          <div className="animate-spin h-8 w-8 border-4 border-[#1769AA] border-t-transparent rounded-full mx-auto mb-4" />
+        <div className="bg-white p-12 rounded-2xl border border-[#E2E8F0] text-center text-[#64748B]">
+          <div className="animate-spin h-8 w-8 border-4 border-[#2563EB] border-t-transparent rounded-full mx-auto mb-4" />
           Loading notifications...
         </div>
       ) : notifications.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border border-[#D8E3EF] text-center space-y-3">
-          <div className="h-12 w-12 rounded-full bg-[#F4F7F5] flex items-center justify-center mx-auto text-[#1769AA] font-bold text-xl">
+        <div className="bg-white p-12 rounded-2xl border border-[#E2E8F0] text-center space-y-3">
+          <div className="h-12 w-12 rounded-full bg-[#F4F7F5] flex items-center justify-center mx-auto text-[#2563EB] font-bold text-xl">
             ✓
           </div>
-          <h3 className="font-bold text-base text-[#0B1F3A]">You are all caught up!</h3>
-          <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+          <h3 className="font-bold text-base text-[#102A43]">You are all caught up!</h3>
+          <p className="text-xs text-[#64748B] max-w-sm mx-auto">
             No notifications match your active filter criteria. We will alert you when new activity occurs.
           </p>
         </div>
@@ -237,8 +237,8 @@ function NotificationsContent() {
                 key={item.id}
                 className={`p-4 rounded-xl border transition-all ${
                   item.isRead
-                    ? 'bg-white border-[#D8E3EF] opacity-85'
-                    : 'bg-[#F9FCFA] border-[#1769AA]/20 shadow-xs ring-1 ring-[#1769AA]/10'
+                    ? 'bg-white border-[#E2E8F0] opacity-85'
+                    : 'bg-[#F9FCFA] border-[#2563EB]/20 shadow-xs ring-1 ring-[#2563EB]/10'
                 }`}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -254,7 +254,7 @@ function NotificationsContent() {
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm text-[#0B1F3A]">{item.title}</span>
+                        <span className="font-bold text-sm text-[#102A43]">{item.title}</span>
                         <Badge variant="neutral">
                           {item.type.replace('_', ' ')}
                         </Badge>
@@ -264,7 +264,7 @@ function NotificationsContent() {
                         {item.body}
                       </p>
 
-                      <div className="flex items-center gap-3 pt-1 text-[11px] text-[#5A7184]">
+                      <div className="flex items-center gap-3 pt-1 text-[11px] text-[#64748B]">
                         <span>{formatDate(item.createdAt)}</span>
                         {item.entityType && (
                           <span>
@@ -280,7 +280,7 @@ function NotificationsContent() {
                     {linkHref && (
                       <Link
                         href={linkHref}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#EAF3FB] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
                       >
                         View Record →
                       </Link>
@@ -289,7 +289,7 @@ function NotificationsContent() {
                     {!item.isRead && (
                       <button
                         onClick={() => handleMarkAsRead(item.id)}
-                        className="text-xs text-[#5A7184] hover:text-[#1769AA] font-semibold px-2 py-1"
+                        className="text-xs text-[#64748B] hover:text-[#2563EB] font-semibold px-2 py-1"
                         title="Mark as read"
                       >
                         Mark Read
@@ -303,7 +303,7 @@ function NotificationsContent() {
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            <div className="flex justify-between items-center pt-4 px-2 text-xs text-[#5A7184]">
+            <div className="flex justify-between items-center pt-4 px-2 text-xs text-[#64748B]">
               <span>
                 Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
               </span>

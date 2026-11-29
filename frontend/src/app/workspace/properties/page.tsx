@@ -154,7 +154,7 @@ export default function PropertiesListPage() {
       case 'draft':
       default:
         return (
-          <span className="text-[11px] font-bold text-[#20344D] bg-[#EAF3FB] px-2 py-0.5 rounded-md">
+          <span className="text-[11px] font-bold text-[#172B4D] bg-[#EFF6FF] px-2 py-0.5 rounded-md">
             Draft Setup
           </span>
         );
@@ -179,14 +179,14 @@ export default function PropertiesListPage() {
               <Badge variant="lime" dot>
                 Properties
               </Badge>
-              <span className="text-xs text-[#5A7184] font-mono">
+              <span className="text-xs text-[#64748B] font-mono">
                 Hostel Owner Operations
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#102A43] tracking-tight">
               My Hostel Properties & Inventories
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#20344D]">
+            <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
               Manage property listings, room & bed hierarchies, and verification submissions.
             </p>
           </div>
@@ -228,8 +228,8 @@ export default function PropertiesListPage() {
         {!canViewProperties && !isLoading && (
           <Card variant="base" padding="lg">
             <div className="text-center py-8">
-              <h3 className="text-base font-bold text-[#0B1F3A]">Access Restricted</h3>
-              <p className="text-xs text-[#5A7184] mt-1">
+              <h3 className="text-base font-bold text-[#102A43]">Access Restricted</h3>
+              <p className="text-xs text-[#64748B] mt-1">
                 You must switch to an active Hostel Owner, Platform Manager, or Super Admin workspace to view properties.
               </p>
             </div>
@@ -241,16 +241,16 @@ export default function PropertiesListPage() {
             {/* KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Card variant="soft" padding="md" rounded="card" className="space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5A7184] tracking-wider">
+                <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
                   Total Properties
                 </span>
-                <span className="text-2xl font-black text-[#0B1F3A] block">
+                <span className="text-2xl font-black text-[#102A43] block">
                   {totalCount}
                 </span>
               </Card>
 
               <Card variant="soft" padding="md" rounded="card" className="space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5A7184] tracking-wider">
+                <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
                   In Verification
                 </span>
                 <span className="text-2xl font-black text-amber-600 block">
@@ -259,42 +259,42 @@ export default function PropertiesListPage() {
               </Card>
 
               <Card variant="soft" padding="md" rounded="card" className="space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5A7184] tracking-wider">
+                <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
                   Verified Properties
                 </span>
-                <span className="text-2xl font-black text-[#1769AA] block">
+                <span className="text-2xl font-black text-[#2563EB] block">
                   {verifiedCount}
                 </span>
               </Card>
 
               <Card variant="soft" padding="md" rounded="card" className="space-y-1">
-                <span className="text-[11px] font-bold uppercase text-[#5A7184] tracking-wider">
+                <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
                   Live on Marketplace
                 </span>
-                <span className="text-2xl font-black text-[#1769AA] block">
+                <span className="text-2xl font-black text-[#2563EB] block">
                   {activeCount}
                 </span>
               </Card>
             </div>
 
             {/* Filters Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#D8E3EF]">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#E2E8F0]">
               <div className="w-full sm:w-72">
                 <input
                   type="text"
                   placeholder="Search by name, locality, or city..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#D8E3EF] bg-[#F5F9FD] focus:bg-white focus:outline-none focus:border-[#1769AA] text-[#0B1F3A]"
+                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB] text-[#102A43]"
                 />
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <span className="text-xs font-semibold text-[#5A7184] shrink-0">Filter:</span>
+                <span className="text-xs font-semibold text-[#64748B] shrink-0">Filter:</span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="text-xs px-3 py-2 rounded-xl border border-[#D8E3EF] bg-white text-[#0B1F3A]"
+                  className="text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                 >
                   <option value="all">All Properties</option>
                   <option value="unverified">Draft / Unverified</option>
@@ -308,16 +308,16 @@ export default function PropertiesListPage() {
 
             {/* Properties List */}
             {isLoading ? (
-              <div className="p-12 text-center text-xs text-[#5A7184]">
+              <div className="p-12 text-center text-xs text-[#64748B]">
                 Loading property records...
               </div>
             ) : filteredProperties.length === 0 ? (
               <Card variant="base" padding="xl" className="text-center space-y-4">
-                <div className="w-12 h-12 mx-auto rounded-full bg-[#EAF3FB] flex items-center justify-center text-[#1769AA] font-bold text-lg">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] font-bold text-lg">
                   🏢
                 </div>
-                <h3 className="text-base font-bold text-[#0B1F3A]">No Properties Found</h3>
-                <p className="text-xs text-[#5A7184] max-w-sm mx-auto">
+                <h3 className="text-base font-bold text-[#102A43]">No Properties Found</h3>
+                <p className="text-xs text-[#64748B] max-w-sm mx-auto">
                   {searchQuery || statusFilter !== 'all'
                     ? 'No properties match the applied filter criteria.'
                     : 'Start your onboarding by adding your first hostel or PG property.'}
@@ -348,21 +348,21 @@ export default function PropertiesListPage() {
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                         <div className="space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-lg font-bold text-[#0B1F3A]">
+                            <h3 className="text-lg font-bold text-[#102A43]">
                               {prop.name}
                             </h3>
                             {getVerificationBadge(prop.verificationStatus)}
                             {getLifecycleBadge(prop.status)}
                           </div>
-                          <p className="text-xs text-[#20344D]">
-                            {prop.address}, {prop.locality}, <strong className="text-[#0B1F3A]">{prop.city}</strong>
+                          <p className="text-xs text-[#172B4D]">
+                            {prop.address}, {prop.locality}, <strong className="text-[#102A43]">{prop.city}</strong>
                           </p>
-                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#5A7184]">
-                            <span className="capitalize font-semibold text-[#1769AA] bg-[#EAF3FB] px-2 py-0.5 rounded-full">
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#64748B]">
+                            <span className="capitalize font-semibold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded-full">
                               {prop.propertyType}
                             </span>
                             <span>•</span>
-                            <span className="capitalize font-semibold text-[#1769AA] bg-[#EAF3FB] px-2 py-0.5 rounded-full">
+                            <span className="capitalize font-semibold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded-full">
                               {prop.genderCategory} category
                             </span>
                             <span>•</span>
@@ -416,7 +416,7 @@ export default function PropertiesListPage() {
                             <button
                               onClick={() => handlePublishProperty(prop.id)}
                               disabled={isActionBusy}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#1769AA] hover:bg-[#13568C] text-[#1769AA] transition-colors disabled:opacity-50"
+                              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-[#2563EB] transition-colors disabled:opacity-50"
                             >
                               {isActionBusy ? 'Publishing...' : 'Publish to Marketplace'}
                             </button>

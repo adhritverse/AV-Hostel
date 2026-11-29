@@ -82,7 +82,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   }, [getToken, isSignedIn, activeRoleKey]);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-800 antialiased">
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#172B4D] antialiased">
       {/* Role Selection Modal for multi-role accounts */}
       <RoleSelectorModal />
 
@@ -111,9 +111,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-2.5 text-xs flex items-center justify-between">
+          <div className="bg-[#FEF2F2] border-b border-[#FEE2E2] text-[#DC2626] px-4 py-2.5 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
-              <svg className="w-4 h-4 shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 shrink-0 text-[#DC2626]" fill="currentColor" viewBox="0 0 20 20">
                 <path
                   fillRule="evenodd"
                   d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
@@ -125,7 +125,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               onClick={clearError}
               aria-label="Dismiss error"
-              className="text-rose-700 hover:text-rose-900 font-bold px-2 py-0.5 text-sm"
+              className="text-[#DC2626] hover:text-[#991B1B] font-bold px-2 py-0.5 text-sm"
             >
               ×
             </button>
@@ -137,14 +137,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 border-3 border-[#1769AA]/20 border-t-[#1769AA] rounded-full animate-spin" />
-                <span className="text-xs font-semibold text-slate-800 tracking-wide">
+                <div className="w-8 h-8 border-3 border-[#2563EB]/20 border-t-[#2563EB] rounded-full animate-spin" />
+                <span className="text-xs font-semibold text-[#102A43] tracking-wide">
                   Syncing workspace environment...
                 </span>
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-4 sm:p-6 lg:p-8">
+            <div className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_3px_rgb(0,0,0,0.03)] p-4 sm:p-6 lg:p-8">
               {children}
             </div>
           )}
