@@ -82,7 +82,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   }, [getToken, isSignedIn, activeRoleKey]);
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#172B4D] antialiased">
+    <div className="h-screen h-[100dvh] flex overflow-hidden bg-[#F8FAFC] text-[#172B4D] antialiased">
       {/* Role Selection Modal for multi-role accounts */}
       <RoleSelectorModal />
 
@@ -99,8 +99,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onClose={() => setIsMobileNavOpen(false)}
       />
 
-      {/* Main Layout Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      {/* Main Layout Area - Independently Scrollable Container */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-x-hidden overflow-y-auto">
         {/* Header */}
         <AdminHeader
           unreadNotificationsCount={unreadCount}
@@ -111,7 +111,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="bg-[#FEF2F2] border-b border-[#FEE2E2] text-[#DC2626] px-4 py-2.5 text-xs flex items-center justify-between">
+          <div className="shrink-0 bg-[#FEF2F2] border-b border-[#FEE2E2] text-[#DC2626] px-4 py-2.5 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
               <svg className="w-4 h-4 shrink-0 text-[#DC2626]" fill="currentColor" viewBox="0 0 20 20">
                 <path
@@ -133,7 +133,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         )}
 
         {/* Content Body: pure white canvas with subtle border */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex flex-col items-center gap-3">

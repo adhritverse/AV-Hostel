@@ -41,25 +41,41 @@ export interface RoleNavItem {
 
 export const SUPER_ADMIN_NAVIGATION: RoleNavItem[] = [
   { id: 'overview', label: 'Overview', href: '/admin', iconName: 'overview' },
-  { id: 'users', label: 'User & Role Management', href: '/workspace/users', iconName: 'users' },
-  { id: 'platform-managers', label: 'Platform Manager Delegation', href: '/workspace/platform-managers', iconName: 'platform-managers' },
-  { id: 'owner-kyc', label: 'Owner Onboarding & KYC', href: '/workspace/owner-kyc', iconName: 'owner-kyc' },
+  {
+    id: 'access-control-group',
+    label: 'Access & Governance',
+    href: '/workspace/users',
+    iconName: 'users',
+    children: [
+      { id: 'users', label: 'Users & Roles', href: '/workspace/users' },
+      { id: 'platform-managers', label: 'Platform Managers', href: '/workspace/platform-managers' },
+    ],
+  },
   {
     id: 'properties-group',
-    label: 'Properties & Verifications',
+    label: 'Hostels & Onboarding',
     href: '/workspace/verifications',
     iconName: 'properties',
     children: [
       { id: 'verification-queue', label: 'Verification Queue', href: '/workspace/verifications' },
-      { id: 'properties-list', label: 'Properties', href: '/workspace/properties' },
+      { id: 'owner-kyc', label: 'Owner KYC & Licences', href: '/workspace/owner-kyc' },
+      { id: 'properties-list', label: 'All Properties', href: '/workspace/properties' },
     ],
   },
   { id: 'bookings', label: 'Bookings & Demand', href: '/workspace/bookings', iconName: 'bookings' },
   { id: 'support', label: 'Support & Disputes', href: '/workspace/support', iconName: 'support' },
   { id: 'monetization', label: 'Platform Monetization', href: '/workspace/finance/monetization', iconName: 'monetization' },
-  { id: 'metrics', label: 'Analytics & Reports', href: '/workspace/metrics', iconName: 'metrics' },
-  { id: 'audit', label: 'Audit & Compliance', href: '/workspace/audit', iconName: 'audit' },
-  { id: 'settings', label: 'System Health & Diagnostics', href: '/workspace/settings', iconName: 'settings' },
+  {
+    id: 'system-intelligence-group',
+    label: 'Telemetry & Logs',
+    href: '/workspace/metrics',
+    iconName: 'metrics',
+    children: [
+      { id: 'metrics', label: 'Analytics & Reports', href: '/workspace/metrics' },
+      { id: 'audit', label: 'Audit & Compliance', href: '/workspace/audit' },
+      { id: 'settings', label: 'System Diagnostics', href: '/workspace/settings' },
+    ],
+  },
   { id: 'profile', label: 'Profile', href: '/workspace/profile', iconName: 'profile' },
 ];
 

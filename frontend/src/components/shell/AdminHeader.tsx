@@ -215,11 +215,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         </div>
 
         {/* Right: Public Site link + Notification bell + RoleBadge + WorkspaceSwitcher + Profile */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Public Site button */}
           <Link
             href="/marketplace"
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] border border-[#E2E8F0] transition-colors"
+            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] border border-[#E2E8F0] transition-colors"
           >
             <span>Public Site</span>
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
@@ -230,7 +230,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           {/* Notification Bell */}
           <Link
             href="/workspace/notifications"
-            className="relative p-2 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="relative p-1.5 rounded-lg text-[#64748B] hover:text-[#102A43] hover:bg-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             title="Notifications"
             aria-label={`Notifications ${unreadNotificationsCount > 0 ? `(${unreadNotificationsCount} unread)` : ''}`}
           >
@@ -249,14 +249,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               />
             </svg>
             {unreadNotificationsCount > 0 && (
-              <span className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#DC2626] text-[9px] font-bold text-white shadow-2xs">
+              <span className="absolute top-1 right-1 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-[#DC2626] text-[8px] font-bold text-white shadow-2xs">
                 {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
               </span>
             )}
           </Link>
 
           {/* Active Role Indicator */}
-          <div className="hidden md:flex items-center">
+          <div className="hidden lg:flex items-center">
             <RoleBadge roleKey={activeRoleKey} size="sm" />
           </div>
 
@@ -268,7 +268,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <UserButton
               appearance={{
                 elements: {
-                  avatarBox: 'w-8 h-8 rounded-lg shadow-2xs border border-[#E2E8F0]',
+                  avatarBox: 'w-7.5 h-7.5 rounded-lg shadow-2xs border border-[#E2E8F0]',
                 },
               }}
             />

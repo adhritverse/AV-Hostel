@@ -81,8 +81,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
   }, [getToken, isSignedIn, activeRoleKey]);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-800 antialiased">
-      {/* Desktop & Tablet Sidebar */}
+    <div className="h-screen h-[100dvh] flex overflow-hidden bg-slate-50 text-slate-800 antialiased">
+      {/* Desktop & Tablet Fixed Sidebar */}
       <AdminSidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -95,9 +95,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
         onClose={() => setIsMobileNavOpen(false)}
       />
 
-      {/* Main Layout Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Header */}
+      {/* Main Layout Area - Independently Scrollable Container */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-x-hidden overflow-y-auto">
+        {/* Sticky Header at the top of content */}
         <AdminHeader
           unreadNotificationsCount={unreadCount}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
@@ -107,7 +107,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-2.5 text-xs flex items-center justify-between">
+          <div className="shrink-0 bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-2.5 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
               <svg className="w-4 h-4 shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
                 <path
@@ -129,7 +129,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
         )}
 
         {/* Content Body: pure white canvas with subtle border */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex flex-col items-center gap-3">

@@ -15,6 +15,19 @@ import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
 
+// Helper for compact role badges
+const ROLE_DISPLAY_NAMES: Record<string, string> = {
+  [ROLE_KEYS.SUPER_ADMIN]: 'Super Admin',
+  [ROLE_KEYS.PLATFORM_MANAGER]: 'Platform Manager',
+  [ROLE_KEYS.HOSTEL_OWNER]: 'Hostel Owner',
+  [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: 'Warden / Manager',
+  [ROLE_KEYS.STUDENT_TENANT]: 'Student / Tenant',
+};
+
+function getRoleLabel(roleKey: string, fallbackName?: string): string {
+  return ROLE_DISPLAY_NAMES[roleKey] || fallbackName || roleKey;
+}
+
 export default function UsersDirectoryPage() {
   const { getToken } = useAuth();
   const { user: currentUser } = useWorkspace();
@@ -54,6 +67,16 @@ export default function UsersDirectoryPage() {
   const [sessionModalUser, setSessionModalUser] = useState<AdminUserListItem | null>(null);
   const [userSessions, setUserSessions] = useState<any[]>([]);
   const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+
+  // Active dropdown action menu state (user id or null)
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+
+  // Close action menu when clicking outside or scrolling
+  useEffect(() => {
+    const handleWindowClick = () => setOpenActionMenuId(null);
+    window.addEventListener('click', handleWindowClick);
+    return () => window.removeEventListener('click', handleWindowClick);
+  }, []);
 
   // Provisioning form state
   const [createEmail, setCreateEmail] = useState('');
@@ -512,17 +535,18 @@ export default function UsersDirectoryPage() {
           </div>
         </div>
 
-        {/* User Table */}
-        <Card className="overflow-hidden border border-slate-200 shadow-xs bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
-              <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+        {/* User Directory - Responsive Table & Mobile Cards */}
+        <Card className="overflow-visible border border-slate-200/80 shadow-xs bg-white rounded-xl">
+          {/* Desktop & Tablet Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-600">
+              <thead className="bg-slate-50/90 text-[11px] uppercase tracking-wider font-semibold text-slate-500 border-b border-slate-200">
                 <tr>
-                  <th className="px-5 py-3">User & Identity</th>
-                  <th className="px-5 py-3">Assigned Roles</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Created</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-5 py-3 w-[30%]">User Identity</th>
+                  <th className="px-4 py-3 w-[26%]">Assigned Roles</th>
+                  <th className="px-4 py-3 w-[12%]">Status</th>
+                  <th className="px-4 py-3 w-[14%] whitespace-nowrap">Created</th>
+                  <th className="px-5 py-3 w-[18%] text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -541,104 +565,190 @@ export default function UsersDirectoryPage() {
                 ) : (
                   users.map((u) => {
                     const isSelf = u.id === currentUser?.id || u.clerkUserId === currentUser?.clerkUserId;
+                    const roles = u.roleAssignments || [];
+                    const maxVisibleRoles = 2;
+                    const visibleRoles = roles.slice(0, maxVisibleRoles);
+                    const overflowCount = roles.length - maxVisibleRoles;
+
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
+                      <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200">
                               {u.displayName.charAt(0).toUpperCase()}
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <button
                                 onClick={() => setSelectedUserDetail(u)}
-                                className="font-semibold text-slate-900 hover:text-indigo-600 text-left transition-colors"
+                                className="font-semibold text-slate-900 hover:text-[#2563EB] text-left transition-colors truncate block max-w-[200px]"
+                                title={u.displayName}
                               >
-                                {u.displayName} {isSelf && <span className="text-xs text-indigo-500 font-normal">(You)</span>}
+                                {u.displayName} {isSelf && <span className="text-[10px] text-blue-600 font-normal">(You)</span>}
                               </button>
-                              <p className="text-xs text-slate-500">{u.email}</p>
-                              {u.phone && <p className="text-xs text-slate-400">{u.phone}</p>}
+                              <p className="text-[11px] text-slate-500 truncate max-w-[200px]" title={u.email}>
+                                {u.email}
+                              </p>
+                              {u.phone && <p className="text-[10px] text-slate-400 truncate">{u.phone}</p>}
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex flex-wrap gap-1.5 max-w-xs">
-                            {u.roleAssignments && u.roleAssignments.length > 0 ? (
-                              u.roleAssignments.map((ra) => (
-                                <Badge
-                                  key={ra.id}
-                                  variant={ra.roleKey === ROLE_KEYS.SUPER_ADMIN ? 'brand' : 'neutral'}
-                                  size="sm"
-                                >
-                                  {ra.roleName}
-                                </Badge>
-                              ))
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-xs">
+                            {roles.length > 0 ? (
+                              <>
+                                {visibleRoles.map((ra) => (
+                                  <span
+                                    key={ra.id}
+                                    title={`${ra.roleName} (${ra.scopeType})`}
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-tight whitespace-nowrap ${
+                                      ra.roleKey === ROLE_KEYS.SUPER_ADMIN
+                                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                        : 'bg-slate-100 text-slate-700 border border-slate-200'
+                                    }`}
+                                  >
+                                    {getRoleLabel(ra.roleKey, ra.roleName)}
+                                  </span>
+                                ))}
+                                {overflowCount > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedUserDetail(u)}
+                                    title={roles.map((r) => r.roleName).join(', ')}
+                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200"
+                                  >
+                                    +{overflowCount}
+                                  </button>
+                                )}
+                              </>
                             ) : (
                               <span className="text-xs text-slate-400">None</span>
                             )}
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <Badge
-                            variant={u.status === 'active' ? 'success' : 'danger'}
-                            size="sm"
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              u.status === 'active'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : u.status === 'suspended'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
                           >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                u.status === 'active'
+                                  ? 'bg-emerald-500'
+                                  : u.status === 'suspended'
+                                  ? 'bg-rose-500'
+                                  : 'bg-amber-500'
+                              }`}
+                            />
                             {u.status}
-                          </Badge>
+                          </span>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                           {formatDate(u.createdAt)}
                         </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                        <td className="px-5 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1 relative">
+                            <button
+                              type="button"
                               onClick={() => setSelectedUserDetail(u)}
+                              className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
                             >
                               View
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setEditingUser(u);
                                 setEditDisplayName(u.displayName);
                                 setEditPhone(u.phone || '');
                                 setIsEditOpen(true);
                               }}
+                              className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
                             >
                               Edit
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setRoleModalUser(u)}
-                            >
-                              Roles
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleOpenSessions(u)}
-                            >
-                              Sessions
-                            </Button>
-                            <Button
-                              variant={u.status === 'active' ? 'danger' : 'outline'}
-                              size="sm"
-                              disabled={isSelf || updatingUserId === u.id}
-                              onClick={() => handleToggleStatus(u)}
-                            >
-                              {u.status === 'active' ? 'Suspend' : 'Activate'}
-                            </Button>
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              disabled={isSelf || updatingUserId === u.id}
-                              onClick={() => handleDeleteUser(u)}
-                            >
-                              Delete
-                            </Button>
+                            </button>
+
+                            {/* Dropdown 3-dot Action Menu for secondary operations */}
+                            <div className="relative inline-block text-left">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenActionMenuId(openActionMenuId === u.id ? null : u.id);
+                                }}
+                                aria-label="Open user actions"
+                                className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                              >
+                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                                </svg>
+                              </button>
+
+                              {openActionMenuId === u.id && (
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="absolute right-0 mt-1 w-44 rounded-lg bg-white shadow-xl border border-slate-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-100"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setRoleModalUser(u);
+                                      setOpenActionMenuId(null);
+                                    }}
+                                    className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                                  >
+                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    Manage Roles
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleOpenSessions(u);
+                                      setOpenActionMenuId(null);
+                                    }}
+                                    className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                                  >
+                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                    Active Sessions
+                                  </button>
+                                  <div className="my-1 border-t border-slate-100" />
+                                  <button
+                                    type="button"
+                                    disabled={isSelf || updatingUserId === u.id}
+                                    onClick={() => {
+                                      handleToggleStatus(u);
+                                      setOpenActionMenuId(null);
+                                    }}
+                                    className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 ${
+                                      u.status === 'active'
+                                        ? 'text-amber-700 hover:bg-amber-50'
+                                        : 'text-emerald-700 hover:bg-emerald-50'
+                                    } disabled:opacity-50`}
+                                  >
+                                    {u.status === 'active' ? 'Suspend Account' : 'Reactivate Account'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isSelf || updatingUserId === u.id}
+                                    onClick={() => {
+                                      handleDeleteUser(u);
+                                      setOpenActionMenuId(null);
+                                    }}
+                                    className="w-full text-left px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 disabled:opacity-50"
+                                  >
+                                    Delete User
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </td>
                       </tr>
@@ -649,9 +759,98 @@ export default function UsersDirectoryPage() {
             </table>
           </div>
 
+          {/* Mobile User Cards Layout */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {isLoading ? (
+              <div className="p-8 text-center text-xs text-slate-400">Loading user directory...</div>
+            ) : users.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">No users found.</div>
+            ) : (
+              users.map((u) => {
+                const isSelf = u.id === currentUser?.id || u.clerkUserId === currentUser?.clerkUserId;
+                const roles = u.roleAssignments || [];
+                return (
+                  <div key={u.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200">
+                          {u.displayName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            onClick={() => setSelectedUserDetail(u)}
+                            className="font-semibold text-slate-900 text-xs text-left truncate block max-w-[180px]"
+                          >
+                            {u.displayName} {isSelf && <span className="text-[10px] text-blue-600">(You)</span>}
+                          </button>
+                          <p className="text-[11px] text-slate-500 truncate max-w-[180px]">{u.email}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                          u.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${u.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                        {u.status}
+                      </span>
+                    </div>
+
+                    {/* Roles Badges */}
+                    <div className="flex flex-wrap gap-1">
+                      {roles.map((ra) => (
+                        <span
+                          key={ra.id}
+                          className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200"
+                        >
+                          {getRoleLabel(ra.roleKey, ra.roleName)}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Actions Row */}
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                      <span className="text-[10px] text-slate-400">{formatDate(u.createdAt)}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUserDetail(u)}
+                          className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium text-[11px]"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingUser(u);
+                            setEditDisplayName(u.displayName);
+                            setEditPhone(u.phone || '');
+                            setIsEditOpen(true);
+                          }}
+                          className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium text-[11px]"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRoleModalUser(u)}
+                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 font-medium text-[11px]"
+                        >
+                          Roles
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
           {/* Pagination Bar */}
           {totalPages > 1 && (
-            <div className="p-4 border-t border-slate-200 flex items-center justify-between">
+            <div className="p-3 sm:p-4 border-t border-slate-200 flex items-center justify-between">
               <span className="text-xs text-slate-500">
                 Page {currentPage} of {totalPages} ({total} total users)
               </span>
