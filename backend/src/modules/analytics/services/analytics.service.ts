@@ -398,23 +398,32 @@ export class AnalyticsService {
     userContext: UserAuthorizationContext,
     query: AnalyticsQueryFilters
   ): Promise<PlatformManagerAnalytics> {
-    const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-    const cityRegex = buildCitiesRegex(assignedCities);
+    const scopeType = userContext.activeRoleAssignment?.scopeType || 'assigned_city';
+    const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
 
     const propertyFilter: any = { isDeleted: { $ne: true } };
-    if (cityRegex) {
-      propertyFilter.city = cityRegex;
-    } else {
-      propertyFilter.city = { $in: assignedCities };
-    }
 
-    if (query.city && assignedCities.includes(query.city)) {
-      propertyFilter.city = new RegExp(`^${query.city}$`, 'i');
+    if (scopeType === 'assigned_property') {
+      const assignedPropIds = scopeIds
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      propertyFilter._id = { $in: assignedPropIds };
+    } else {
+      const cityRegex = buildCitiesRegex(scopeIds);
+      if (cityRegex) {
+        propertyFilter.city = cityRegex;
+      } else {
+        propertyFilter.city = { $in: scopeIds };
+      }
+
+      if (query.city && scopeIds.includes(query.city)) {
+        propertyFilter.city = new RegExp(`^${query.city}$`, 'i');
+      }
     }
 
     const { startDate, endDate, period } = this.resolvePeriodDates(query);
 
-    // Properties in assigned cities
+    // Properties in assigned scope
     const properties = await PropertyModel.find(propertyFilter).select('_id verificationStatus city');
     const propertyIds = properties.map((p) => p._id);
 
@@ -508,9 +517,14 @@ export class AnalyticsService {
       if (c._id === 'escalated') escalatedComplaints += c.count;
     });
 
-    // Breakdown by individual assigned cities
+    // Breakdown by individual assigned cities or properties
+    const effectiveCities =
+      scopeType === 'assigned_property'
+        ? Array.from(new Set(properties.map((p) => p.city).filter(Boolean)))
+        : scopeIds;
+
     const cityBreakdown = await Promise.all(
-      assignedCities.map(async (city) => {
+      effectiveCities.map(async (city) => {
         const cityPropIds = properties
           .filter((p) => (p.city || '').toLowerCase() === city.toLowerCase())
           .map((p) => p._id);
@@ -544,8 +558,8 @@ export class AnalyticsService {
     );
 
     return {
-      scope: 'assigned_city',
-      assignedCities,
+      scope: scopeType as 'assigned_city' | 'assigned_property',
+      assignedCities: effectiveCities,
       reportingPeriod: {
         startDate: startDate ? startDate.toISOString() : undefined,
         endDate: endDate ? endDate.toISOString() : undefined,

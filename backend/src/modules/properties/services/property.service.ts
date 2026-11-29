@@ -211,11 +211,23 @@ export class PropertyService {
       // Super Admin with platform_all scope can view all properties
       // No filter restriction
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      // Platform Manager with assigned_city scope:
+      // Platform Manager supports assigned_city or assigned_property scope
       const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      if (scopeType !== 'platform_all' && assignedCities.length > 0) {
-        const cityRegex = buildCitiesRegex(assignedCities);
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        const assignedPropIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        if (assignedPropIds.length === 0) {
+          return {
+            properties: [],
+            pagination: { page, limit, total: 0, totalPages: 0 },
+          };
+        }
+        mongoFilter._id = { $in: assignedPropIds };
+      } else if (scopeType !== 'platform_all' && scopeIds.length > 0) {
+        // assigned_city scope
+        const cityRegex = buildCitiesRegex(scopeIds);
         if (cityRegex) {
           mongoFilter.city = cityRegex;
         }
@@ -327,14 +339,22 @@ export class PropertyService {
         throw new PropertyNotFoundError();
       }
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      if (
-        !isCityInAssignedScope(
-          property.city,
-          userContext.activeRoleAssignment?.scopeIds,
-          userContext.activeRoleAssignment?.scopeType
-        )
-      ) {
-        throw new PropertyNotFoundError();
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        if (!scopeIds.includes(property._id.toString())) {
+          throw new PropertyNotFoundError();
+        }
+      } else {
+        if (
+          !isCityInAssignedScope(
+            property.city,
+            scopeIds,
+            scopeType
+          )
+        ) {
+          throw new PropertyNotFoundError();
+        }
       }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
       const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];

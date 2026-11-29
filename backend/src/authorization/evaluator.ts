@@ -126,7 +126,10 @@ export function evaluateAuthorization(params: EvaluateAuthorizationParams): Auth
     // Platform Manager with assigned_city scope
     if (userScopeType === 'assigned_city') {
       if (resourceContext.cityId) {
-        if (!userScopeIds.includes(resourceContext.cityId)) {
+        const isCityMatched = userScopeIds.some(
+          (c) => c.toLowerCase() === resourceContext.cityId?.toLowerCase()
+        );
+        if (!isCityMatched) {
           return {
             allowed: false,
             code: 'SCOPE_MISMATCH',

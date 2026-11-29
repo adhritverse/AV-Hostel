@@ -328,23 +328,35 @@ export class BookingService {
       }
       mongoFilter.propertyId = { $in: ownedIds };
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      // Platform Manager only sees bookings for properties in assigned cities
-      const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      if (assignedCities.length === 0) {
+      // Platform Manager only sees bookings for properties in assigned scope (city or property)
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeIds.length === 0) {
         return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
       }
-      const cityProperties = await PropertyModel.find({
-        city: { $in: assignedCities },
-        isDeleted: { $ne: true },
-      })
-        .select('_id')
-        .lean();
 
-      const cityPropIds = cityProperties.map((p) => p._id);
-      if (cityPropIds.length === 0) {
-        return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+      if (scopeType === 'assigned_property') {
+        const assignedPropIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        if (assignedPropIds.length === 0) {
+          return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+        }
+        mongoFilter.propertyId = { $in: assignedPropIds };
+      } else {
+        const cityProperties = await PropertyModel.find({
+          city: { $in: scopeIds },
+          isDeleted: { $ne: true },
+        })
+          .select('_id')
+          .lean();
+
+        const cityPropIds = cityProperties.map((p) => p._id);
+        if (cityPropIds.length === 0) {
+          return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+        }
+        mongoFilter.propertyId = { $in: cityPropIds };
       }
-      mongoFilter.propertyId = { $in: cityPropIds };
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
       // Property Manager / Warden only sees bookings for assigned properties
       const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];
@@ -476,9 +488,16 @@ export class BookingService {
           throw new BookingNotFoundError();
         }
       } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-        const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-        if (!assignedCities.includes(property.city)) {
-          throw new BookingNotFoundError();
+        const scopeType = userContext.activeRoleAssignment?.scopeType;
+        const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+        if (scopeType === 'assigned_property') {
+          if (!scopeIds.includes(property._id.toString())) {
+            throw new BookingNotFoundError();
+          }
+        } else {
+          if (!scopeIds.includes(property.city)) {
+            throw new BookingNotFoundError();
+          }
         }
       } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
         const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];
@@ -562,9 +581,16 @@ export class BookingService {
         throw new BookingNotFoundError();
       }
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      if (!assignedCities.includes(property.city)) {
-        throw new BookingNotFoundError();
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        if (!scopeIds.includes(property._id.toString())) {
+          throw new BookingNotFoundError();
+        }
+      } else {
+        if (!scopeIds.includes(property.city)) {
+          throw new BookingNotFoundError();
+        }
       }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
       const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];
@@ -696,9 +722,16 @@ export class BookingService {
           throw new BookingNotFoundError();
         }
       } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-        const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-        if (!assignedCities.includes(property.city)) {
-          throw new BookingNotFoundError();
+        const scopeType = userContext.activeRoleAssignment?.scopeType;
+        const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+        if (scopeType === 'assigned_property') {
+          if (!scopeIds.includes(property._id.toString())) {
+            throw new BookingNotFoundError();
+          }
+        } else {
+          if (!scopeIds.includes(property.city)) {
+            throw new BookingNotFoundError();
+          }
         }
       } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
         const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];

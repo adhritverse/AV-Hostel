@@ -23,12 +23,20 @@ export class OperationsDashboardService {
     if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
       propertyFilter.ownerId = new Types.ObjectId(userContext.internalUserId);
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      const cityRegex = buildCitiesRegex(assignedCities);
-      if (cityRegex) {
-        propertyFilter.city = cityRegex;
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        const assignedPropIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        propertyFilter._id = { $in: assignedPropIds };
       } else {
-        propertyFilter.city = { $in: assignedCities };
+        const cityRegex = buildCitiesRegex(scopeIds);
+        if (cityRegex) {
+          propertyFilter.city = cityRegex;
+        } else {
+          propertyFilter.city = { $in: scopeIds };
+        }
       }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
       const assignedPropIds = (userContext.activeRoleAssignment.scopeIds || []).map(

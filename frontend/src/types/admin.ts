@@ -93,7 +93,9 @@ export interface CreatePlatformManagerPayload {
   displayName: string;
   phone?: string;
   clerkUserId?: string;
-  assignedCities: string[];
+  scopeType?: 'assigned_city' | 'assigned_property';
+  assignedCities?: string[];
+  assignedProperties?: string[];
   permissions?: Array<{
     permissionKey: string;
     effect?: 'allow' | 'deny';
@@ -104,7 +106,9 @@ export interface CreatePlatformManagerPayload {
 export interface UpdatePlatformManagerPayload {
   displayName?: string;
   phone?: string;
+  scopeType?: 'assigned_city' | 'assigned_property';
   assignedCities?: string[];
+  assignedProperties?: string[];
   status?: 'active' | 'suspended';
   isActive?: boolean;
   permissions?: Array<{

@@ -243,20 +243,30 @@ export class OwnerProfileService {
 
     const filter: Record<string, any> = {};
 
-    // 1. Scope isolation: Platform Manager strictly limited to assigned cities
+    // 1. Scope isolation: Platform Manager limited to assigned scope (city or property)
     if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      if (scopeType !== 'platform_all' && assignedCities.length > 0) {
-        const cityRegex = buildCitiesRegex(assignedCities);
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+
+      if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+        // Property-scoped PM: derive owners from their assigned properties only
+        const propertyObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const matchingProperties = await PropertyModel.find({
+          _id: { $in: propertyObjectIds },
+          isDeleted: { $ne: true },
+        }).select('ownerId').lean();
+        const ownerUserIds = matchingProperties.map((p) => p.ownerId);
+        filter.userId = { $in: ownerUserIds };
+      } else if (scopeType === 'assigned_city' && scopeIds.length > 0) {
+        const cityRegex = buildCitiesRegex(scopeIds);
         if (cityRegex) {
           const matchingProperties = await PropertyModel.find({
             city: cityRegex,
             isDeleted: { $ne: true },
           }).select('ownerId').lean();
-
           const ownerUserIdsFromProps = matchingProperties.map((p) => p.ownerId);
-
           filter.$or = [
             { 'contact.city': cityRegex },
             { userId: { $in: ownerUserIdsFromProps } },
@@ -357,9 +367,23 @@ export class OwnerProfileService {
     // Scope check for Platform Manager
     if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      if (scopeType !== 'platform_all' && assignedCities.length > 0) {
-        const cityRegex = buildCitiesRegex(assignedCities);
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+
+      if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+        // Property-scoped: owner must own at least one of the assigned properties
+        const propertyObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const ownsAssignedProp = await PropertyModel.exists({
+          _id: { $in: propertyObjectIds },
+          ownerId: profile.userId,
+          isDeleted: { $ne: true },
+        });
+        if (!ownsAssignedProp) {
+          throw new Error('Access denied: Owner profile is outside your assigned property scope.');
+        }
+      } else if (scopeType === 'assigned_city' && scopeIds.length > 0) {
+        const cityRegex = buildCitiesRegex(scopeIds);
         const ownerCity = profile.contact?.city;
         const ownsPropInCity = cityRegex
           ? await PropertyModel.exists({
@@ -368,8 +392,7 @@ export class OwnerProfileService {
               isDeleted: { $ne: true },
             })
           : false;
-
-        const isOwnerCityInScope = isCityInAssignedScope(ownerCity, assignedCities, scopeType);
+        const isOwnerCityInScope = isCityInAssignedScope(ownerCity, scopeIds, scopeType);
         if (!isOwnerCityInScope && !ownsPropInCity) {
           throw new Error('Access denied: Owner profile is outside your assigned city scope.');
         }

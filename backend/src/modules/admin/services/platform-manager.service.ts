@@ -217,7 +217,9 @@ export class PlatformManagerService {
     dto: CreatePlatformManagerDto,
     adminContext: UserAuthorizationContext
   ): Promise<PlatformManagerSummary> {
-    const { email, displayName, phone, clerkUserId, assignedCities, permissions } = dto;
+    const { email, displayName, phone, clerkUserId, permissions } = dto;
+    const scopeType = dto.scopeType || (dto.assignedProperties?.length ? 'assigned_property' : 'assigned_city');
+    const scopeIds = scopeType === 'assigned_property' ? (dto.assignedProperties || []) : (dto.assignedCities || []);
 
     // 1. Validate each permission grant proposal
     if (permissions && permissions.length > 0) {
@@ -227,7 +229,7 @@ export class PlatformManagerService {
         const validation = PermissionResolutionService.validateGrant({
           permissionKey: p.permissionKey,
           roleKey: ROLE_KEYS.PLATFORM_MANAGER,
-          scopeType: 'assigned_city',
+          scopeType,
           effect,
           cityId: p.cityId,
         });
@@ -238,9 +240,9 @@ export class PlatformManagerService {
           );
         }
 
-        if (p.cityId && !assignedCities.includes(p.cityId)) {
+        if (scopeType === 'assigned_city' && p.cityId && !scopeIds.includes(p.cityId)) {
           throw new ScopeValidationError(
-            `Permission grant for '${p.permissionKey}' specifies cityId '${p.cityId}', which is not within assigned cities: ${assignedCities.join(
+            `Permission grant for '${p.permissionKey}' specifies cityId '${p.cityId}', which is not within assigned cities: ${scopeIds.join(
               ', '
             )}`
           );
@@ -276,12 +278,12 @@ export class PlatformManagerService {
       });
     }
 
-    // 3. Create role assignment with assigned_city scope
+    // 3. Create role assignment with delegated scope (assigned_city or assigned_property)
     const assignment = await UserRoleAssignmentModel.create({
       userId: user._id,
       roleId: pmRole._id,
-      scopeType: 'assigned_city',
-      scopeIds: assignedCities,
+      scopeType,
+      scopeIds,
       isActive: true,
       assignedBy: new Types.ObjectId(adminContext.internalUserId),
     });
@@ -387,7 +389,13 @@ export class PlatformManagerService {
     }
 
     // 2. Validate proposed permission updates and scope consistency
-    const effectiveCities = dto.assignedCities || assignment.scopeIds || [];
+    const targetScopeType = dto.scopeType || assignment.scopeType;
+    const effectiveScopeIds =
+      dto.assignedProperties !== undefined
+        ? dto.assignedProperties
+        : dto.assignedCities !== undefined
+        ? dto.assignedCities
+        : assignment.scopeIds || [];
 
     if (dto.permissions && dto.permissions.length > 0) {
       for (const p of dto.permissions) {
@@ -395,7 +403,7 @@ export class PlatformManagerService {
         const validation = PermissionResolutionService.validateGrant({
           permissionKey: p.permissionKey,
           roleKey: ROLE_KEYS.PLATFORM_MANAGER,
-          scopeType: 'assigned_city',
+          scopeType: targetScopeType,
           effect: p.effect,
           cityId: p.cityId,
         });
@@ -406,9 +414,9 @@ export class PlatformManagerService {
           );
         }
 
-        if (p.cityId && !effectiveCities.includes(p.cityId)) {
+        if (targetScopeType === 'assigned_city' && p.cityId && !effectiveScopeIds.includes(p.cityId)) {
           throw new ScopeValidationError(
-            `Permission grant for '${p.permissionKey}' specifies cityId '${p.cityId}', which is not within assigned cities: ${effectiveCities.join(
+            `Permission grant for '${p.permissionKey}' specifies cityId '${p.cityId}', which is not within assigned cities: ${effectiveScopeIds.join(
               ', '
             )}`
           );
@@ -423,7 +431,12 @@ export class PlatformManagerService {
     }
 
     // 4. Apply updates to Assignment scope and isActive
-    if (dto.assignedCities !== undefined) {
+    if (dto.scopeType !== undefined) {
+      assignment.scopeType = dto.scopeType;
+    }
+    if (dto.assignedProperties !== undefined) {
+      assignment.scopeIds = dto.assignedProperties;
+    } else if (dto.assignedCities !== undefined) {
       assignment.scopeIds = dto.assignedCities;
     }
 

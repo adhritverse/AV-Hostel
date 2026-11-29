@@ -223,7 +223,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     action: 'approve',
     name: 'Approve Property Verification',
     description: 'Approve verified properties for marketplace listing.',
-    allowedScopes: ['platform_all', 'assigned_city'],
+    allowedScopes: ['platform_all', 'assigned_city', 'assigned_property'],
   },
   {
     key: SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT,
@@ -232,7 +232,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     action: 'reject',
     name: 'Reject Property Verification',
     description: 'Reject property verification submissions with reason.',
-    allowedScopes: ['platform_all', 'assigned_city'],
+    allowedScopes: ['platform_all', 'assigned_city', 'assigned_property'],
   },
   {
     key: SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_OVERRIDE,

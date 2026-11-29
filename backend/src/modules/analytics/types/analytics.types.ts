@@ -85,7 +85,7 @@ export interface SuperAdminAnalytics {
 
 // Platform Manager Overview Analytics
 export interface PlatformManagerAnalytics {
-  scope: 'assigned_city';
+  scope: 'assigned_city' | 'assigned_property';
   assignedCities: string[];
   reportingPeriod: {
     startDate?: string;

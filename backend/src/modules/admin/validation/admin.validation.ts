@@ -206,18 +206,34 @@ export const createPlatformManagerSchema = z
       .trim()
       .min(1, 'clerkUserId cannot be empty')
       .optional(),
+    scopeType: z
+      .enum(['assigned_city', 'assigned_property'])
+      .optional()
+      .default('assigned_city'),
     assignedCities: z
       .array(
-        z.string().trim().min(1, 'City identifier cannot be empty').max(100, 'City identifier cannot exceed 100 characters'),
-        { required_error: 'assignedCities is required' }
+        z.string().trim().min(1, 'City identifier cannot be empty').max(100, 'City identifier cannot exceed 100 characters')
       )
-      .min(1, 'Platform Manager must have at least one assigned city (SRS §2.1, §5.3)'),
+      .optional(),
+    assignedProperties: z
+      .array(
+        z.string().trim().min(1, 'Property identifier cannot be empty').max(100, 'Property identifier cannot exceed 100 characters')
+      )
+      .optional(),
     permissions: z
       .array(permissionGrantInputSchema)
       .optional()
       .default([]),
   })
-  .strict({ message: 'Request contains unrecognized fields' });
+  .strict({ message: 'Request contains unrecognized fields' })
+  .refine(
+    (data) => {
+      const cities = data.assignedCities || [];
+      const props = data.assignedProperties || [];
+      return cities.length > 0 || props.length > 0;
+    },
+    { message: 'Platform Manager must have at least one assigned city or property' }
+  );
 
 export type CreatePlatformManagerDto = z.infer<typeof createPlatformManagerSchema>;
 
@@ -226,11 +242,18 @@ export type CreatePlatformManagerDto = z.infer<typeof createPlatformManagerSchem
  */
 export const updatePlatformManagerSchema = z
   .object({
+    scopeType: z
+      .enum(['assigned_city', 'assigned_property'])
+      .optional(),
     assignedCities: z
       .array(
         z.string().trim().min(1, 'City identifier cannot be empty').max(100, 'City identifier cannot exceed 100 characters')
       )
-      .min(1, 'Assigned cities list cannot be empty when provided')
+      .optional(),
+    assignedProperties: z
+      .array(
+        z.string().trim().min(1, 'Property identifier cannot be empty').max(100, 'Property identifier cannot exceed 100 characters')
+      )
       .optional(),
     status: z
       .enum(['active', 'suspended'], {
@@ -252,13 +275,15 @@ export const updatePlatformManagerSchema = z
   .refine(
     (data) => {
       return (
+        data.scopeType !== undefined ||
         data.assignedCities !== undefined ||
+        data.assignedProperties !== undefined ||
         data.status !== undefined ||
         data.isActive !== undefined ||
         data.permissions !== undefined
       );
     },
-    { message: 'At least one field (assignedCities, status, isActive, or permissions) must be provided for update' }
+    { message: 'At least one field (scopeType, assignedCities, assignedProperties, status, isActive, or permissions) must be provided for update' }
   );
 
 export type UpdatePlatformManagerDto = z.infer<typeof updatePlatformManagerSchema>;

@@ -4,6 +4,7 @@ import {
   ISupportTicket,
   SupportTicketStatus,
 } from '../../../database/models/support/SupportTicket';
+import { PropertyModel } from '../../../database/models/properties/Property';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedSupportTicket,
@@ -118,12 +119,32 @@ export class SupportService {
     if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Global platform visibility
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      // Assigned city scope or created by manager
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      filter.$or = [
-        { scope: { $in: assignedCities } },
-        { createdBy: new Types.ObjectId(userContext.internalUserId) },
-      ];
+      // Assigned scope: city or property
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+
+      if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+        // Look up city values from assigned properties to match ticket scope
+        const propertyObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const props = await PropertyModel.find({
+          _id: { $in: propertyObjectIds },
+          isDeleted: { $ne: true },
+        }).select('city').lean();
+        const citiesFromProps = [...new Set(props.map((p) => p.city).filter(Boolean))];
+        filter.$or = [
+          { scope: { $in: citiesFromProps } },
+          { scope: { $in: scopeIds } }, // tickets scoped directly by property ID
+          { createdBy: new Types.ObjectId(userContext.internalUserId) },
+        ];
+      } else {
+        // assigned_city scope
+        filter.$or = [
+          { scope: { $in: scopeIds } },
+          { createdBy: new Types.ObjectId(userContext.internalUserId) },
+        ];
+      }
     } else {
       // Regular users (Student, Owner, PM): see only own tickets
       filter.createdBy = new Types.ObjectId(userContext.internalUserId);
@@ -200,9 +221,24 @@ export class SupportService {
     if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // allowed
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      let allowedScopes: string[] = [...scopeIds];
+
+      if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+        const propertyObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const props = await PropertyModel.find({
+          _id: { $in: propertyObjectIds },
+          isDeleted: { $ne: true },
+        }).select('city').lean();
+        const citiesFromProps = props.map((p) => p.city).filter(Boolean);
+        allowedScopes = [...scopeIds, ...citiesFromProps];
+      }
+
       const hasAccess =
-        (ticket.scope && assignedCities.includes(ticket.scope)) ||
+        (ticket.scope && allowedScopes.includes(ticket.scope)) ||
         ticket.createdBy.toString() === userContext.internalUserId;
       if (!hasAccess) {
         throw new SupportTicketNotFoundError(); // Anti-probing 404
@@ -256,8 +292,23 @@ export class SupportService {
     } else {
       // Platform Staff: can manage status, assign, notes
       if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-        const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-        if (ticket.scope && !assignedCities.includes(ticket.scope)) {
+        const scopeType = userContext.activeRoleAssignment?.scopeType;
+        const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+        let allowedScopes: string[] = [...scopeIds];
+
+        if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+          const propertyObjectIds = scopeIds
+            .filter((id) => Types.ObjectId.isValid(id))
+            .map((id) => new Types.ObjectId(id));
+          const props = await PropertyModel.find({
+            _id: { $in: propertyObjectIds },
+            isDeleted: { $ne: true },
+          }).select('city').lean();
+          const citiesFromProps = props.map((p) => p.city).filter(Boolean);
+          allowedScopes = [...scopeIds, ...citiesFromProps];
+        }
+
+        if (ticket.scope && !allowedScopes.includes(ticket.scope)) {
           throw new SupportTicketNotFoundError(); // Anti-probing 404
         }
       }

@@ -72,6 +72,33 @@ export class VerificationOperationsService {
   /**
    * Helper to check city scope for Platform Manager.
    */
+  private static isPropertyInScope(
+    userContext: UserAuthorizationContext,
+    property: { _id?: Types.ObjectId | string; city: string }
+  ): boolean {
+    if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
+      return true;
+    }
+
+    if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+
+      if (scopeType === 'assigned_property') {
+        const propIdStr = property._id ? property._id.toString() : '';
+        return scopeIds.includes(propIdStr);
+      }
+
+      return isCityInAssignedScope(
+        property.city,
+        scopeIds,
+        scopeType
+      );
+    }
+
+    return false;
+  }
+
   private static isCityInScope(
     userContext: UserAuthorizationContext,
     city: string
@@ -81,10 +108,15 @@ export class VerificationOperationsService {
     }
 
     if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        return true;
+      }
       return isCityInAssignedScope(
         city,
-        userContext.activeRoleAssignment?.scopeIds,
-        userContext.activeRoleAssignment?.scopeType
+        scopeIds,
+        scopeType
       );
     }
 
@@ -112,12 +144,23 @@ export class VerificationOperationsService {
       isDeleted: { $ne: true },
     };
 
-    // 2. City scope isolation (SRS §4.3)
+    // 2. Scope isolation (SRS §4.3)
     if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      if (scopeType !== 'platform_all' && assignedCities.length > 0) {
-        const cityRegex = buildCitiesRegex(assignedCities);
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeType === 'assigned_property') {
+        const assignedPropIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        if (assignedPropIds.length === 0) {
+          return {
+            queue: [],
+            pagination: { page, limit, total: 0, totalPages: 0 },
+          };
+        }
+        mongoFilter._id = { $in: assignedPropIds };
+      } else if (scopeType !== 'platform_all' && scopeIds.length > 0) {
+        const cityRegex = buildCitiesRegex(scopeIds);
         if (cityRegex) {
           mongoFilter.city = cityRegex;
         }
@@ -234,8 +277,8 @@ export class VerificationOperationsService {
       throw new PropertyNotFoundError();
     }
 
-    // City scope check for Platform Manager (SRS §4.3)
-    if (!this.isCityInScope(userContext, property.city)) {
+    // Scope check for Platform Manager (SRS §4.3)
+    if (!this.isPropertyInScope(userContext, property)) {
       // 404 to mitigate ID probing / enumeration (SRS §5.3)
       throw new PropertyNotFoundError();
     }
@@ -344,7 +387,7 @@ export class VerificationOperationsService {
     }
 
     // 2. Enforce scope
-    if (!this.isCityInScope(userContext, property.city)) {
+    if (!this.isPropertyInScope(userContext, property)) {
       throw new PropertyNotFoundError();
     }
 

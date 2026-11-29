@@ -15,9 +15,10 @@ import { formatDate } from '../../../lib/format';
 const AVAILABLE_PERMISSIONS = [
   { key: 'property.verification.approve', label: 'Property Listing Verifications & Approvals' },
   { key: 'property.verification.reject', label: 'Property Listing Rejections & Feedback' },
-  { key: 'property.verification.view', label: 'View City Property Submissions' },
+  { key: 'property.verification.view', label: 'View City/Assigned Property Submissions' },
   { key: 'owner.onboarding.manage', label: 'Owner KYC & Commercial Onboarding Review' },
   { key: 'operations.complaint.manage', label: 'Municipal Complaints & Issue Triage' },
+  { key: 'report.metric.view', label: 'Operational Metrics & Analytics View' },
   { key: 'audit.log.view', label: 'City Operational Audit Log Inspection' },
 ];
 
@@ -44,7 +45,9 @@ export default function PlatformManagersPage() {
   const [formDisplayName, setFormDisplayName] = useState('');
   const [formPhone, setFormPhone] = useState('');
   const [formClerkId, setFormClerkId] = useState('');
+  const [formScopeType, setFormScopeType] = useState<'assigned_city' | 'assigned_property'>('assigned_city');
   const [formCities, setFormCities] = useState('Bengaluru');
+  const [formProperties, setFormProperties] = useState('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([
     'property.verification.approve',
     'property.verification.reject',
@@ -124,8 +127,8 @@ export default function PlatformManagersPage() {
 
   const handleCreateManager = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formEmail.trim() || !formDisplayName.trim() || !formCities.trim()) {
-      alert('Please fill out all required fields: Email, Name, and Assigned Cities.');
+    if (!formEmail.trim() || !formDisplayName.trim()) {
+      alert('Please fill out Email and Name.');
       return;
     }
 
@@ -134,8 +137,18 @@ export default function PlatformManagersPage() {
       .map((c) => c.trim())
       .filter(Boolean);
 
-    if (citiesList.length === 0) {
-      alert('At least one assigned city is required.');
+    const propertiesList = formProperties
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    if (formScopeType === 'assigned_city' && citiesList.length === 0) {
+      alert('At least one assigned city is required for city scope.');
+      return;
+    }
+
+    if (formScopeType === 'assigned_property' && propertiesList.length === 0) {
+      alert('At least one assigned property ID is required for property scope.');
       return;
     }
 
@@ -157,11 +170,14 @@ export default function PlatformManagersPage() {
         displayName: formDisplayName.trim(),
         phone: formPhone.trim() || undefined,
         clerkUserId: formClerkId.trim() || undefined,
-        assignedCities: citiesList,
+        scopeType: formScopeType,
+        assignedCities: formScopeType === 'assigned_city' ? citiesList : undefined,
+        assignedProperties: formScopeType === 'assigned_property' ? propertiesList : undefined,
         permissions: grants,
       });
 
-      setActionSuccess(`Successfully delegated Platform Manager "${formDisplayName}" for ${citiesList.join(', ')}.`);
+      const scopeDesc = formScopeType === 'assigned_city' ? citiesList.join(', ') : `${propertiesList.length} properties`;
+      setActionSuccess(`Successfully delegated Platform Manager "${formDisplayName}" for ${scopeDesc}.`);
       setShowModal(false);
       setSelectedUserId('');
       setFormEmail('');
@@ -169,6 +185,8 @@ export default function PlatformManagersPage() {
       setFormPhone('');
       setFormClerkId('');
       setFormCities('Bengaluru');
+      setFormProperties('');
+      setFormScopeType('assigned_city');
       await fetchManagers();
       await loadRegisteredUsers();
     } catch (err) {
@@ -331,9 +349,13 @@ export default function PlatformManagersPage() {
                 ) : managers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-[#64748B] space-y-2">
-                      <span className="text-3xl block">🏛️</span>
+                      <div className="w-10 h-10 mx-auto text-[#64748B]">
+                        <svg className="w-full h-full" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                      </div>
                       <p className="font-semibold text-[#102A43]">No Platform Managers Delegated</p>
-                      <p className="text-xs">No Platform Managers have been assigned to municipal city scopes yet.</p>
+                      <p className="text-xs">No Platform Managers have been assigned to municipal city or property scopes yet.</p>
                       <div className="pt-2">
                         <Button onClick={() => setShowModal(true)} variant="primary" size="sm">
                           + Delegate First Manager
@@ -358,12 +380,19 @@ export default function PlatformManagersPage() {
 
                       <td className="py-3 px-4">
                         <div className="flex flex-wrap gap-1">
-                          {m.assignment.scopeIds.map((city) => (
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                            m.assignment.scopeType === 'assigned_property'
+                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              : 'bg-blue-50 text-blue-700 border border-blue-200'
+                          }`}>
+                            {m.assignment.scopeType === 'assigned_property' ? 'Prop Scope' : 'City Scope'}
+                          </span>
+                          {m.assignment.scopeIds.map((item) => (
                             <span
-                              key={city}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]"
+                              key={item}
+                              className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#F8FAFC] text-[#102A43] border border-[#E2E8F0] font-mono"
                             >
-                              📍 {city}
+                              {item.length > 16 ? `${item.slice(0, 6)}...${item.slice(-4)}` : item}
                             </span>
                           ))}
                         </div>
@@ -557,22 +586,72 @@ export default function PlatformManagersPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="form-cities" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
-                    Assigned Cities (Comma-separated) *
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1.5">
+                    Authority Scope Mode (SRS §5.3)
                   </label>
-                  <input
-                    id="form-cities"
-                    type="text"
-                    required
-                    value={formCities}
-                    onChange={(e) => setFormCities(e.target.value)}
-                    placeholder="Bengaluru, Pune, Kota"
-                    className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
-                  />
-                  <span className="text-[10px] text-[#64748B] mt-1 block">
-                    Manager will be strictly scoped to properties and verification queues in these cities.
-                  </span>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-[#102A43]">
+                      <input
+                        type="radio"
+                        name="scopeType"
+                        value="assigned_city"
+                        checked={formScopeType === 'assigned_city'}
+                        onChange={() => setFormScopeType('assigned_city')}
+                        className="text-[#2563EB] focus:ring-[#2563EB]"
+                      />
+                      <span>City-level Delegation (Municipal)</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-[#102A43]">
+                      <input
+                        type="radio"
+                        name="scopeType"
+                        value="assigned_property"
+                        checked={formScopeType === 'assigned_property'}
+                        onChange={() => setFormScopeType('assigned_property')}
+                        className="text-[#2563EB] focus:ring-[#2563EB]"
+                      />
+                      <span>Property-specific Delegation</span>
+                    </label>
+                  </div>
                 </div>
+
+                {formScopeType === 'assigned_city' ? (
+                  <div>
+                    <label htmlFor="form-cities" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
+                      Assigned Cities (Comma-separated) *
+                    </label>
+                    <input
+                      id="form-cities"
+                      type="text"
+                      required
+                      value={formCities}
+                      onChange={(e) => setFormCities(e.target.value)}
+                      placeholder="Bengaluru, Pune, Kota"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    />
+                    <span className="text-[10px] text-[#64748B] mt-1 block">
+                      Manager will be strictly scoped to properties and verification queues in these cities.
+                    </span>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="form-properties" className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-1">
+                      Assigned Property IDs (Comma-separated ObjectId) *
+                    </label>
+                    <input
+                      id="form-properties"
+                      type="text"
+                      required
+                      value={formProperties}
+                      onChange={(e) => setFormProperties(e.target.value)}
+                      placeholder="6655a1b2c3d4e5f6a7b8c9d0, 6655a1b2c3d4e5f6a7b8c9d1"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#E2E8F0] text-[#102A43] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    />
+                    <span className="text-[10px] text-[#64748B] mt-1 block">
+                      Manager will be strictly scoped only to these specific properties.
+                    </span>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#102A43] mb-2">
