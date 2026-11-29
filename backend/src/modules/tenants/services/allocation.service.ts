@@ -704,6 +704,11 @@ export class AllocationService {
       throw new AllocationNotFoundError();
     }
 
+    let property = await PropertyModel.findOne({
+      _id: allocation.propertyId,
+      isDeleted: { $ne: true },
+    }).lean();
+
     // Role & Scope verification with 404 ID-probing mitigation (SRS §5.3)
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
       const tenant = await TenantModel.findOne({
@@ -715,11 +720,6 @@ export class AllocationService {
         throw new AllocationNotFoundError();
       }
     } else {
-      const property = await PropertyModel.findOne({
-        _id: allocation.propertyId,
-        isDeleted: { $ne: true },
-      }).lean();
-
       if (!property) {
         throw new AllocationNotFoundError();
       }
