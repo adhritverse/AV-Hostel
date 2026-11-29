@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { AppShell } from '../../components/shell/AppShell';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -41,12 +42,12 @@ export default function WorkspacePage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <a
+            <Link
               href="/workspace/profile"
               className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
             >
               Edit Profile
-            </a>
+            </Link>
             <a
               href="#quick-actions"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors shadow-2xs"
@@ -208,7 +209,7 @@ export default function WorkspacePage() {
                   </p>
                 </div>
                 <div className="pt-3 flex gap-2">
-                  <a
+                  <Link
                     href="/marketplace"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors"
                   >
@@ -216,13 +217,13 @@ export default function WorkspacePage() {
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
-                  </a>
-                  <a
+                  </Link>
+                  <Link
                     href="/workspace/saved"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Saved
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -237,18 +238,18 @@ export default function WorkspacePage() {
                   </p>
                 </div>
                 <div className="pt-3 flex gap-2">
-                  <a
+                  <Link
                     href="/workspace/enquiries"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Enquiries
-                  </a>
-                  <a
+                  </Link>
+                  <Link
                     href="/workspace/visits"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Visits
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -263,18 +264,18 @@ export default function WorkspacePage() {
                   </p>
                 </div>
                 <div className="pt-3 flex gap-2">
-                  <a
+                  <Link
                     href="/workspace/bookings"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Bookings
-                  </a>
-                  <a
+                  </Link>
+                  <Link
                     href="/workspace/allocations"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     My Bed
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -289,18 +290,18 @@ export default function WorkspacePage() {
                   </p>
                 </div>
                 <div className="pt-3 flex gap-2">
-                  <a
+                  <Link
                     href="/workspace/finance"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Finances
-                  </a>
-                  <a
+                  </Link>
+                  <Link
                     href="/workspace/agreements"
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     Agreement
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -315,9 +316,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Record daily night roll-call status for resident students.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/attendance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/attendance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
                     Roll Call
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -328,9 +329,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Authorize, check-in, and check-out guest visitors.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/visitors" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/visitors" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Visitor Logs
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -341,9 +342,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Triage and resolve resident maintenance issues.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/operations" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/operations" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Complaints
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -358,9 +359,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Configure buildings, floors, rooms, and bed allocations.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/properties" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/properties" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
                     Properties
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -371,9 +372,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Audit resident KYC dossiers and bed allocations.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/tenants" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/tenants" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Tenants
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -384,9 +385,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Generate invoices and verify student payments.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/finance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/finance" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Finances
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -397,9 +398,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Commercial KYC profile and business documents.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/owner/profile" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/owner/profile" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     KYC Profile
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -414,9 +415,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Audit hostel verification applications within assigned city.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/verifications" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
+                  <Link href="/workspace/verifications" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1769AA] text-white hover:bg-[#13568c] transition-colors inline-block">
                     Audit Queue
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -427,9 +428,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Inspect owner commercial registrations in municipal jurisdiction.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/owner-kyc" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/owner-kyc" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     Review Owners
-                  </a>
+                  </Link>
                 </div>
               </div>
 
@@ -440,9 +441,9 @@ export default function WorkspacePage() {
                   <p className="text-xs text-slate-500 mt-1">Inspect booking velocity and occupancy rates across the city.</p>
                 </div>
                 <div className="pt-3">
-                  <a href="/workspace/metrics" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
+                  <Link href="/workspace/metrics" className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors inline-block">
                     City Metrics
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
