@@ -31,10 +31,10 @@ export default function RootLayout({
         elements: {
           card: 'rounded-xl shadow-xs border border-[#E2E8F0] bg-white',
           formButtonPrimary: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium rounded-lg',
-          headerTitle: 'text-[#102A43] font-bold text-xl',
-          headerSubtitle: 'text-[#172B4D] text-xs',
-          socialButtonsBlockButton: 'rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC]',
-          footerActionLink: 'text-[#2563EB] hover:text-[#1D4ED8] font-semibold',
+          headerTitle: 'text-[#102A43] font-semibold text-xl tracking-tight',
+          headerSubtitle: 'text-[#64748B] text-xs font-normal',
+          socialButtonsBlockButton: 'rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] font-medium text-xs',
+          footerActionLink: 'text-[#2563EB] hover:text-[#1D4ED8] font-medium',
         },
       }}
     >

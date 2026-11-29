@@ -59,10 +59,25 @@
   --min-touch-target: 44px;
   --content-max-width: 1280px;
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Apple-Inspired Font Family System */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Apple Typography Scale Tokens */
+  --font-size-page-title: clamp(1.75rem, 2.5vw, 2rem); /* 28px - 32px, weight 600 */
+  --font-size-section-heading: clamp(1.25rem, 1.75vw, 1.5rem); /* 20px - 24px, weight 600 */
+  --font-size-card-heading: clamp(1rem, 1.25vw, 1.125rem); /* 16px - 18px, weight 550-600 */
+  --font-size-body: 0.9375rem; /* 15px (14px - 16px), weight 400 */
+  --font-size-secondary: 0.8125rem; /* 13px (12px - 14px), weight 400 */
+  --font-size-caption: 0.75rem; /* 12px, weight 500 */
 }
 
 @theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+
   --color-canvas: var(--color-canvas);
   --color-navy: var(--color-navy);
   --color-brand-blue: var(--color-brand-blue);
@@ -91,31 +106,97 @@ body {
   background-color: var(--color-main-bg, #F8FAFC);
   color: var(--color-body-text, #172B4D);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Three Core Typography Tiers */
+/* Ensure form controls, buttons, tables, and inputs inherit the Apple font stack */
+button,
+input,
+optgroup,
+select,
+textarea,
+kbd,
+table {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Apple-Inspired Typography Hierarchy Tiers */
+.page-heading {
+  font-size: var(--font-size-page-title);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
+  color: #102A43;
+}
+
+.section-heading {
+  font-size: var(--font-size-section-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
+  color: #102A43;
+}
+
+.card-heading {
+  font-size: var(--font-size-card-heading);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  color: #102A43;
+}
+
+.body-text {
+  font-size: var(--font-size-body);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+  color: #172B4D;
+}
+
+.secondary-text {
+  font-size: var(--font-size-secondary);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.003em;
+  color: #64748B;
+}
+
+.label-metadata {
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: #64748B;
+}
+
+/* Three Core Typography Tiers (Maintained for backward compatibility) */
 .font-heading {
-  font-size: var(--text-heading);
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: var(--font-size-page-title);
+  font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   color: #102A43;
 }
 
 .font-subheading {
-  font-size: var(--text-subheading);
+  font-size: var(--font-size-section-heading);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: #102A43;
 }
 
 .font-description {
-  font-size: var(--text-description);
+  font-size: var(--font-size-body);
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
   color: #64748B;
 }
 

@@ -50,7 +50,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         )}
 
         <div className="flex items-center gap-2.5">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
             {title}
           </h1>
           {badge}
