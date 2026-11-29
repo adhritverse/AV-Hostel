@@ -133,181 +133,365 @@ export default function PropertyVerificationsPage() {
     );
   });
 
+  // Calculate live verification summary metrics from loaded queue
+  const summaryCounts = React.useMemo(() => {
+    const total = queue.length;
+    const pending = queue.filter(
+      (i) => i.verificationStatus === 'submitted' || i.verificationStatus === 'pending'
+    ).length;
+    const underReview = queue.filter((i) => i.verificationStatus === 'under_review').length;
+    const changesRequested = queue.filter((i) => i.verificationStatus === 'changes_requested').length;
+    const verified = queue.filter((i) => i.verificationStatus === 'verified').length;
+    const rejected = queue.filter((i) => i.verificationStatus === 'rejected').length;
+
+    return { total, pending, underReview, changesRequested, verified, rejected };
+  }, [queue]);
+
+  const FILTER_TABS = [
+    { id: 'all', label: 'All Listings', count: summaryCounts.total },
+    { id: 'submitted', label: 'Pending Review', count: summaryCounts.pending },
+    { id: 'under_review', label: 'Under Review', count: summaryCounts.underReview },
+    { id: 'changes_requested', label: 'Changes Requested', count: summaryCounts.changesRequested },
+    { id: 'verified', label: 'Verified', count: summaryCounts.verified },
+    { id: 'rejected', label: 'Rejected', count: summaryCounts.rejected },
+  ];
+
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 py-6 font-sans">
-        {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E2E8F0] pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#102A43] text-white">
-              Municipal Governance
-            </span>
-            <span className="text-xs text-[#64748B] font-mono">Scope: Assigned Cities & Platform</span>
+      <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 py-4 font-sans">
+        {/* Compact Apple-Inspired Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4">
+          <div>
+            <nav className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+              <span>Command Center</span>
+              <span>/</span>
+              <span className="text-slate-800 font-medium">Verification Queue</span>
+            </nav>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+                Property Verification Queue
+              </h1>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
+                Municipal Scope
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Review physical safety standards, room configurations, and approve hostel listings.
+            </p>
           </div>
-          <h1 className="text-3xl font-black text-[#102A43] tracking-tight">
-            Property Verifications Queue
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            Review submitted hostel accommodations, verify physical standards, safety compliance, and approve listings.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchQueue}
-            disabled={loading}
-          >
-            🔄 Refresh Queue
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'all', label: 'All Listings' },
-            { id: 'submitted', label: 'Submitted / Pending' },
-            { id: 'under_review', label: 'Under Review' },
-            { id: 'changes_requested', label: 'Changes Requested' },
-            { id: 'verified', label: 'Verified & Approved' },
-            { id: 'rejected', label: 'Rejected' },
-          ].map((tab) => (
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[38px] ${
-                statusFilter === tab.id
-                  ? 'bg-[#2563EB] text-white shadow-sm'
-                  : 'bg-white text-[#64748B] border border-[#E2E8F0] hover:border-[#2563EB] hover:text-[#102A43]'
-              }`}
+              type="button"
+              onClick={fetchQueue}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs transition-colors disabled:opacity-50"
             >
-              {tab.label}
+              <svg
+                className={`w-3.5 h-3.5 text-slate-500 ${loading ? 'animate-spin' : ''}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>{loading ? 'Refreshing...' : 'Refresh Queue'}</span>
             </button>
-          ))}
+          </div>
         </div>
 
-        <div className="w-full sm:w-72">
-          <input
-            type="text"
-            placeholder="Search property or owner..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
-          />
+        {/* Compact Verification Summary Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Listings</span>
+            <p className="text-xl font-semibold text-slate-900 mt-0.5">{summaryCounts.total}</p>
+          </div>
+          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+            <span className="text-[11px] font-medium text-amber-600 uppercase tracking-wider">Pending Review</span>
+            <p className="text-xl font-semibold text-amber-600 mt-0.5">{summaryCounts.pending}</p>
+          </div>
+          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+            <span className="text-[11px] font-medium text-blue-600 uppercase tracking-wider">Under Review</span>
+            <p className="text-xl font-semibold text-blue-600 mt-0.5">{summaryCounts.underReview}</p>
+          </div>
+          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+            <span className="text-[11px] font-medium text-emerald-600 uppercase tracking-wider">Verified</span>
+            <p className="text-xl font-semibold text-emerald-600 mt-0.5">{summaryCounts.verified}</p>
+          </div>
         </div>
-      </div>
 
-      {/* Notifications */}
-      {error && (
-        <div className="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between">
-          <span>⚠️ {error}</span>
-          <button onClick={() => setError(null)} className="text-rose-600 font-bold hover:underline">
-            Dismiss
-          </button>
+        {/* Unified Filter Toolbar & Search */}
+        <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          {/* Scrollable Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+            {FILTER_TABS.map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                    active
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/70'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                      active ? 'bg-slate-800 text-slate-200' : 'bg-slate-200/70 text-slate-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search Input with Clear Button */}
+          <div className="relative w-full md:w-64 shrink-0">
+            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              placeholder="Search property, city, or owner..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50/50 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
-      )}
 
-      {actionSuccess && (
-        <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          ✅ {actionSuccess}
-        </div>
-      )}
+        {/* Notifications & Feedback */}
+        {error && (
+          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
+            <span>{error}</span>
+            <button onClick={() => setError(null)} className="text-rose-600 font-bold hover:underline">
+              Dismiss
+            </button>
+          </div>
+        )}
 
-      {/* Verification Queue Table */}
-      <Card variant="base" padding="none" rounded="card" className="overflow-hidden border border-[#E2E8F0]">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#64748B] uppercase tracking-wider">
-                <th className="py-3 px-4">Property Identity</th>
-                <th className="py-3 px-4">Location</th>
-                <th className="py-3 px-4">Type & Category</th>
-                <th className="py-3 px-4">Hostel Owner</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
-                    <div className="inline-block animate-spin mr-2">🔄</div>
-                    Loading verification queue...
-                  </td>
+        {actionSuccess && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+            <span>{actionSuccess}</span>
+            <button onClick={() => setActionSuccess(null)} className="text-emerald-700 font-semibold hover:underline">
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Property Verification Table (Desktop & Tablet) & Cards (Mobile) */}
+        <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          {/* Desktop & Tablet Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <th className="py-3 px-4 w-[28%]">Property</th>
+                  <th className="py-3 px-4 w-[18%]">Location</th>
+                  <th className="py-3 px-4 w-[16%]">Category</th>
+                  <th className="py-3 px-4 w-[18%]">Owner</th>
+                  <th className="py-3 px-4 w-[10%]">Status</th>
+                  <th className="py-3 px-4 w-[10%] text-right">Actions</th>
                 </tr>
-              ) : filteredQueue.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#64748B]">
-                    <p className="font-semibold text-base text-[#102A43]">No properties found in this verification queue</p>
-                    <p className="text-xs text-[#64748B] mt-1">
-                      Properties submitted by hostel owners in your assigned city scope will appear here for review.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredQueue.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-4 px-4">
-                      <div className="font-bold text-[#102A43]">{item.name}</div>
-                      <div className="text-xs text-[#64748B] font-mono mt-0.5">ID: {item.id.slice(-6)}</div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div className="text-sm text-[#102A43] font-medium">{item.locality}</div>
-                      <div className="text-xs text-[#2563EB] font-semibold">{item.city}</div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="capitalize px-2 py-0.5 text-xs rounded bg-slate-100 text-[#102A43] font-medium mr-2">
-                        {item.propertyType}
-                      </span>
-                      <span className="capitalize px-2 py-0.5 text-xs rounded bg-sky-50 text-sky-700 font-medium">
-                        {item.genderCategory}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div className="text-sm font-medium text-[#102A43]">
-                        {item.owner?.businessName || 'Owner Profile Pending'}
-                      </div>
-                      <div className="text-xs text-[#64748B]">
-                        {item.owner?.contact?.phone || item.owner?.contact?.email || 'Contact on file'}
-                      </div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-block px-2.5 py-1 text-xs font-semibold rounded-full capitalize ${
-                          item.verificationStatus === 'verified'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : item.verificationStatus === 'submitted'
-                            ? 'bg-amber-100 text-amber-800'
-                            : item.verificationStatus === 'changes_requested'
-                            ? 'bg-orange-100 text-orange-800'
-                            : item.verificationStatus === 'rejected'
-                            ? 'bg-rose-100 text-rose-800'
-                            : 'bg-slate-100 text-slate-800'
-                        }`}
-                      >
-                        {item.verificationStatus.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleOpenReview(item)}
-                      >
-                        Review Property
-                      </Button>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                      <div className="inline-block w-5 h-5 border-2 border-blue-600/20 border-t-blue-600 rounded-full animate-spin mr-2" />
+                      Loading verification queue...
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : filteredQueue.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-slate-500">
+                      <p className="font-semibold text-sm text-slate-800">No properties found in this verification queue</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Properties submitted by hostel owners in your assigned city scope will appear here for review.
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredQueue.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-slate-900 truncate max-w-[220px]" title={item.name}>
+                          {item.name}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                          ID: {item.id.slice(-6)}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-slate-800 truncate max-w-[150px]">{item.locality}</div>
+                        <div className="text-[11px] text-slate-500 font-normal">{item.city}</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-wrap items-center gap-1 max-w-[140px]">
+                          <span className="capitalize px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            {item.propertyType}
+                          </span>
+                          <span className="capitalize px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 border border-blue-100">
+                            {item.genderCategory}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-slate-900 truncate max-w-[160px]">
+                          {item.owner?.businessName || 'Owner Pending'}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate max-w-[160px]">
+                          {item.owner?.contact?.phone || item.owner?.contact?.email || 'Contact on file'}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize whitespace-nowrap ${
+                            item.verificationStatus === 'verified'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : item.verificationStatus === 'submitted' || item.verificationStatus === 'pending'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : item.verificationStatus === 'under_review'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : item.verificationStatus === 'changes_requested'
+                              ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              item.verificationStatus === 'verified'
+                                ? 'bg-emerald-500'
+                                : item.verificationStatus === 'submitted' || item.verificationStatus === 'pending'
+                                ? 'bg-amber-500'
+                                : item.verificationStatus === 'under_review'
+                                ? 'bg-blue-500'
+                                : item.verificationStatus === 'changes_requested'
+                                ? 'bg-orange-500'
+                                : 'bg-rose-500'
+                            }`}
+                          />
+                          {item.verificationStatus.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReview(item)}
+                          className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-200/70"
+                        >
+                          Review Property
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Property Cards Layout (360px - 767px) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="py-12 text-center text-slate-400 text-xs">
+                <div className="inline-block w-5 h-5 border-2 border-blue-600/20 border-t-blue-600 rounded-full animate-spin mb-2" />
+                <p>Loading verification queue...</p>
+              </div>
+            ) : filteredQueue.length === 0 ? (
+              <div className="py-10 px-4 text-center text-slate-500">
+                <p className="font-semibold text-sm text-slate-800">No properties found</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Adjust filters or search parameters.
+                </p>
+              </div>
+            ) : (
+              filteredQueue.map((item) => (
+                <div key={item.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-sm text-slate-900 truncate">{item.name}</h3>
+                      <p className="text-[10px] text-slate-400 font-mono">ID: {item.id.slice(-6)}</p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize shrink-0 ${
+                        item.verificationStatus === 'verified'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : item.verificationStatus === 'submitted' || item.verificationStatus === 'pending'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : item.verificationStatus === 'under_review'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : item.verificationStatus === 'changes_requested'
+                          ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          item.verificationStatus === 'verified'
+                            ? 'bg-emerald-500'
+                            : item.verificationStatus === 'submitted' || item.verificationStatus === 'pending'
+                            ? 'bg-amber-500'
+                            : item.verificationStatus === 'under_review'
+                            ? 'bg-blue-500'
+                            : item.verificationStatus === 'changes_requested'
+                            ? 'bg-orange-500'
+                            : 'bg-rose-500'
+                        }`}
+                      />
+                      {item.verificationStatus.replace('_', ' ')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Location</span>
+                      <span className="text-slate-700 font-medium">{item.locality}, {item.city}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Owner</span>
+                      <span className="text-slate-700 font-medium truncate block">{item.owner?.businessName || 'Pending'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-1">
+                      <span className="capitalize px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-700 border border-slate-200">
+                        {item.propertyType}
+                      </span>
+                      <span className="capitalize px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 border border-blue-100">
+                        {item.genderCategory}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReview(item)}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-2xs"
+                    >
+                      Review Property
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
-      </Card>
 
       {/* Review & Decision Modal */}
       {(selectedProperty || loadingDetail) && (
