@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { usePermissions } from '../../../../../hooks/usePermissions';
 import { propertyApi } from '../../../../../lib/property-api';
@@ -34,6 +34,7 @@ const COMMON_AMENITIES = [
 
 export default function EditPropertyPage() {
   const params = useParams();
+  const router = useRouter();
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
     : (params.propertyId as string);
@@ -169,7 +170,8 @@ export default function EditPropertyPage() {
       });
 
       setProperty(res.property);
-      setSuccessMessage('Property setup updated successfully.');
+      setSuccessMessage('Property setup updated successfully. Redirecting to Bed Inventory...');
+      router.push(`/workspace/properties/${propertyId}/inventory`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update property.');
     } finally {
@@ -1072,8 +1074,15 @@ export default function EditPropertyPage() {
                 <Button href="/workspace/properties" variant="secondary" size="md">
                   Cancel
                 </Button>
+                <Button
+                  href={`/workspace/properties/${propertyId}/inventory`}
+                  variant="secondary"
+                  size="md"
+                >
+                  📦 Inventory Builder →
+                </Button>
                 <Button type="submit" variant="primary" size="md" disabled={isSaving}>
-                  {isSaving ? 'Saving...' : 'Save Changes'}
+                  {isSaving ? 'Saving & Redirecting...' : 'Save & Continue to Inventory →'}
                 </Button>
               </div>
             </div>
