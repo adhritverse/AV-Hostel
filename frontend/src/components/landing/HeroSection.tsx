@@ -46,21 +46,84 @@ export const HeroSection: React.FC = () => {
           </div>
 
           {/* Right Image Container (approx 55% -> 7 cols on lg) */}
-          <div className="lg:col-span-7 relative">
-            {/* Decorative cyan/blue glowing border edge matching reference */}
-            <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] overflow-hidden rounded-[28px] lg:rounded-bl-[80px] lg:rounded-tr-[28px] border-2 border-white shadow-[0_16px_40px_rgb(0,0,0,0.06)] bg-white group">
-              
-              {/* Cyan curve top-left accent highlight */}
-              <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-[#0EA5E9] to-transparent opacity-20 pointer-events-none rounded-br-full z-10" />
+          <div className="lg:col-span-7 relative flex justify-center lg:justify-end">
+            {/* Inline SVG Definition for clipPath to ensure crisp resolution-independent curved boundary */}
+            <svg className="absolute w-0 h-0" aria-hidden="true" focusable="false">
+              <defs>
+                <clipPath id="hero-curved-frame" clipPathUnits="objectBoundingBox">
+                  {/*
+                    Smooth wave path matching the design reference:
+                    Top-left curve begins at ~ (0.24, 0).
+                    Curves down towards (0, 0.70).
+                    Rounds cleanly into the bottom corner (0.12, 1.0).
+                    Extends across bottom to (1.0, 1.0) and up to (1.0, 0).
+                  */}
+                  <path d="M 0.24,0 C 0.20,0 0.16,0.06 0.14,0.14 L 0.03,0.65 C 0.005,0.73 0,0.80 0,0.86 C 0,0.94 0.04,1 0.12,1 L 1,1 L 1,0 Z" />
+                </clipPath>
+              </defs>
+            </svg>
 
-              <Image
-                src="/image.png"
-                alt={`${APP_NAME} modern student accommodation hostel exterior building`}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 58vw, 820px"
-                className="object-cover object-center transition-transform duration-500 group-hover:scale-102"
-              />
+            {/* Container for the curved frame on desktop, rounded on mobile */}
+            <div className="relative w-full max-w-[780px] aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] drop-shadow-[0_20px_40px_rgba(10,25,47,0.08)]">
+              
+              {/* Cyan decorative wave stroke on the upper-left curve */}
+              <svg 
+                className="absolute inset-0 w-full h-full pointer-events-none z-20 hidden lg:block overflow-visible"
+                viewBox="0 0 100 100" 
+                preserveAspectRatio="none"
+              >
+                {/* Outer soft cyan glow */}
+                <path
+                  d="M 24,0 C 20,0 16,6 14,14 L 3,65 C 0.5,73 0,80 0,86 C 0,94 4,100 12,100"
+                  fill="none"
+                  stroke="#0EA5E9"
+                  strokeWidth="2.5"
+                  strokeOpacity="0.4"
+                  strokeLinecap="round"
+                  className="filter blur-[2px]"
+                />
+                {/* Crisp primary cyan stroke matching reference */}
+                <path
+                  d="M 24,0 C 20,0 16,6 14,14 L 3,65 C 0.5,73 0,80 0,86 C 0,94 4,100 12,100"
+                  fill="none"
+                  stroke="url(#cyan-stroke-gradient)"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+                <defs>
+                  <linearGradient id="cyan-stroke-gradient" x1="24%" y1="0%" x2="0%" y2="86%">
+                    <stop offset="0%" stopColor="#0EA5E9" />
+                    <stop offset="60%" stopColor="#0284C7" />
+                    <stop offset="100%" stopColor="#14B8A6" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              {/* Clipped image wrapper */}
+              <div 
+                className="relative w-full h-full overflow-hidden rounded-[24px] lg:rounded-none bg-white"
+                style={{
+                  clipPath: 'var(--hero-clip, none)',
+                }}
+              >
+                {/* Inject CSS variable for lg breakpoint so mobile remains clean rounded-2xl */}
+                <style jsx>{`
+                  @media (min-width: 1024px) {
+                    div {
+                      --hero-clip: url(#hero-curved-frame);
+                    }
+                  }
+                `}</style>
+
+                <Image
+                  src="/image.png"
+                  alt={`${APP_NAME} modern student accommodation hostel exterior building`}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 58vw, 820px"
+                  className="object-cover object-center scale-[1.02] hover:scale-[1.04] transition-transform duration-700 ease-out"
+                />
+              </div>
             </div>
           </div>
 
