@@ -178,11 +178,13 @@ export class AllocationService {
     }).lean();
 
     if (!bed || !bed.propertyId.equals(tenant.propertyId)) {
-      throw new BedUnavailableError('Selected bed does not belong to the tenant\'s property.');
+      throw new BedUnavailableError("Selected bed does not belong to the tenant's property.");
     }
 
-    if (bed.status === 'maintenance' || bed.status === 'blocked') {
-      throw new BedUnavailableError(`Selected bed is currently ${bed.status} and cannot be allocated.`);
+    if (bed.status !== 'available') {
+      throw new BedUnavailableError(
+        `Selected bed is currently '${bed.status}'. Only 'available' beds can be allocated.`
+      );
     }
 
     return await withTransaction(async (session) => {
@@ -212,6 +214,17 @@ export class AllocationService {
         throw new TenantAlreadyAllocatedError('Tenant already has an active bed allocation. Use transfer API to reassign beds.');
       }
 
+      // Atomically verify and claim the bed status to 'occupied'
+      const updatedBed = await BedModel.findOneAndUpdate(
+        { _id: bedObjId, status: 'available', isDeleted: { $ne: true } },
+        { status: 'occupied' },
+        { session, returnDocument: 'after' }
+      );
+
+      if (!updatedBed) {
+        throw new BedAlreadyAllocatedError('Selected bed was claimed by another operation or is no longer available.');
+      }
+
       // 6. Create Allocation
       const allocation = new AllocationModel({
         tenantId: tenantObjId,
@@ -226,9 +239,6 @@ export class AllocationService {
       });
 
       await allocation.save({ session });
-
-      // 7. Synchronize Bed status to 'occupied' (SRS Table 10)
-      await BedModel.findByIdAndUpdate(bedObjId, { status: 'occupied' }, { session });
 
       // 8. Update Tenant: set status to 'active' and record moveInDate if not set
       await TenantModel.findByIdAndUpdate(
@@ -280,6 +290,7 @@ export class AllocationService {
 
   /**
    * Transfer bed preserving old allocation history (Owner/warden grant, SRS Table 23).
+   * Fully atomic operation within a transaction.
    */
   public static async transferAllocation(
     allocationId: string,
@@ -344,7 +355,7 @@ export class AllocationService {
       throw new BedUnavailableError('New bed must be different from current bed.');
     }
 
-    // 4. Validate new bed exists and is available
+    // 4. Validate new bed exists and belongs to the same property
     const newBed = await BedModel.findOne({
       _id: newBedObjId,
       isDeleted: { $ne: true },
@@ -354,56 +365,111 @@ export class AllocationService {
       throw new BedUnavailableError('New bed does not belong to the same property.');
     }
 
-    if (newBed.status === 'maintenance' || newBed.status === 'blocked') {
-      throw new BedUnavailableError(`New bed is currently ${newBed.status} and cannot be allocated.`);
-    }
-
-    // 5. Check if new bed has an active allocation
-    const activeNewBedAlloc = await AllocationModel.findOne({
-      bedId: newBedObjId,
-      status: 'active',
-      isDeleted: { $ne: true },
-    }).lean();
-
-    if (activeNewBedAlloc) {
-      throw new BedAlreadyAllocatedError('Target bed is already actively allocated to another tenant.');
+    if (newBed.status !== 'available') {
+      throw new BedUnavailableError(
+        `New bed is currently '${newBed.status}'. Only 'available' beds can be transferred to.`
+      );
     }
 
     const transferDate = dto.transferDate ? new Date(dto.transferDate) : new Date();
 
-    // 6. Close old allocation as 'transferred'
-    oldAllocation.status = 'transferred';
-    oldAllocation.checkOutAt = transferDate;
-    await oldAllocation.save();
+    return await withTransaction(async (session) => {
+      // 5. Check if new bed has an active allocation inside transaction
+      const activeNewBedAlloc = await AllocationModel.findOne({
+        bedId: newBedObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
-    // Release old bed to 'available'
-    await BedModel.findByIdAndUpdate(oldAllocation.bedId, { status: 'available' });
+      if (activeNewBedAlloc) {
+        throw new BedAlreadyAllocatedError('Target bed is already actively allocated to another tenant.');
+      }
 
-    // 7. Create new allocation linked to old via previousAllocationId (SRS Table 26)
-    const newAllocation = new AllocationModel({
-      tenantId: oldAllocation.tenantId,
-      propertyId: oldAllocation.propertyId,
-      bedId: newBedObjId,
-      previousAllocationId: oldAllocation._id,
-      startDate: transferDate,
-      endDate: oldAllocation.endDate,
-      status: 'active',
-      checkInAt: transferDate,
-      notes: dto.notes,
-      isDeleted: false,
+      // Re-check old allocation status inside transaction to prevent repeat transfers
+      const currentOldAlloc = await AllocationModel.findOne({
+        _id: allocObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (!currentOldAlloc) {
+        throw new InvalidAllocationStateError('Allocation is no longer active and cannot be transferred.');
+      }
+
+      // Atomically claim the new bed to 'occupied'
+      const updatedNewBed = await BedModel.findOneAndUpdate(
+        { _id: newBedObjId, status: 'available', isDeleted: { $ne: true } },
+        { status: 'occupied' },
+        { session, returnDocument: 'after' }
+      );
+
+      if (!updatedNewBed) {
+        throw new BedAlreadyAllocatedError('Target bed was claimed by another operation or is no longer available.');
+      }
+
+      // 6. Close old allocation as 'transferred'
+      currentOldAlloc.status = 'transferred';
+      currentOldAlloc.checkOutAt = transferDate;
+      await currentOldAlloc.save({ session });
+
+      // Release old bed to 'available'
+      await BedModel.findByIdAndUpdate(
+        currentOldAlloc.bedId,
+        { status: 'available' },
+        { session }
+      );
+
+      // 7. Create new allocation linked to old via previousAllocationId (SRS Table 26)
+      const newAllocation = new AllocationModel({
+        tenantId: currentOldAlloc.tenantId,
+        propertyId: currentOldAlloc.propertyId,
+        bedId: newBedObjId,
+        previousAllocationId: currentOldAlloc._id,
+        startDate: transferDate,
+        endDate: currentOldAlloc.endDate,
+        status: 'active',
+        checkInAt: transferDate,
+        notes: dto.notes,
+        isDeleted: false,
+      });
+
+      await newAllocation.save({ session });
+
+      // 8. Audit log for transfer
+      try {
+        await AuditLogModel.create({
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          activeRole: userContext.activeRole,
+          action: 'tenant.transfer_bed',
+          entityType: 'allocation',
+          entityId: newAllocation._id.toString(),
+          scope: userContext.activeRoleAssignment.scopeType,
+          reason: dto.notes || 'Resident bed transfer completed.',
+          before: {
+            allocationId: currentOldAlloc._id.toString(),
+            bedId: currentOldAlloc.bedId.toString(),
+          },
+          after: {
+            allocationId: newAllocation._id.toString(),
+            bedId: newBedObjId.toString(),
+            transferDate,
+          },
+          occurredAt: new Date(),
+        });
+      } catch {
+        // Non-fatal
+      }
+
+      const tenant = await TenantModel.findById(currentOldAlloc.tenantId).session(session).lean();
+      return this.sanitizeAllocation(newAllocation, updatedNewBed, tenant);
     });
-
-    await newAllocation.save();
-
-    // Set new bed status to 'occupied'
-    await BedModel.findByIdAndUpdate(newBedObjId, { status: 'occupied' });
-
-    const tenant = await TenantModel.findById(oldAllocation.tenantId).lean();
-    return this.sanitizeAllocation(newAllocation, newBed, tenant);
   }
 
   /**
    * End / complete an active allocation (SRS §4.7: check-out releases allocation and bed).
+   * Fully atomic operation within a transaction.
    */
   public static async endAllocation(
     allocationId: string,
@@ -463,65 +529,88 @@ export class AllocationService {
 
     const checkOutAt = dto.checkOutAt ? new Date(dto.checkOutAt) : new Date();
 
-    allocation.status = 'completed';
-    allocation.checkOutAt = checkOutAt;
-    if (dto.notes) {
-      allocation.notes = dto.notes;
-    }
-    await allocation.save();
+    return await withTransaction(async (session) => {
+      // Re-verify allocation status inside transaction to prevent repeat check-outs
+      const currentAlloc = await AllocationModel.findOne({
+        _id: allocObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      }).session(session);
 
-    // Release bed to 'available'
-    await BedModel.findByIdAndUpdate(allocation.bedId, { status: 'available' });
-
-    // Update Tenant actualMoveOutDate and mark moved_out if no other active allocations
-    const remainingActive = await AllocationModel.countDocuments({
-      tenantId: allocation.tenantId,
-      _id: { $ne: allocation._id },
-      status: 'active',
-      isDeleted: { $ne: true },
-    });
-
-    if (remainingActive === 0) {
-      await TenantModel.findByIdAndUpdate(allocation.tenantId, {
-        status: 'moved_out',
-        actualMoveOutDate: checkOutAt,
-      });
-      const tenantDoc = await TenantModel.findById(allocation.tenantId).lean();
-      if (tenantDoc?.bookingId) {
-        await BookingModel.findByIdAndUpdate(tenantDoc.bookingId, {
-          status: 'completed',
-        });
+      if (!currentAlloc) {
+        throw new InvalidAllocationStateError('Allocation is no longer active and cannot be ended.');
       }
-    }
 
-    // Record checkout audit log
-    try {
-      await AuditLogModel.create({
-        actorId: new Types.ObjectId(userContext.internalUserId),
-        activeRole: userContext.activeRole,
-        action: 'tenant.checkout',
-        entityType: 'allocation',
-        entityId: allocation._id.toString(),
-        scope: userContext.activeRoleAssignment.scopeType,
-        reason: dto.notes || 'Checkout recorded and bed released.',
-        after: {
-          allocationId: allocation._id.toString(),
-          tenantId: allocation.tenantId.toString(),
-          bedId: allocation.bedId.toString(),
-          checkOutAt,
-        },
-        occurredAt: new Date(),
-      });
-    } catch {
-      // Non-fatal
-    }
+      currentAlloc.status = 'completed';
+      currentAlloc.checkOutAt = checkOutAt;
+      if (dto.notes) {
+        currentAlloc.notes = dto.notes;
+      }
+      await currentAlloc.save({ session });
 
-    const [bed, tenant] = await Promise.all([
-      BedModel.findById(allocation.bedId).lean(),
-      TenantModel.findById(allocation.tenantId).lean(),
-    ]);
+      // Release bed to 'available'
+      await BedModel.findByIdAndUpdate(
+        currentAlloc.bedId,
+        { status: 'available' },
+        { session }
+      );
 
-    return this.sanitizeAllocation(allocation, bed, tenant);
+      // Update Tenant actualMoveOutDate and mark moved_out if no other active allocations
+      const remainingActive = await AllocationModel.countDocuments({
+        tenantId: currentAlloc.tenantId,
+        _id: { $ne: currentAlloc._id },
+        status: 'active',
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (remainingActive === 0) {
+        await TenantModel.findByIdAndUpdate(
+          currentAlloc.tenantId,
+          {
+            status: 'moved_out',
+            actualMoveOutDate: checkOutAt,
+          },
+          { session }
+        );
+        const tenantDoc = await TenantModel.findById(currentAlloc.tenantId).session(session).lean();
+        if (tenantDoc?.bookingId) {
+          await BookingModel.findByIdAndUpdate(
+            tenantDoc.bookingId,
+            { status: 'completed' },
+            { session }
+          );
+        }
+      }
+
+      // Record checkout audit log
+      try {
+        await AuditLogModel.create({
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          activeRole: userContext.activeRole,
+          action: 'tenant.checkout',
+          entityType: 'allocation',
+          entityId: currentAlloc._id.toString(),
+          scope: userContext.activeRoleAssignment.scopeType,
+          reason: dto.notes || 'Checkout recorded and bed released.',
+          after: {
+            allocationId: currentAlloc._id.toString(),
+            tenantId: currentAlloc.tenantId.toString(),
+            bedId: currentAlloc.bedId.toString(),
+            checkOutAt,
+          },
+          occurredAt: new Date(),
+        });
+      } catch {
+        // Non-fatal
+      }
+
+      const [bed, tenant] = await Promise.all([
+        BedModel.findById(currentAlloc.bedId).session(session).lean(),
+        TenantModel.findById(currentAlloc.tenantId).session(session).lean(),
+      ]);
+
+      return this.sanitizeAllocation(currentAlloc, bed, tenant);
+    });
   }
 
   /**

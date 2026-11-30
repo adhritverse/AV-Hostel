@@ -57,6 +57,7 @@ function AllocationsContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [tenants, setTenants] = useState<SanitizedTenant[]>([]);
+  const [loadingEligibleTenants, setLoadingEligibleTenants] = useState(false);
   const [availableBeds, setAvailableBeds] = useState<Bed[]>([]);
   const [propertyRooms, setPropertyRooms] = useState<Room[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string>('all');
@@ -129,46 +130,121 @@ function AllocationsContent() {
     };
   }, [fetchAllocations]);
 
-  // Load properties & tenants for create modal & filter
+  // Load properties for create modal & filter
   useEffect(() => {
     if (!canManage) return;
-    async function loadFormPrerequisites() {
+    async function loadProperties() {
       try {
         const token = await getToken();
         if (!token || !activeRoleKey) return;
 
-        const [props, tenantsRes] = await Promise.all([
-          propertyApi.listProperties(token, undefined, activeRoleKey),
-          tenantApi.listTenants(token, { limit: 100 }, activeRoleKey),
-        ]);
-
+        const props = await propertyApi.listProperties(token, undefined, activeRoleKey);
         const validProps = Array.isArray(props) ? props : [];
-        const validTenants = Array.isArray(tenantsRes?.tenants) ? tenantsRes.tenants : [];
-
         setProperties(validProps);
-        setTenants(validTenants);
 
         if (!formPropertyId && validProps.length > 0) {
           setFormPropertyId(validProps[0].id);
         }
-        if (!formTenantId && validTenants.length > 0) {
-          setFormTenantId(validTenants[0].id);
-        }
       } catch (err) {
-        console.error('Failed to load allocation prerequisites:', err);
+        console.error('Failed to load properties for allocation:', err);
       }
     }
-    loadFormPrerequisites();
+    loadProperties();
+  }, [canManage, getToken, activeRoleKey, formPropertyId]);
+
+  // Load eligible tenants (WITHOUT active allocation) scoped to selected property
+  useEffect(() => {
+    if (!canManage || !formPropertyId) return;
+    async function loadEligibleTenants() {
+      setLoadingEligibleTenants(true);
+      try {
+        const token = await getToken();
+        if (!token || !activeRoleKey) return;
+
+        const tenantsRes = await tenantApi.listTenants(
+          token,
+          {
+            propertyId: formPropertyId,
+            withoutActiveAllocation: true,
+            limit: 100,
+          },
+          activeRoleKey
+        );
+
+        const validTenants = Array.isArray(tenantsRes?.tenants) ? tenantsRes.tenants : [];
+        setTenants(validTenants);
+
+        // Reset tenant selection if current selection is not among eligible tenants
+        if (formTenantId && !validTenants.some((t) => t.id === formTenantId)) {
+          setFormTenantId('');
+        }
+      } catch (err) {
+        console.error('Failed to load eligible tenants:', err);
+      } finally {
+        setLoadingEligibleTenants(false);
+      }
+    }
+    loadEligibleTenants();
   }, [canManage, getToken, activeRoleKey, formPropertyId, formTenantId]);
 
-  // If preselected params passed, auto open modal
+  // Intelligent allocation / transfer routing if preselected params passed
   useEffect(() => {
-    if (preselectedTenantId && preselectedPropertyId && canManage) {
-      queueMicrotask(() => {
-        setShowAllocateModal(true);
-      });
+    if (!preselectedTenantId || !canManage) return;
+
+    async function checkPreselectedTenant() {
+      try {
+        const token = await getToken();
+        if (!token || !activeRoleKey) return;
+
+        // Check if preselected tenant already has an active allocation
+        const allocRes = await allocationApi.listAllocations(
+          token,
+          {
+            tenantId: preselectedTenantId,
+            status: 'active',
+            limit: 1,
+          },
+          activeRoleKey
+        );
+
+        const existingAlloc = allocRes.allocations && allocRes.allocations.length > 0 ? allocRes.allocations[0] : null;
+
+        if (existingAlloc) {
+          // Resident already has active allocation: Route to Transfer workflow with informative guidance
+          setTransferAlloc(existingAlloc);
+          setTransferDate(new Date().toISOString().split('T')[0]);
+          setTransferNotes('');
+          setShowTransferModal(true);
+          setLoadingTransferBeds(true);
+
+          const beds = await inventoryApi.listBeds(token, existingAlloc.propertyId, { status: 'available' }, activeRoleKey);
+          const validBeds = Array.isArray(beds) ? beds.filter((b) => b.id !== existingAlloc.bedId) : [];
+          setTransferBeds(validBeds);
+          if (validBeds.length > 0) {
+            setTransferBedId(validBeds[0].id);
+          } else {
+            setTransferBedId('');
+          }
+          setLoadingTransferBeds(false);
+
+          setSuccessMessage(
+            `Resident already occupies Bed ${existingAlloc.bed?.bedCode || existingAlloc.bedId.substring(0, 8)}. Ready to transfer bed assignment.`
+          );
+        } else {
+          // Eligible for new allocation
+          setFormTenantId(preselectedTenantId);
+          if (preselectedPropertyId) {
+            setFormPropertyId(preselectedPropertyId);
+          }
+          setShowAllocateModal(true);
+        }
+      } catch (err) {
+        console.error('Error checking preselected tenant allocation:', err);
+      }
     }
-  }, [preselectedTenantId, preselectedPropertyId, canManage]);
+
+    checkPreselectedTenant();
+  }, [preselectedTenantId, preselectedPropertyId, canManage, getToken, activeRoleKey]);
 
   // Load rooms and beds when property selected in Allocate Modal
   useEffect(() => {
@@ -733,21 +809,33 @@ function AllocationsContent() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Resident Tenant *
+                  Eligible Resident (No Active Allocation) *
                 </label>
-                <select
-                  value={formTenantId}
-                  onChange={(e) => setFormTenantId(e.target.value)}
-                  required
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-blue-500"
-                >
-                  <option value="">Select Resident...</option>
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.profileSnapshot.fullName} ({t.profileSnapshot.email})
-                    </option>
-                  ))}
-                </select>
+                {loadingEligibleTenants ? (
+                  <p className="text-xs text-slate-500 animate-pulse">Loading eligible residents...</p>
+                ) : tenants.length === 0 ? (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 space-y-1">
+                    <p className="font-semibold">No eligible residents awaiting allocation.</p>
+                    <p className="text-amber-700">
+                      All active residents in this hostel already have assigned beds. To reassign a resident, use the{' '}
+                      <strong className="underline">Transfer Bed</strong> button on their existing allocation record.
+                    </p>
+                  </div>
+                ) : (
+                  <select
+                    value={formTenantId}
+                    onChange={(e) => setFormTenantId(e.target.value)}
+                    required
+                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="">Select Resident...</option>
+                    {tenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.profileSnapshot.fullName} ({t.profileSnapshot.email}) {t.status === 'pending' ? '• Pending Check-in' : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               {/* Room Filter (Optional Helper) */}

@@ -3,6 +3,7 @@ import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { AllocationModel } from '../../../database/models/tenants/Allocation';
+import { BookingModel } from '../../../database/models/bookings/Booking';
 import { ComplaintModel } from '../../../database/models/operations/Complaint';
 import { MaintenanceTaskModel } from '../../../database/models/operations/MaintenanceTask';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
@@ -151,13 +152,26 @@ export class OperationsDashboardService {
         status: { $in: ['open', 'assigned', 'in_progress'] },
         isDeleted: { $ne: true },
       }),
+      // Scheduled arrivals for today: bookings confirmed for today or allocations starting today
+      Promise.all([
+        BookingModel.countDocuments({
+          propertyId: { $in: propIds },
+          status: 'confirmed',
+          requestedStart: { $gte: startOfToday, $lte: endOfToday },
+          isDeleted: { $ne: true },
+        }),
+        AllocationModel.countDocuments({
+          propertyId: { $in: propIds },
+          status: 'active',
+          startDate: { $gte: startOfToday, $lte: endOfToday },
+          isDeleted: { $ne: true },
+        }),
+      ]).then(([bookingArrivals, allocArrivals]) => Math.max(bookingArrivals, allocArrivals)),
       AllocationModel.countDocuments({
         propertyId: { $in: propIds },
-        startDate: { $gte: startOfToday, $lte: endOfToday },
-      }),
-      AllocationModel.countDocuments({
-        propertyId: { $in: propIds },
+        status: 'active',
         endDate: { $gte: startOfToday, $lte: endOfToday },
+        isDeleted: { $ne: true },
       }),
       ComplaintModel.find({ propertyId: { $in: propIds }, isDeleted: { $ne: true } })
         .sort({ createdAt: -1 })

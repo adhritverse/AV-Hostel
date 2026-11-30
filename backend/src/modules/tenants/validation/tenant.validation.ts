@@ -93,6 +93,10 @@ export const tenantQuerySchema = z
     propertyId: z.string().regex(OBJECT_ID_REGEX).optional(),
     status: z.enum(['active', 'inactive', 'pending', 'moved_out']).optional(),
     search: z.string().trim().max(100).optional(),
+    withoutActiveAllocation: z
+      .union([z.boolean(), z.enum(['true', 'false'])])
+      .transform((val) => val === true || val === 'true')
+      .optional(),
     page: z.coerce.number().int().positive().default(1),
     limit: z.coerce.number().int().positive().max(100).default(20),
   })

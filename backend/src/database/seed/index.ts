@@ -72,7 +72,7 @@ export async function runCompleteSeed(selectiveModule?: string): Promise<SeedSum
   const propertiesResult = await seedPropertiesAndInventory(cityMap, users);
 
   // 5. Bookings, Tenants, Allocations
-  let bookingsResult = { bookings: [], tenants: [], allocations: [] };
+  let bookingsResult: { bookings: any[]; tenants: any[]; allocations: any[] } = { bookings: [], tenants: [], allocations: [] };
   if (!selectiveModule || selectiveModule === 'bookings' || selectiveModule === 'tenants' || selectiveModule === 'operations' || selectiveModule === 'finance') {
     bookingsResult = await seedBookingsAndTenants(users, propertiesResult);
   }

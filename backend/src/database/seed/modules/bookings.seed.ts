@@ -324,7 +324,8 @@ export async function seedBookingsAndTenants(
   seededAllocations.push(a3);
   await BedModel.findByIdAndUpdate(bed3._id, { status: 'notice_period' });
 
-  // 5. Student 4: Confirmed booking with scheduled Arrival TODAY!
+  // 5. Student 4: Confirmed booking with scheduled Arrival TODAY (Kabir Singh)
+  // Booking status: confirmed, Tenant status: pending, Bed status: booked, NO active allocation until checked in!
   const s4 = studentUsers[4].user;
   const bed4 = primaryBeds[4];
   const b4Id = getDeterministicObjectId(`booking_arrival_today_${s4._id}`);
@@ -349,7 +350,7 @@ export async function seedBookingsAndTenants(
   seededBookings.push(b4);
   await BedModel.findByIdAndUpdate(bed4._id, { status: 'booked' });
 
-  // Create pending tenant & arrival allocation scheduled for today!
+  // Create pending tenant eligible for check-in / allocation!
   const t4Id = getDeterministicObjectId(`tenant_arrival_today_${s4._id}`);
   const t4 = await TenantModel.findOneAndUpdate(
     { _id: t4Id },
@@ -380,22 +381,10 @@ export async function seedBookingsAndTenants(
   );
   seededTenants.push(t4);
 
-  const a4 = await AllocationModel.findOneAndUpdate(
-    { tenantId: t4._id, bedId: bed4._id },
-    {
-      $set: {
-        tenantId: t4._id,
-        propertyId: primaryProp._id,
-        bedId: bed4._id,
-        startDate: relativeDate(0), // Today's scheduled arrival!
-        endDate: relativeDate(180),
-        status: 'active',
-        isDeleted: false,
-      },
-    },
-    { upsert: true, new: true }
-  );
-  seededAllocations.push(a4);
+  // Remove any legacy premature active allocation for this pending resident
+  await AllocationModel.deleteMany({
+    tenantId: t4._id,
+  });
 
   // 6. Student 5: Accepted booking awaiting payment (Reserved bed)
   const s5 = studentUsers[5].user;

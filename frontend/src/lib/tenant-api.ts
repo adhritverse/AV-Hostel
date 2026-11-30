@@ -51,6 +51,7 @@ export const tenantApi = {
     if (query?.propertyId) params.set('propertyId', query.propertyId);
     if (query?.status) params.set('status', query.status);
     if (query?.search) params.set('search', query.search);
+    if (query?.withoutActiveAllocation !== undefined) params.set('withoutActiveAllocation', String(query.withoutActiveAllocation));
     if (query?.page) params.set('page', String(query.page));
     if (query?.limit) params.set('limit', String(query.limit));
 

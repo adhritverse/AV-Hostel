@@ -323,6 +323,18 @@ export class TenantService {
       ];
     }
 
+    // Exclude tenants with active allocations if requested (authoritative eligibility filtering)
+    if (query.withoutActiveAllocation) {
+      const activeAllocations = await AllocationModel.find({
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .select('tenantId')
+        .lean();
+      const activeTenantIds = activeAllocations.map((a) => a.tenantId);
+      mongoFilter._id = { $nin: activeTenantIds };
+    }
+
     // 3. Paginated retrieval
     const [total, rawTenants] = await Promise.all([
       TenantModel.countDocuments(mongoFilter),

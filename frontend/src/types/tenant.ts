@@ -104,6 +104,7 @@ export interface TenantQueryOptions {
   propertyId?: string;
   status?: TenantStatus;
   search?: string;
+  withoutActiveAllocation?: boolean;
   page?: number;
   limit?: number;
 }

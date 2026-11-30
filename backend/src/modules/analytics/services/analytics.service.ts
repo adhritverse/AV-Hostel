@@ -951,13 +951,23 @@ export class AnalyticsService {
         status: 'active',
         isDeleted: { $ne: true },
       }),
+      Promise.all([
+        AllocationModel.countDocuments({
+          propertyId: { $in: targetPropIds },
+          status: 'active',
+          ...(startDate || endDate ? { startDate: dateMatch.createdAt } : {}),
+          isDeleted: { $ne: true },
+        }),
+        BookingModel.countDocuments({
+          propertyId: { $in: targetPropIds },
+          status: 'confirmed',
+          ...(startDate || endDate ? { requestedStart: dateMatch.createdAt } : {}),
+          isDeleted: { $ne: true },
+        }),
+      ]).then(([allocArrivals, bookingArrivals]) => Math.max(allocArrivals, bookingArrivals)),
       AllocationModel.countDocuments({
         propertyId: { $in: targetPropIds },
-        ...(startDate || endDate ? { startDate: dateMatch.createdAt } : {}),
-        isDeleted: { $ne: true },
-      }),
-      AllocationModel.countDocuments({
-        propertyId: { $in: targetPropIds },
+        status: 'active',
         ...(startDate || endDate ? { endDate: dateMatch.createdAt } : {}),
         isDeleted: { $ne: true },
       }),

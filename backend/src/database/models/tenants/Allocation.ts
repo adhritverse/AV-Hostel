@@ -92,4 +92,22 @@ allocationSchema.index({ propertyId: 1, status: 1 });
 allocationSchema.index({ propertyId: 1, createdAt: -1 });
 allocationSchema.index({ previousAllocationId: 1 }, { sparse: true });
 
+// Partial unique indexes enforcing exactly one active allocation per bed and per tenant
+allocationSchema.index(
+  { bedId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'active', isDeleted: false },
+    name: 'unique_active_bed_allocation',
+  }
+);
+allocationSchema.index(
+  { tenantId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'active', isDeleted: false },
+    name: 'unique_active_tenant_allocation',
+  }
+);
+
 export const AllocationModel: Model<IAllocation> = model<IAllocation>('Allocation', allocationSchema);
