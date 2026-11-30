@@ -35,10 +35,10 @@ describe('Frontend Core Utilities & Permissions Test Suite', () => {
   });
 
   describe('Media URL Resolver (getMediaUrl)', () => {
-    it('should return empty string for null, undefined, or empty assetId', () => {
-      assert.strictEqual(getMediaUrl(null), '');
-      assert.strictEqual(getMediaUrl(undefined), '');
-      assert.strictEqual(getMediaUrl(''), '');
+    it('should return fallback hero image for null, undefined, or empty assetId', () => {
+      assert.strictEqual(getMediaUrl(null), '/images/hero-study-lounge.jpg');
+      assert.strictEqual(getMediaUrl(undefined), '/images/hero-study-lounge.jpg');
+      assert.strictEqual(getMediaUrl(''), '/images/hero-study-lounge.jpg');
     });
 
     it('should return absolute URLs unchanged', () => {

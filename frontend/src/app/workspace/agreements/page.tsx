@@ -6,6 +6,7 @@ import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { agreementApi } from '../../../lib/agreement-api';
+import { documentApi } from '../../../lib/document-api';
 import { tenantApi } from '../../../lib/tenant-api';
 import { propertyApi } from '../../../lib/property-api';
 import {
@@ -62,11 +63,15 @@ function AgreementsContent() {
   );
   const [formDocAssetId, setFormDocAssetId] = useState('');
 
-  // Attach Document Modal
+  // Attach Document Modal State
   const [showAttachModal, setShowAttachModal] = useState(false);
   const [selectedAgr, setSelectedAgr] = useState<SanitizedAgreement | null>(null);
+  const [attachMode, setAttachMode] = useState<'upload' | 'manual'>('upload');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [attachAssetId, setAttachAssetId] = useState('');
+  const [uploadStatus, setUploadStatus] = useState<string>('');
   const [isAttaching, setIsAttaching] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   // Terminate Modal
   const [showTerminateModal, setShowTerminateModal] = useState(false);
@@ -182,31 +187,114 @@ function AgreementsContent() {
     }
   };
 
-  // Handle Attach Document
+  // Handle Attach Signed Document (Direct File Upload PDF/JPG or Cloudinary Key)
   const handleAttachDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedAgr || !attachAssetId.trim()) return;
+    if (!selectedAgr) return;
 
-    setIsAttaching(true);
     setError(null);
+    setIsAttaching(true);
+
     try {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
+      let assetIdToAttach = '';
+
+      if (attachMode === 'manual') {
+        if (!attachAssetId.trim()) {
+          setError('Document Asset ID / Cloudinary Key is required.');
+          setIsAttaching(false);
+          return;
+        }
+        assetIdToAttach = attachAssetId.trim();
+      } else {
+        // Mode: Upload file (PDF / JPG / PNG)
+        if (!selectedFile) {
+          setError('Please select a PDF or JPG/PNG document file to upload.');
+          setIsAttaching(false);
+          return;
+        }
+
+        if (selectedFile.size > 10 * 1024 * 1024) {
+          setError('File size exceeds the 10MB limit.');
+          setIsAttaching(false);
+          return;
+        }
+
+        const ext = selectedFile.name.split('.').pop()?.toLowerCase();
+        if (!['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(ext || '')) {
+          setError('Unsupported file type. Please upload a PDF, JPG, JPEG, or PNG.');
+          setIsAttaching(false);
+          return;
+        }
+
+        // 1. Get restricted upload signature
+        setUploadStatus('Requesting secure upload authorization...');
+        const authRes = await documentApi.getUploadSignature(
+          token,
+          {
+            folder: `agreements/${selectedAgr.propertyId || 'docs'}`,
+            category: 'agreement',
+          },
+          activeRoleKey || undefined
+        );
+        const auth = (authRes as any)?.uploadAuth || authRes;
+
+        // 2. Direct upload to Cloudinary storage
+        setUploadStatus('Uploading signed contract to secure Cloudinary storage...');
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('api_key', auth.apiKey);
+        formData.append('timestamp', String(auth.timestamp));
+        formData.append('signature', auth.signature);
+        formData.append('folder', auth.folder);
+
+        const authObj = auth as unknown as Record<string, unknown>;
+        if (authObj.accessMode === 'authenticated') {
+          formData.append('type', 'authenticated');
+        }
+        if (authObj.allowedFormats) {
+          formData.append('allowed_formats', String(authObj.allowedFormats));
+        }
+        if (authObj.publicId) {
+          formData.append('public_id', String(authObj.publicId));
+        }
+
+        const resourceType = (auth as any).resourceType || 'image';
+        const cloudinaryUploadUrl = `https://api.cloudinary.com/v1_1/${auth.cloudName}/${resourceType}/upload`;
+        const cloudRes = await fetch(cloudinaryUploadUrl, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!cloudRes.ok) {
+          const errJson = await cloudRes.json().catch(() => ({}));
+          throw new Error(errJson.error?.message || `Document upload failed with status ${cloudRes.status}`);
+        }
+
+        const cloudData = await cloudRes.json();
+        assetIdToAttach = cloudData.public_id;
+      }
+
+      setUploadStatus('Activating agreement with signed contract...');
       const payload: AttachAgreementDocumentPayload = {
-        documentAssetId: attachAssetId.trim(),
+        documentAssetId: assetIdToAttach,
       };
 
       await agreementApi.attachAgreementDocument(token, selectedAgr.id, payload, activeRoleKey || undefined);
-      setSuccessMessage('Signed agreement document attached successfully.');
+      setSuccessMessage('Signed agreement document attached successfully! Agreement is now active.');
       setShowAttachModal(false);
       setSelectedAgr(null);
+      setSelectedFile(null);
       setAttachAssetId('');
+      setUploadStatus('');
       fetchAgreements();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to attach agreement document.');
     } finally {
       setIsAttaching(false);
+      setUploadStatus('');
     }
   };
 
@@ -441,6 +529,10 @@ function AgreementsContent() {
                       <button
                         onClick={() => {
                           setSelectedAgr(agr);
+                          setAttachMode('upload');
+                          setSelectedFile(null);
+                          setAttachAssetId('');
+                          setUploadStatus('');
                           setShowAttachModal(true);
                         }}
                         className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB] hover:bg-[#E2E8F0] transition"
@@ -619,25 +711,117 @@ function AgreementsContent() {
                 <span className="font-bold text-[#102A43]">{selectedAgr.tenant?.fullName || 'Resident'}</span>.
               </p>
 
-              <div>
-                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
-                  Document Asset ID / Cloudinary Key *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={attachAssetId}
-                  onChange={(e) => setAttachAssetId(e.target.value)}
-                  placeholder="e.g. agreements/signed_contract_tenant_123.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
-                />
+              {/* Mode Switcher */}
+              <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setAttachMode('upload')}
+                  className={`flex-1 text-xs py-1.5 px-3 rounded-lg font-semibold transition-all ${
+                    attachMode === 'upload'
+                      ? 'bg-white text-[#102A43] shadow-xs'
+                      : 'text-[#64748B] hover:text-[#102A43]'
+                  }`}
+                >
+                  📄 Upload PDF / JPG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttachMode('manual')}
+                  className={`flex-1 text-xs py-1.5 px-3 rounded-lg font-semibold transition-all ${
+                    attachMode === 'manual'
+                      ? 'bg-white text-[#102A43] shadow-xs'
+                      : 'text-[#64748B] hover:text-[#102A43]'
+                  }`}
+                >
+                  ⌨️ Cloudinary Key
+                </button>
               </div>
+
+              {attachMode === 'upload' ? (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) setSelectedFile(file);
+                    }}
+                  />
+
+                  {!selectedFile ? (
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="border-2 border-dashed border-[#CBD5E1] hover:border-[#2563EB] bg-[#F8FAFC] hover:bg-blue-50/50 rounded-2xl p-6 text-center cursor-pointer transition-colors"
+                    >
+                      <div className="text-3xl mb-1.5">📑</div>
+                      <p className="text-xs font-bold text-[#102A43]">
+                        Click to select signed PDF or JPG/PNG contract
+                      </p>
+                      <p className="text-[11px] text-[#64748B] mt-1">
+                        Supported formats: PDF, JPG, JPEG, PNG (max 10MB)
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-2xl shrink-0">
+                          {selectedFile.name.toLowerCase().endsWith('.pdf') ? '📄' : '🖼️'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#102A43] truncate">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-[10px] text-[#64748B]">
+                            {(selectedFile.size / 1024).toFixed(1)} KB •{' '}
+                            {selectedFile.name.toLowerCase().endsWith('.pdf') ? 'PDF Document' : 'Image'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isAttaching}
+                        onClick={() => {
+                          setSelectedFile(null);
+                          if (fileInputRef.current) fileInputRef.current.value = '';
+                        }}
+                        className="text-xs font-semibold text-rose-600 hover:text-rose-800 ml-2 shrink-0 hover:underline"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
+                    Document Asset ID / Cloudinary Key *
+                  </label>
+                  <input
+                    type="text"
+                    required={attachMode === 'manual'}
+                    value={attachAssetId}
+                    onChange={(e) => setAttachAssetId(e.target.value)}
+                    placeholder="e.g. agreements/signed_contract_tenant_123.pdf"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-hidden focus:border-[#2563EB]"
+                  />
+                </div>
+              )}
+
+              {uploadStatus && (
+                <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-center gap-2">
+                  <span className="inline-block animate-spin text-sm">⏳</span>
+                  <span>{uploadStatus}</span>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
+                  disabled={isAttaching}
                   onClick={() => setShowAttachModal(false)}
                 >
                   Cancel
@@ -646,9 +830,12 @@ function AgreementsContent() {
                   type="submit"
                   variant="primary"
                   size="sm"
-                  disabled={isAttaching || !attachAssetId.trim()}
+                  disabled={
+                    isAttaching ||
+                    (attachMode === 'upload' ? !selectedFile : !attachAssetId.trim())
+                  }
                 >
-                  {isAttaching ? 'Attaching...' : 'Attach & Activate'}
+                  {isAttaching ? (uploadStatus || 'Attaching...') : 'Attach & Activate'}
                 </Button>
               </div>
             </form>
