@@ -1,85 +1,250 @@
 'use client';
 
 import React from 'react';
-import { Card } from '../../design-system/Card';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Badge } from '../../design-system/Badge';
 
+interface ServiceItem {
+  number: string;
+  title: string;
+  desc: string;
+  category: string;
+  icon: React.ReactNode;
+}
+
 export const ServicesSection: React.FC = () => {
-  const services = [
+  const shouldReduceMotion = useReducedMotion();
+
+  const services: ServiceItem[] = [
     {
-      title: 'Bed-Level Reservation',
+      number: '01',
+      title: 'Bed-level reservation',
       desc: 'Inspect architectural room plans, pick your confirmed bed code, and book with transparent deposit and monthly rent terms.',
+      category: 'BOOKING',
       icon: (
-        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        // Clean home / bed roof outline icon
+        <svg
+          className="w-5 h-5 text-[#2563EB] transition-colors duration-200 group-hover:text-[#0EA5E9]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
+          <path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6" />
         </svg>
       ),
     },
     {
-      title: 'Digital Agreement & KYC',
+      number: '02',
+      title: 'Digital agreement & KYC',
       desc: 'Review digital rental contracts, sign legal covenants online, and upload KYC verification records to secure storage.',
+      category: 'DOCUMENTS',
       icon: (
-        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        // Clean file / agreement document outline icon
+        <svg
+          className="w-5 h-5 text-[#2563EB] transition-colors duration-200 group-hover:text-[#0EA5E9]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="16" height="20" x="4" y="2" rx="2" />
+          <line x1="8" x2="16" y1="7" y2="7" />
+          <line x1="8" x2="16" y1="11" y2="11" />
+          <line x1="8" x2="16" y1="15" y2="15" />
         </svg>
       ),
     },
     {
-      title: 'Payment Transparency',
+      number: '03',
+      title: 'Payment transparency',
       desc: 'Upload UPI receipts or bank vouchers directly to the owner ledger with automated verification and zero gateway deductions.',
+      category: 'FINANCE',
       icon: (
-        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        // Clean Indian Rupee symbol / currency icon
+        <svg
+          className="w-5 h-5 text-[#2563EB] transition-colors duration-200 group-hover:text-[#0EA5E9]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 3h12" />
+          <path d="M6 8h12" />
+          <path d="m6 13 8.5 8" />
+          <path d="M6 13h3c3.5 0 6-2 6-5s-2.5-5-6-5" />
         </svg>
       ),
     },
     {
-      title: 'Operations & Safety',
+      number: '04',
+      title: 'Operations & safety',
       desc: 'Recorded night roll calls, digital visitor gate-passes, and rapid maintenance ticket escalation with warden tracking.',
+      category: 'RESIDENCE',
       icon: (
-        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        // Clean checkmark / shield-check outline icon
+        <svg
+          className="w-5 h-5 text-[#2563EB] transition-colors duration-200 group-hover:text-[#0EA5E9]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
         </svg>
       ),
     },
   ];
 
-  return (
-    <section id="services" className="bg-white py-14 sm:py-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mx-auto text-center mb-12 sm:mb-16">
-          <Badge variant="brand" dot>
-            System Capabilities
-          </Badge>
-          <h2 className="font-heading mt-2 text-slate-900 tracking-tight">
-            Hostel Operations, Fully Structured.
-          </h2>
-          <p className="font-description text-slate-600 mt-2 text-sm sm:text-base">
-            Every operational step from reservation to checkout is transparent, audited, and strictly scoped.
-          </p>
-        </div>
+  const headerVariants: Variants = {
+    hidden: { opacity: 0, y: 16 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.6,
+        ease: 'easeOut',
+      },
+    },
+  };
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {services.map((item) => (
-            <Card
-              key={item.title}
-              variant="base"
-              padding="lg"
-              rounded="card"
-              className="hover:border-blue-600/40 hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-200 border-slate-200/80 bg-white"
-            >
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100/80 flex items-center justify-center mb-4">
-                {item.icon}
-              </div>
-              <h3 className="font-subheading text-base font-semibold text-slate-900">
-                {item.title}
-              </h3>
-              <p className="font-description text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                {item.desc}
-              </p>
-            </Card>
-          ))}
-        </div>
+  const containerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.12,
+      },
+    },
+  };
+
+  const rowVariants: Variants = {
+    hidden: {
+      opacity: 0,
+      y: 16,
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.5,
+        ease: 'easeOut',
+      },
+    },
+  };
+
+  return (
+    <section id="services" className="bg-[#FFFFFF] py-16 sm:py-24 border-b border-[#E2E8F0]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Centered Section Header */}
+        <motion.div
+          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : 'hidden'}
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={headerVariants}
+          className="max-w-2xl mx-auto text-center mb-12 sm:mb-16"
+        >
+          <div className="inline-flex items-center justify-center">
+            <Badge variant="brand" dot>
+              SYSTEM CAPABILITIES
+            </Badge>
+          </div>
+
+          <h2 className="mt-4 text-3xl sm:text-[38px] lg:text-[40px] font-extrabold text-[#0A192F] tracking-tight leading-[1.2]">
+            Everything you need for{' '}
+            <span className="text-[#2563EB] block sm:inline">a well-managed stay.</span>
+          </h2>
+
+          <p className="mt-3.5 text-slate-600 text-sm sm:text-base leading-relaxed max-w-[720px] mx-auto">
+            From choosing a bed to daily residence operations, the essential processes stay clear and connected.
+          </p>
+        </motion.div>
+
+        {/* Unified Service Panel */}
+        <motion.div
+          initial={shouldReduceMotion ? { opacity: 1 } : 'hidden'}
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          variants={containerVariants}
+          className="w-full bg-white rounded-2xl sm:rounded-3xl border border-[#E2E8F0] shadow-[0_8px_30px_rgb(0,0,0,0.03)] overflow-hidden"
+        >
+          {services.map((service, index) => {
+            const isLast = index === services.length - 1;
+
+            return (
+              <motion.div
+                key={service.number}
+                variants={rowVariants}
+                className={`group relative flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 px-6 sm:px-10 py-6 sm:py-8 transition-colors duration-200 hover:bg-[#F6FAFD] ${
+                  !isLast ? 'border-b border-[#E2E8F0]' : ''
+                }`}
+              >
+                {/* Left Section: Number + Icon + Title/Description */}
+                <div className="flex items-start gap-4 sm:gap-6 flex-1 min-w-0">
+                  {/* Number column */}
+                  <span className="w-8 shrink-0 text-xs sm:text-sm font-semibold tracking-wider text-slate-400 group-hover:text-[#2563EB] transition-colors pt-2.5">
+                    {service.number}
+                  </span>
+
+                  {/* Icon container */}
+                  <div className="w-11 h-11 shrink-0 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] flex items-center justify-center transition-all duration-200 group-hover:bg-white group-hover:border-[#93C5FD] group-hover:shadow-xs">
+                    {service.icon}
+                  </div>
+
+                  {/* Title and Description */}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base sm:text-lg font-semibold text-[#0A192F] tracking-tight group-hover:text-[#2563EB] transition-colors duration-200">
+                      {service.title}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-sm text-[#1E293B]/75 leading-relaxed max-w-[680px]">
+                      {service.desc}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right Section: Category Badge + Subtle Indicator */}
+                <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pl-12 md:pl-0">
+                  <span className="text-[11px] font-bold tracking-widest uppercase text-slate-400 group-hover:text-[#2563EB] transition-colors">
+                    {service.category}
+                  </span>
+
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 group-hover:text-[#2563EB] transition-all duration-200">
+                    <svg
+                      className={`w-4 h-4 ${
+                        shouldReduceMotion
+                          ? ''
+                          : 'transition-transform duration-200 group-hover:translate-x-1'
+                      }`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </motion.div>
       </div>
     </section>
   );
