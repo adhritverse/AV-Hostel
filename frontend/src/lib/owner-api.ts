@@ -3,7 +3,7 @@
  * Aligned with backend /api/v1/owner endpoints (SRS §4.4, §7.4).
  */
 
-import { apiFetch } from './api-client';
+import { apiFetch, apiFetchEnvelope } from './api-client';
 import {
   SanitizedOwnerProfile,
   OnboardingStateSummary,
@@ -84,7 +84,7 @@ export const ownerApi = {
   async listOnboardingQueue(
     token: string,
     options: { status?: string; search?: string; page?: number; limit?: number } = {},
-    activeRole: string = 'platform_manager'
+    activeRole?: string
   ): Promise<{ items: any[]; pagination: { page: number; limit: number; total: number; totalPages: number } }> {
     const params = new URLSearchParams();
     if (options.status) params.append('status', options.status);
@@ -93,7 +93,7 @@ export const ownerApi = {
     if (options.limit) params.append('limit', options.limit.toString());
 
     const qs = params.toString() ? `?${params.toString()}` : '';
-    return apiFetch<{ items: any[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
+    const envelope = await apiFetchEnvelope<any[]>(
       `/api/v1/owner/onboarding/queue${qs}`,
       {
         method: 'GET',
@@ -101,6 +101,10 @@ export const ownerApi = {
         activeRole,
       }
     );
+    return {
+      items: Array.isArray(envelope.data) ? envelope.data : (envelope.data as any)?.items || [],
+      pagination: envelope.meta?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 },
+    };
   },
 
   /**
@@ -111,7 +115,7 @@ export const ownerApi = {
     token: string,
     ownerProfileId: string,
     payload: { status: 'verified' | 'rejected' | 'pending'; reason?: string },
-    activeRole: string = 'platform_manager'
+    activeRole?: string
   ): Promise<{ message: string; profile: SanitizedOwnerProfile }> {
     return apiFetch<{ message: string; profile: SanitizedOwnerProfile }>(
       `/api/v1/owner/onboarding/${ownerProfileId}/review`,

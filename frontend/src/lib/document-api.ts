@@ -20,12 +20,13 @@ export const documentApi = {
     payload: UploadSignatureRequestPayload,
     activeRole?: string
   ): Promise<UploadSignatureResponse> {
-    return apiFetch<UploadSignatureResponse>('/api/v1/uploads/signature', {
+    const res = await apiFetch<any>('/api/v1/uploads/signature', {
       method: 'POST',
       token,
       activeRole,
       body: JSON.stringify(payload),
     });
+    return res?.uploadAuth || res;
   },
 
   /**
