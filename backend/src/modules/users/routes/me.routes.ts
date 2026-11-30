@@ -1,13 +1,18 @@
 import { Router } from 'express';
 import { requireAuth } from '../../../middleware/auth';
+import { authSensitiveRateLimiter } from '../../../middleware/rateLimiter';
 import { validate } from '../../../middleware/validate';
 import { MeController } from '../controllers/me.controller';
 import { updateProfileSchema, setActiveWorkspaceSchema } from '../validation/me.validation';
 
 export const meRouter = Router();
 
+// Apply auth-sensitive rate limiter
+meRouter.use(authSensitiveRateLimiter);
+
 // All /me endpoints require verified Clerk authentication
 meRouter.use(requireAuth);
+
 
 /**
  * GET /api/v1/me

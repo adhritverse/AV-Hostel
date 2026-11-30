@@ -102,23 +102,76 @@ export class MarketplaceService {
       mongoFilter._id = { $in: matchingPropertyIds };
     }
 
-    // 7. Sorting
-    const sortOrder = query.sortOrder === 'asc' ? 1 : -1;
-    let sortOptions: Record<string, 1 | -1> = { createdAt: -1 };
+    // 7. Server-side sorting & paginated retrieval
+    const sortOrder: 1 | -1 = query.sortOrder === 'asc' ? 1 : -1;
 
-    if (query.sortBy === 'name') {
-      sortOptions = { name: sortOrder };
-    } else if (query.sortBy === 'createdAt' || query.sortBy === 'newest') {
-      sortOptions = { createdAt: sortOrder };
+    let properties: any[] = [];
+    let total = 0;
+
+    if (query.sortBy === 'price') {
+      // Execute database aggregation pipeline to calculate minRentAmountMinor before skip & limit
+      const pipeline: any[] = [
+        { $match: mongoFilter },
+        {
+          $lookup: {
+            from: 'beds',
+            let: { propId: '$_id' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$propertyId', '$$propId'] },
+                      { $ne: ['$isDeleted', true] },
+                    ],
+                  },
+                },
+              },
+              { $project: { rentAmountMinor: 1, status: 1 } },
+            ],
+            as: 'bedsData',
+          },
+        },
+        {
+          $addFields: {
+            computedMinRent: {
+              $ifNull: [{ $min: '$bedsData.rentAmountMinor' }, sortOrder === 1 ? Number.MAX_SAFE_INTEGER : 0],
+            },
+          },
+        },
+        {
+          $facet: {
+            metadata: [{ $count: 'total' }],
+            data: [
+              { $sort: { computedMinRent: sortOrder, _id: 1 } },
+              { $skip: skip },
+              { $limit: limit },
+            ],
+          },
+        },
+      ];
+
+      const aggResult = await PropertyModel.aggregate(pipeline);
+      const facetData = aggResult[0] || { metadata: [], data: [] };
+      total = facetData.metadata[0]?.total || 0;
+      properties = facetData.data;
+    } else {
+      let sortOptions: Record<string, 1 | -1> = { createdAt: -1 };
+      if (query.sortBy === 'name') {
+        sortOptions = { name: sortOrder };
+      } else if (query.sortBy === 'createdAt' || query.sortBy === 'newest') {
+        sortOptions = { createdAt: sortOrder };
+      }
+
+      const [count, results] = await Promise.all([
+        PropertyModel.countDocuments(mongoFilter),
+        PropertyModel.find(mongoFilter).sort(sortOptions).skip(skip).limit(limit),
+      ]);
+      total = count;
+      properties = results;
     }
 
-    // 8. Server-side paginated retrieval
-    const [total, properties] = await Promise.all([
-      PropertyModel.countDocuments(mongoFilter),
-      PropertyModel.find(mongoFilter).sort(sortOptions).skip(skip).limit(limit),
-    ]);
-
-    // 9. Batch-fetch bed inventory for paginated properties (avoids N+1 per-property queries)
+    // 8. Batch-fetch bed inventory for paginated properties (avoids N+1 per-property queries)
     const propertyIds = properties.map((p) => p._id);
     const beds = await BedModel.find({
       propertyId: { $in: propertyIds },
@@ -135,7 +188,7 @@ export class MarketplaceService {
       bedsByProperty.set(key, existing);
     }
 
-    // 10. Construct sanitized public listing cards
+    // 9. Construct sanitized public listing cards
     const cards: MarketplacePropertyCard[] = properties.map((p) => {
       const pBeds = bedsByProperty.get(p._id.toString()) || [];
       const rentAmounts = pBeds.map((b) => b.rentAmountMinor);
@@ -143,8 +196,8 @@ export class MarketplaceService {
 
       // Exclude private KYC documents; strictly expose public images only
       const publicImages = (p.media || [])
-        .filter((m) => m.category === 'image')
-        .map((m) => {
+        .filter((m: any) => m.category === 'image')
+        .map((m: any) => {
           const cloudName = config.cloudinaryCloudName || 'rbxeal7i';
           const fullUrl = m.assetId.startsWith('http')
             ? m.assetId
@@ -188,15 +241,6 @@ export class MarketplaceService {
       };
     });
 
-    // In-memory sort by min price if requested
-    if (query.sortBy === 'price') {
-      cards.sort((a, b) =>
-        sortOrder === 1
-          ? a.pricing.minRentAmountMinor - b.pricing.minRentAmountMinor
-          : b.pricing.minRentAmountMinor - a.pricing.minRentAmountMinor
-      );
-    }
-
     const totalPages = Math.ceil(total / limit) || 0;
 
     return {
@@ -208,6 +252,7 @@ export class MarketplaceService {
         totalPages,
       },
     };
+
   }
 
   /**

@@ -120,11 +120,16 @@ export async function loadUserContextMiddleware(
         req.userContext = retryContext;
         next();
         return;
-      } catch {
+      } catch (reconcileErr: any) {
+        if (reconcileErr?.code === 'IDENTITY_CONFLICT' || reconcileErr?.name === 'IdentityConflictError') {
+          sendError(res, 'IDENTITY_CONFLICT', reconcileErr.message, 409);
+          return;
+        }
         sendError(res, 'USER_NOT_PROVISIONED', error.message, 403);
         return;
       }
     }
+
 
     const requestId = req.id || (res.locals.requestId as string) || 'unknown';
     console.error(`[AUTHORIZATION_ERROR] [${requestId}] Error resolving user context:`, error);

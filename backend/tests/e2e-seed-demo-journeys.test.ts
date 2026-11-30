@@ -33,6 +33,11 @@ describe('AV-Hostel End-to-End Seed Data & Role Journey Verification', () => {
     primaryProperty = await PropertyModel.findOne({ slug: 'greenview-luxury-student-living-koramangala' });
   });
 
+  after(async () => {
+    const mongoose = await import('mongoose');
+    await mongoose.default.disconnect();
+  });
+
   describe('1. Seed Integrity & Relationships', () => {
     it('should seed all 5 primary roles and permissions', () => {
       assert.ok(summary.users.superAdmin);

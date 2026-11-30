@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../../middleware/auth';
 import { loadUserContextMiddleware } from '../../../authorization/middleware';
 import { validate } from '../../../middleware/validate';
+import { uploadRateLimiter } from '../../../middleware/rateLimiter';
 import { DocumentController } from '../controllers/document.controller';
 import {
   uploadSignatureRequestSchema,
@@ -10,6 +11,7 @@ import {
 
 export const uploadRouter = Router();
 
+uploadRouter.use(uploadRateLimiter);
 uploadRouter.use(requireAuth);
 uploadRouter.use(loadUserContextMiddleware);
 
@@ -22,7 +24,9 @@ uploadRouter.post(
 
 export const fileAccessRouter = Router();
 
+fileAccessRouter.use(uploadRateLimiter);
 fileAccessRouter.use(requireAuth);
+
 fileAccessRouter.use(loadUserContextMiddleware);
 
 // GET /api/v1/files/:assetId/access - Issue short-lived signed/private access URL (SRS Table 24)

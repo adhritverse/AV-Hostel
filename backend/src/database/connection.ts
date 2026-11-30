@@ -104,3 +104,9 @@ export async function disconnectDatabase(): Promise<void> {
     console.log(`[${config.appName}] MongoDB disconnected successfully.`);
   }
 }
+
+export const dbConnectionManager = {
+  connect: connectDatabase,
+  disconnect: disconnectDatabase,
+};
+

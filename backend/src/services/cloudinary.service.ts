@@ -76,17 +76,26 @@ export function isCloudinaryConfigured(override?: Partial<CloudinaryCredentials>
   }
 }
 
+let lastConfiguredKey = '';
+
 /**
- * Configure global Cloudinary instance with resolved credentials
+ * Configure global Cloudinary instance with resolved credentials.
+ * Skips unnecessary reconfiguration if credentials have not changed.
  */
 function configureCloudinary(credentials: CloudinaryCredentials): void {
+  const cacheKey = `${credentials.cloudName}:${credentials.apiKey}:${credentials.apiSecret}`;
+  if (lastConfiguredKey === cacheKey) {
+    return;
+  }
   cloudinary.config({
     cloud_name: credentials.cloudName,
     api_key: credentials.apiKey,
     api_secret: credentials.apiSecret,
     secure: true,
   });
+  lastConfiguredKey = cacheKey;
 }
+
 
 /**
  * Generate server-issued signed parameters for direct client uploads (SRS §7.7 & Appendix B).

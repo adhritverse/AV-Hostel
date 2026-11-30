@@ -1,4 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
+
 import {
   InvoiceModel,
   IInvoice,
@@ -107,14 +109,16 @@ export class InvoiceService {
   /**
    * Generate an authoritative unique invoice number.
    * Format: INV-YYYYMM-XXXX (SRS §9.2 invoices.invoiceNumber unique)
+   * Collision resistant with crypto random bytes, timestamp millis, and sequence entropy.
    */
-  private static generateInvoiceNumber(): string {
+  public static generateInvoiceNumber(): string {
     const now = new Date();
     const yearMonth = now.toISOString().slice(0, 7).replace('-', '');
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000).toString();
+    const randomHex = randomBytes(4).toString('hex').toUpperCase();
     const timestampMillis = Date.now().toString().slice(-4);
-    return `INV-${yearMonth}-${timestampMillis}${randomSuffix}`;
+    return `INV-${yearMonth}-${timestampMillis}-${randomHex}`;
   }
+
 
   /**
    * Create rent invoice (Owner/staff grant; SRS Table 23, Table 26).
@@ -208,28 +212,43 @@ export class InvoiceService {
     const balanceMinor = totalMinor;
 
     const invoiceStatus: InvoiceStatus = dto.status || 'draft';
-    const invoiceNumber = this.generateInvoiceNumber();
 
-    const invoiceDoc = await InvoiceModel.create({
-      tenantId: tenantObjId,
-      propertyId: propObjId,
-      allocationId: allocObjId,
-      agreementId: agreeObjId,
-      invoiceNumber,
-      periodStart: new Date(dto.periodStart),
-      periodEnd: new Date(dto.periodEnd),
-      dueDate: new Date(dto.dueDate),
-      lineItems: dto.lineItems,
-      totalMinor,
-      balanceMinor,
-      status: invoiceStatus,
-      notes: dto.notes,
-      issuedAt: invoiceStatus === 'issued' ? new Date() : undefined,
-      createdBy: new Types.ObjectId(userContext.internalUserId),
-      isDeleted: false,
-    });
+    // Retry loop on rare collision (up to 3 attempts)
+    let invoiceDoc: any = null;
+    let attempts = 0;
+    while (!invoiceDoc && attempts < 3) {
+      attempts++;
+      const invoiceNumber = this.generateInvoiceNumber();
+      try {
+        invoiceDoc = await InvoiceModel.create({
+          tenantId: tenantObjId,
+          propertyId: propObjId,
+          allocationId: allocObjId,
+          agreementId: agreeObjId,
+          invoiceNumber,
+          periodStart: new Date(dto.periodStart),
+          periodEnd: new Date(dto.periodEnd),
+          dueDate: new Date(dto.dueDate),
+          lineItems: dto.lineItems,
+          totalMinor,
+          balanceMinor,
+          status: invoiceStatus,
+          notes: dto.notes,
+          issuedAt: invoiceStatus === 'issued' ? new Date() : undefined,
+          createdBy: new Types.ObjectId(userContext.internalUserId),
+          isDeleted: false,
+        });
+      } catch (err: any) {
+        if ((err.code === 11000 || err.name === 'MongoServerError') && attempts < 3) {
+          console.warn(`[InvoiceService] Collision on invoiceNumber "${invoiceNumber}". Retrying generation (attempt ${attempts + 1})...`);
+          continue;
+        }
+        throw err;
+      }
+    }
 
     return this.sanitizeInvoice(invoiceDoc.toObject() as IInvoice, property, tenant);
+
   }
 
   /**

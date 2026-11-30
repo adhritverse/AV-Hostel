@@ -229,7 +229,24 @@ export class BookingService {
 
     // 6. Concurrency & Overlapping Booking Conflict Prevention with Atomic Transaction (SRS §8.5, §9.2)
     return await withTransaction(async (session) => {
-      // Re-verify conflicts inside session with snapshot isolation
+      // Concurrency lock strategy: Atomically acquire a write intent lock on the target Bed document
+      // within the current transaction session. This forces MongoDB to sequence competing concurrent booking
+      // transactions trying to reserve the exact same bed, preventing write-skew anomalies!
+      const lockedBed = await BedModel.findOneAndUpdate(
+        {
+          _id: bedObjId,
+          status: { $nin: ['maintenance', 'blocked'] },
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, new: true }
+      );
+
+      if (!lockedBed) {
+        throw new BedUnavailableError('Target bed could not be acquired or is under maintenance.');
+      }
+
+      // Re-verify conflicts inside session with serialized write isolation
       const conflictingBooking = await BookingModel.findOne({
         bedId: bedObjId,
         status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
@@ -245,6 +262,7 @@ export class BookingService {
           'Bed is already requested or booked for the specified dates. Overlapping reservations are not permitted.'
         );
       }
+
 
       // 7. Atomic Creation of Booking and Initial Timeline Event (SRS Table 10, Table 26)
       const booking = new BookingModel({

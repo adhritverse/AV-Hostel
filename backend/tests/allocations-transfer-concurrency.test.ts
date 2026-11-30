@@ -82,6 +82,11 @@ describe('Comprehensive Bed Allocation, Transfer, Concurrency & RBAC Test Suite'
     };
   });
 
+  after(async () => {
+    const mongoose = await import('mongoose');
+    await mongoose.default.disconnect();
+  });
+
   describe('Scenario A: Allocate New Bed to Eligible Resident', () => {
     it('should successfully allocate an available bed to a tenant with no active allocation', async () => {
       // Find or create an eligible tenant with no active allocation

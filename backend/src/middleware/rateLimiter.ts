@@ -53,6 +53,24 @@ export const bookingSubmissionRateLimiter = createRateLimiter({
 });
 
 /**
+ * Upload signature and asset operations rate limiter: 30 requests per minute per IP.
+ */
+export const uploadRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  limit: 30,
+  message: 'Upload signature generation rate limit exceeded.',
+});
+
+/**
+ * Authentication and sensitive profile rate limiter: 60 requests per minute per IP.
+ */
+export const authSensitiveRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  limit: 60,
+  message: 'Authentication request rate limit exceeded.',
+});
+
+/**
  * General authenticated API rate limiter: 300 requests per minute per IP.
  */
 export const standardApiRateLimiter = createRateLimiter({
@@ -60,3 +78,4 @@ export const standardApiRateLimiter = createRateLimiter({
   limit: 300,
   message: 'API request rate limit exceeded.',
 });
+

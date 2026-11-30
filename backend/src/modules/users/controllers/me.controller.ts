@@ -38,7 +38,11 @@ export class MeController {
       }
 
       sendSuccess(res, profile);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'IDENTITY_CONFLICT' || error?.name === 'IdentityConflictError') {
+        sendError(res, 'IDENTITY_CONFLICT', error.message, 409);
+        return;
+      }
       if (error instanceof UserNotProvisionedError) {
         sendError(res, 'USER_NOT_PROVISIONED', error.message, 403);
         return;
@@ -53,6 +57,7 @@ export class MeController {
       }
       next(error);
     }
+
   }
 
   /**
@@ -132,7 +137,11 @@ export class MeController {
       const result = await UserService.setActiveWorkspace(clerkUserId, roleKey as RoleKey);
 
       sendSuccess(res, result);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'IDENTITY_CONFLICT' || error?.name === 'IdentityConflictError') {
+        sendError(res, 'IDENTITY_CONFLICT', error.message, 409);
+        return;
+      }
       if (error instanceof UserNotProvisionedError) {
         sendError(res, 'USER_NOT_PROVISIONED', error.message, 403);
         return;
@@ -147,5 +156,6 @@ export class MeController {
       }
       next(error);
     }
+
   }
 }

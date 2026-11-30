@@ -27,6 +27,27 @@ export function errorHandler(
     return;
   }
 
+  // Handle MongoDB duplicate key errors (11000)
+  if (err?.code === 11000 || err?.name === 'MongoServerError' && err?.code === 11000) {
+    const fieldMatch = err?.message?.match(/index: (?:.*_)?(\w+)_1/);
+    const fieldName = fieldMatch ? fieldMatch[1] : 'field';
+    sendError(
+      res,
+      'DUPLICATE_RESOURCE',
+      `A resource with this ${fieldName} already exists.`,
+      409,
+      err.keyValue
+    );
+    return;
+  }
+
+  // Handle custom IdentityConflictError or 409 conflict errors
+  if (err?.code === 'IDENTITY_CONFLICT' || err?.name === 'IdentityConflictError') {
+    sendError(res, 'IDENTITY_CONFLICT', err.message || 'Identity conflict detected.', 409);
+    return;
+  }
+
+
   const statusCode =
     typeof err?.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 600
       ? err.statusCode

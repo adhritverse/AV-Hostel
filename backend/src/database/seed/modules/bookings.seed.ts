@@ -89,6 +89,12 @@ export async function seedBookingsAndTenants(
   );
   seededTenants.push(t0);
 
+  // Clean any competing active allocations for this tenant to ensure strict idempotency
+  await AllocationModel.deleteMany({
+    tenantId: t0._id,
+    bedId: { $ne: bed0._id },
+  });
+
   const a0 = await AllocationModel.findOneAndUpdate(
     { tenantId: t0._id, bedId: bed0._id },
     {
@@ -160,6 +166,11 @@ export async function seedBookingsAndTenants(
     { upsert: true, new: true }
   );
   seededTenants.push(t1);
+
+  await AllocationModel.deleteMany({
+    tenantId: t1._id,
+    bedId: { $ne: bed1._id },
+  });
 
   const a1 = await AllocationModel.findOneAndUpdate(
     { tenantId: t1._id, bedId: bed1._id },
@@ -233,6 +244,11 @@ export async function seedBookingsAndTenants(
   );
   seededTenants.push(t2);
 
+  await AllocationModel.deleteMany({
+    tenantId: t2._id,
+    bedId: { $ne: bed2._id },
+  });
+
   const a2 = await AllocationModel.findOneAndUpdate(
     { tenantId: t2._id, bedId: bed2._id },
     {
@@ -304,6 +320,11 @@ export async function seedBookingsAndTenants(
     { upsert: true, new: true }
   );
   seededTenants.push(t3);
+
+  await AllocationModel.deleteMany({
+    tenantId: t3._id,
+    bedId: { $ne: bed3._id },
+  });
 
   const a3 = await AllocationModel.findOneAndUpdate(
     { tenantId: t3._id, bedId: bed3._id },

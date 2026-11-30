@@ -43,16 +43,23 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
       (UserRoleAssignmentModel as any).create = async () => ({});
 
       // Attacker attempts to claim pre-provisioned admin account with unverified email
-      const user = await UserService.reconcileOrCreateUser('clerk_attacker_99', {
-        email: 'admin@avhostel.com',
-        email_verified: false,
-      });
+      // Must throw IdentityConflictError (HTTP 409) to prevent linking or creating duplicate accounts
+      await assert.rejects(
+        async () => {
+          await UserService.reconcileOrCreateUser('clerk_attacker_99', {
+            email: 'admin@avhostel.com',
+            email_verified: false,
+          });
+        },
+        (err: any) => {
+          assert.strictEqual(err.code, 'IDENTITY_CONFLICT');
+          assert.strictEqual(err.statusCode, 409);
+          return true;
+        }
+      );
 
       // Verification: Should NOT have linked to existingPreProvisioned
       assert.strictEqual(existingPreProvisioned.clerkUserId, 'pending_clerk_12345');
-      // Should have created a fresh separate user record
-      assert.strictEqual(user.clerkUserId, 'clerk_attacker_99');
-      assert.strictEqual(user._id, 'new_unlinked_id');
 
       (RoleModel as any).findOne = originalRoleFindOne;
       (UserRoleAssignmentModel as any).create = originalAssignmentCreate;
@@ -61,6 +68,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
       (UserModel as any).create = originalCreate;
     }
   });
+
 
   it('reconcileOrCreateUser should successfully link placeholder pre-provisioned user when email is verified', async () => {
     const originalFindOne = UserModel.findOne;
@@ -128,14 +136,23 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
       (UserRoleAssignmentModel as any).create = async () => ({});
 
       // Attacker has verified email somehow or claims same email but existing account is already owned
-      const user = await UserService.reconcileOrCreateUser('clerk_takeover_attacker', {
-        email: 'owner@avhostel.com',
-        email_verified: true,
-      });
+      // Must throw IdentityConflictError (HTTP 409) rather than overwriting or creating duplicate
+      await assert.rejects(
+        async () => {
+          await UserService.reconcileOrCreateUser('clerk_takeover_attacker', {
+            email: 'owner@avhostel.com',
+            email_verified: true,
+          });
+        },
+        (err: any) => {
+          assert.strictEqual(err.code, 'IDENTITY_CONFLICT');
+          assert.strictEqual(err.statusCode, 409);
+          return true;
+        }
+      );
 
       // Must not overwrite existing account clerkUserId
       assert.strictEqual(existingUser.clerkUserId, 'clerk_original_owner');
-      assert.strictEqual(user.clerkUserId, 'clerk_takeover_attacker');
     } finally {
       (UserModel as any).findOne = originalFindOne;
       (UserModel as any).create = originalCreate;
@@ -143,6 +160,7 @@ describe('Security & Identity Linking Reconciliation (Stage 1 Part 1.2 Review)',
       (UserRoleAssignmentModel as any).create = originalAssignmentCreate;
     }
   });
+
 
   it('reconcileOrCreateUser should preserve suspended account status during reconciliation', async () => {
     const originalFindOne = UserModel.findOne;

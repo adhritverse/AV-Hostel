@@ -14,7 +14,18 @@ import {
 import { UpdateProfileDto } from '../validation/me.validation';
 import { SanitizedUser, WorkspaceSummary } from '../types';
 
+export class IdentityConflictError extends Error {
+  public readonly code = 'IDENTITY_CONFLICT';
+  public readonly statusCode = 409;
+
+  constructor(message = 'An account with this email address already exists and is associated with a different identity.') {
+    super(message);
+    this.name = 'IdentityConflictError';
+  }
+}
+
 export { SanitizedUser, WorkspaceSummary };
+
 
 export function sanitizeUser(user: IUser): SanitizedUser {
   return {
@@ -74,9 +85,15 @@ export class UserService {
           console.warn(
             `[SECURITY] Rejected email-based account linking for ${normalizedEmail} with clerkUserId ${clerkUserId}: Email is not verified by identity provider.`
           );
+          throw new IdentityConflictError(
+            `Email "${normalizedEmail}" is already registered, but the email claim from your identity provider has not been verified.`
+          );
         } else if (!isPlaceholder && existingByEmail.clerkUserId !== clerkUserId) {
           console.error(
             `[SECURITY] Identity conflict detected for ${normalizedEmail}: Existing clerkUserId (${existingByEmail.clerkUserId}) cannot be overwritten by ${clerkUserId}.`
+          );
+          throw new IdentityConflictError(
+            `Email "${normalizedEmail}" is already associated with an existing account. Please sign in using your original method.`
           );
         } else {
           existingByEmail.clerkUserId = clerkUserId;
@@ -97,14 +114,31 @@ export class UserService {
         email.split('@')[0] ||
         'User';
 
-      user = await UserModel.create({
-        clerkUserId,
-        email: normalizedEmail,
-        normalizedEmail,
-        displayName,
-        status: 'active',
-        lastSeenAt: new Date(),
-      });
+      try {
+        user = await UserModel.create({
+          clerkUserId,
+          email: normalizedEmail,
+          normalizedEmail,
+          displayName,
+          status: 'active',
+          lastSeenAt: new Date(),
+        });
+      } catch (err: any) {
+        if (err.code === 11000 || err.name === 'MongoServerError') {
+          // Concurrent registration or race condition: re-fetch
+          const concurrentUser = await UserModel.findOne({
+            $or: [{ clerkUserId }, { normalizedEmail }],
+          });
+          if (concurrentUser && concurrentUser.clerkUserId === clerkUserId) {
+            return concurrentUser;
+          }
+          throw new IdentityConflictError(
+            `An account with email "${normalizedEmail}" is already registered.`
+          );
+        }
+        throw err;
+      }
+
 
       // Assign default student_tenant role if role assignments are empty
       let studentRole = await RoleModel.findOne({ key: ROLE_KEYS.STUDENT_TENANT });
