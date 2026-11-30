@@ -58,3 +58,8 @@ export const Card: React.FC<CardProps> = ({
     </div>
   );
 };
+
+// Re-export image-first PropertyCard for design-system consumers
+export { PropertyCard } from '../components/property/PropertyCard';
+export type { PropertyCardProps } from '../components/property/PropertyCard';
+
