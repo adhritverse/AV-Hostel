@@ -624,21 +624,45 @@ export default function MarketplacePage() {
           </div>
         )}
 
-        {/* Property Grid: Desktop 3 cols, Tablet 2 cols, Mobile 1 col */}
+        {/* Property Grid / List: Desktop 3 cols (grid) or horizontal stream (list) */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="w-full aspect-[4/3] bg-slate-100 rounded-2xl border border-slate-200/80 animate-pulse relative overflow-hidden"
-              >
-                <div className="absolute top-3 left-3 w-28 h-6 bg-slate-200/70 rounded-full" />
-                <div className="absolute top-3 right-3 w-8 h-8 bg-slate-200/70 rounded-full" />
-                <div className="absolute bottom-3 left-3 w-32 h-7 bg-slate-200/70 rounded-full" />
-                <div className="absolute bottom-3 right-3 w-20 h-7 bg-slate-200/70 rounded-full" />
-              </div>
-            ))}
-          </div>
+          viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div
+                  key={n}
+                  className="w-full aspect-[4/3] bg-slate-100 rounded-2xl border border-slate-200/80 animate-pulse relative overflow-hidden"
+                >
+                  <div className="absolute top-3 left-3 w-28 h-6 bg-slate-200/70 rounded-full" />
+                  <div className="absolute top-3 right-3 w-8 h-8 bg-slate-200/70 rounded-full" />
+                  <div className="absolute bottom-3 left-3 w-32 h-7 bg-slate-200/70 rounded-full" />
+                  <div className="absolute bottom-3 right-3 w-20 h-7 bg-slate-200/70 rounded-full" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="w-full h-[200px] bg-slate-50 rounded-2xl border border-slate-200/80 animate-pulse p-4 flex gap-5"
+                >
+                  <div className="w-[240px] h-[168px] bg-slate-200/70 rounded-xl shrink-0" />
+                  <div className="flex-1 space-y-3 py-2">
+                    <div className="w-32 h-5 bg-slate-200/70 rounded-full" />
+                    <div className="w-64 h-6 bg-slate-200/70 rounded-md" />
+                    <div className="w-48 h-4 bg-slate-200/70 rounded-md" />
+                    <div className="w-80 h-4 bg-slate-200/70 rounded-md" />
+                  </div>
+                  <div className="w-48 border-l border-slate-200/60 pl-5 flex flex-col justify-between items-end">
+                    <div className="w-28 h-6 bg-slate-200/70 rounded-full" />
+                    <div className="w-32 h-6 bg-slate-200/70 rounded-md" />
+                    <div className="w-36 h-9 bg-slate-200/70 rounded-xl" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : properties.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200 p-8 space-y-3 shadow-[0_4px_20px_rgb(0,0,0,0.02)]">
             <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
