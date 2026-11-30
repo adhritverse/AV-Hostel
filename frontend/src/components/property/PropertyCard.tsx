@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -13,6 +13,10 @@ export interface PropertyCardProps {
   priority?: boolean;
   className?: string;
   index?: number;
+  isSaved?: boolean;
+  isSaving?: boolean;
+  onToggleBookmark?: (e: React.MouseEvent, propertyId: string) => void;
+  viewMode?: 'grid' | 'list';
 }
 
 /**
@@ -134,6 +138,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   priority = false,
   className = '',
   index = 0,
+  isSaved = false,
+  isSaving = false,
+  onToggleBookmark,
+  viewMode = 'grid',
 }) => {
   const shouldReduceMotion = useReducedMotion();
 
@@ -146,12 +154,37 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   const [imgSrc, setImgSrc] = useState<string>(initialImageSrc);
   const [hasError, setHasError] = useState(false);
 
+  // Sync state if property changes
+  useEffect(() => {
+    setImgSrc(initialImageSrc);
+    setHasError(false);
+  }, [initialImageSrc]);
+
   const availableBeds = property.availability?.availableBeds ?? 0;
-  const hasAvailability = Boolean(property.availability?.hasAvailability && availableBeds > 0);
   const propertyUrl = `/marketplace/${property.slug || property.id}`;
 
   const rentLabel = formatRentOverlay(property.pricing);
   const propertyTypeLabel = formatPropertyType(property.propertyType);
+
+  // Format gender label
+  const formatGender = (gender?: string) => {
+    switch (gender?.toLowerCase()) {
+      case 'boys':
+        return 'Boys';
+      case 'girls':
+        return 'Girls';
+      case 'coed':
+      case 'co-ed':
+        return 'Co-Ed';
+      default:
+        return gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : 'Co-Ed';
+    }
+  };
+  const genderLabel = formatGender(property.genderCategory);
+
+  // Gender badge style according to visual reference
+  const isGirls = genderLabel === 'Girls';
+  const isBoys = genderLabel === 'Boys';
 
   return (
     <motion.div
@@ -159,11 +192,13 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{
-        duration: 0.5,
+        duration: 0.45,
         ease: 'easeOut',
-        delay: shouldReduceMotion ? 0 : Math.min(index * 0.08, 0.3),
+        delay: shouldReduceMotion ? 0 : Math.min(index * 0.05, 0.25),
       }}
-      className={`group relative block w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_16px_40px_rgb(0,0,0,0.08)] transition-shadow duration-300 ${className}`}
+      className={`group relative block w-full rounded-2xl overflow-hidden bg-white border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_16px_40px_rgb(0,0,0,0.08)] transition-all duration-300 ${
+        viewMode === 'list' ? 'max-w-3xl mx-auto' : ''
+      } ${className}`}
     >
       {/* 
         Full Property Image Container (Aspect Ratio 4:3)
@@ -191,74 +226,86 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
         />
 
         {/* 
-          Subtle gradient overlay at bottom for maximum readability of rent overlay 
-          while preserving natural photography
+          Subtle gradient overlay at bottom for maximum readability of rent and bed count
+          while preserving natural architecture photography
         */}
         <div
-          className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/25 via-black/10 to-transparent pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/35 via-black/10 to-transparent pointer-events-none"
           aria-hidden="true"
         />
 
-        {/* Top-Left: Property Type Badge */}
-        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 pointer-events-none">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md text-[#0A192F] shadow-xs border border-white/40">
+        {/* Top-Left: Property Type & Gender Badges */}
+        <div className="absolute top-3 left-3 sm:top-3.5 sm:left-3.5 z-10 flex items-center gap-1.5 pointer-events-none">
+          {/* Property Type Badge */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0A192F] shadow-xs border border-white/60">
             <PropertyTypeIcon type={property.propertyType} />
-            <span className="text-[12px] sm:text-[13px] font-semibold tracking-tight">
+            <span className="text-[11px] sm:text-[12px] font-semibold tracking-tight">
               {propertyTypeLabel}
             </span>
           </div>
+
+          {/* Gender Badge */}
+          <div
+            className={`inline-flex items-center px-2.5 py-1 rounded-full backdrop-blur-md text-[11px] sm:text-[12px] font-semibold tracking-tight shadow-xs border ${
+              isGirls
+                ? 'bg-pink-100/90 text-pink-700 border-pink-200/60'
+                : isBoys
+                ? 'bg-blue-100/90 text-blue-700 border-blue-200/60'
+                : 'bg-sky-100/90 text-sky-700 border-sky-200/60'
+            }`}
+          >
+            <span>{genderLabel}</span>
+          </div>
         </div>
 
-        {/* Top-Right: Availability Indicator */}
-        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 pointer-events-none">
-          {hasAvailability ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECFDF5]/95 backdrop-blur-md text-[#065F46] border border-[#A7F3D0]/60 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" aria-hidden="true" />
-              <span className="text-[12px] sm:text-[13px] font-semibold tracking-tight">
-                {availableBeds} {availableBeds === 1 ? 'bed' : 'beds'}
-              </span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md text-slate-100 border border-slate-700/60 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true" />
-              <span className="text-[12px] sm:text-[13px] font-semibold tracking-tight">
-                Fully Occupied
-              </span>
-            </div>
-          )}
+        {/* Top-Right: Favourite / Bookmark Button */}
+        <div className="absolute top-3 right-3 sm:top-3.5 sm:right-3.5 z-30">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (onToggleBookmark) {
+                onToggleBookmark(e, property.id);
+              }
+            }}
+            disabled={isSaving}
+            aria-label={isSaved ? 'Remove from saved favourites' : 'Save to favourites'}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-slate-900 border border-white/60 shadow-xs backdrop-blur-md flex items-center justify-center transition-all duration-200 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]"
+          >
+            <svg
+              className={`w-4 h-4 transition-colors ${
+                isSaved ? 'text-red-500 fill-current' : 'text-slate-600 hover:text-slate-900'
+              }`}
+              viewBox="0 0 24 24"
+              fill={isSaved ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </svg>
+          </button>
         </div>
 
-        {/* Bottom-Left: Monthly Rent Overlay */}
-        <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 pointer-events-none">
-          <div className="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white/95 backdrop-blur-md text-[#0A192F] shadow-sm border border-white/50">
-            <span className="text-[13px] sm:text-[15px] font-bold tracking-tight">
+        {/* Bottom-Left: Monthly Rent */}
+        <div className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5 z-10 pointer-events-none">
+          <div className="inline-flex items-center px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#0A192F] shadow-sm border border-white/60">
+            <span className="text-[12px] sm:text-[13px] font-bold tracking-tight">
               {rentLabel}
             </span>
           </div>
         </div>
 
-        {/* Bottom-Right: Explore Circular Arrow */}
-        <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 pointer-events-none">
-          <div
-            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white text-[#0A192F] shadow-sm flex items-center justify-center border border-white/60 transition-all duration-200 group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB]`}
-            aria-hidden="true"
-          >
-            <svg
-              className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                shouldReduceMotion
-                  ? ''
-                  : 'transition-transform duration-200 group-hover:translate-x-0.5'
-              }`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
+        {/* Bottom-Right: Actual Available-Bed Count Badge */}
+        <div className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5 z-10 pointer-events-none">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/95 backdrop-blur-md text-emerald-800 border border-emerald-200/60 shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+            <span className="text-[11px] sm:text-[12px] font-semibold tracking-tight">
+              {availableBeds} {availableBeds === 1 ? 'bed' : 'beds'}
+            </span>
           </div>
         </div>
       </div>

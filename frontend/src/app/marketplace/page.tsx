@@ -1,42 +1,27 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Navbar } from '../../components/navigation/Navbar';
 import { Footer } from '../../components/landing/Footer';
 import { marketplaceApi } from '../../lib/marketplace-api';
-import { formatMinorUnitsToInr } from '../../lib/format';
 import {
   MarketplacePropertyCard,
   MarketplaceQueryOptions,
 } from '../../types/marketplace';
 import { PropertyType, GenderCategory } from '../../types/property';
-import { Card } from '../../design-system/Card';
-import { Badge } from '../../design-system/Badge';
-import { Button } from '../../design-system/Button';
+import { PropertyCard } from '../../components/property/PropertyCard';
 import { Pagination } from '../../design-system/Pagination';
-import { getMediaUrl } from '../../lib/media';
 import { CitySelect } from '../../components/common/CitySelect';
-
-function formatPropertyType(type?: string): string {
-  switch (type) {
-    case 'co_living':
-      return 'Co-Living';
-    case 'student_hostel':
-    case 'hostel':
-      return 'Hostel';
-    case 'pg':
-      return 'PG';
-    default:
-      return type ? type.charAt(0).toUpperCase() + type.slice(1).replace('_', '-') : 'Hostel';
-  }
-}
 
 export default function MarketplacePage() {
   const router = useRouter();
   const { isSignedIn, getToken } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
+  const [, startTransition] = useTransition();
 
   const [properties, setProperties] = useState<MarketplacePropertyCard[]>([]);
   const [total, setTotal] = useState(0);
@@ -54,7 +39,12 @@ export default function MarketplacePage() {
   const [sortBy, setSortBy] = useState<'newest' | 'price' | 'name'>('newest');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Mobile Filter Collapsible State
+  // Layout View State (Grid vs List)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  // More Filters Dialog / Panel State
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  // Mobile Collapsible Filter Drawer State
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Saved / Bookmark set
@@ -172,6 +162,7 @@ export default function MarketplacePage() {
     e.preventDefault();
     setCurrentPage(1);
     setMobileFiltersOpen(false);
+    setMoreFiltersOpen(false);
     void fetchProperties();
   };
 
@@ -185,42 +176,92 @@ export default function MarketplacePage() {
     setSortOrder('desc');
     setCurrentPage(1);
     setMobileFiltersOpen(false);
+    setMoreFiltersOpen(false);
   };
+
+  const handleSortChange = (value: string) => {
+    startTransition(() => {
+      switch (value) {
+        case 'newest':
+          setSortBy('newest');
+          setSortOrder('desc');
+          break;
+        case 'price_asc':
+          setSortBy('price');
+          setSortOrder('asc');
+          break;
+        case 'price_desc':
+          setSortBy('price');
+          setSortOrder('desc');
+          break;
+        case 'name_asc':
+          setSortBy('name');
+          setSortOrder('asc');
+          break;
+        case 'name_desc':
+          setSortBy('name');
+          setSortOrder('desc');
+          break;
+        default:
+          setSortBy('newest');
+          setSortOrder('desc');
+      }
+      setCurrentPage(1);
+    });
+  };
+
+  const currentSortCombined =
+    sortBy === 'newest'
+      ? 'newest'
+      : sortBy === 'price'
+      ? sortOrder === 'asc'
+        ? 'price_asc'
+        : 'price_desc'
+      : sortOrder === 'asc'
+      ? 'name_asc'
+      : 'name_desc';
 
   return (
     <div className="min-h-screen bg-white flex flex-col text-slate-800">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
         
-        {/* Editorial Section Header */}
-        <div className="pb-6 border-b border-slate-200/80">
-          <div className="max-w-3xl space-y-2">
-            <Badge variant="brand" dot>
-              Verified Marketplace
-            </Badge>
-            <h1 className="font-heading text-slate-900 tracking-tight">
-              Student Accommodations & Living Spaces
-            </h1>
-            <p className="font-description text-slate-600 text-sm sm:text-base leading-relaxed">
-              Inspect verified hostels, student PGs, and co-living residences. View confirmed room capacities, bed availability, and transparent monthly pricing.
-            </p>
+        {/* Editorial Section Header Matching Reference */}
+        <div className="space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50/80 text-[#2563EB] text-xs font-semibold tracking-wide border border-blue-100/60 shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
+            <span>VERIFIED MARKETPLACE</span>
           </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0A192F] tracking-tight font-heading">
+            Student Accommodations & Living Spaces
+          </h1>
+          <p className="text-sm sm:text-base text-slate-500 font-normal max-w-2xl">
+            Discover verified hostels, PGs, and co-living spaces with real availability and transparent pricing.
+          </p>
         </div>
 
-        {/* Mobile Filter Toggle Button */}
+        {/* Mobile Filter Collapsible Trigger */}
         <div className="md:hidden flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-semibold text-xs min-h-[44px] shadow-sm active:bg-slate-50"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-[#0A192F] font-semibold text-xs min-h-[44px] shadow-2xs active:bg-slate-50"
           >
-            <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            <svg
+              className="w-4 h-4 text-[#2563EB]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
             </svg>
-            <span>{mobileFiltersOpen ? 'Hide Search Filters' : 'Filter & Search'}</span>
+            <span>{mobileFiltersOpen ? 'Close Search Filters' : 'Filter Accommodations'}</span>
             {activeFiltersCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[#2563EB] text-white text-[10px] font-bold">
                 {activeFiltersCount}
               </span>
             )}
@@ -230,195 +271,371 @@ export default function MarketplacePage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-semibold text-blue-600 px-3 py-2.5 min-h-[44px] hover:text-blue-700"
+              className="text-xs font-semibold text-[#2563EB] px-3 py-2.5 min-h-[44px] hover:underline"
             >
               Reset
             </button>
           )}
         </div>
 
-        {/* Search & Filter Toolbar */}
+        {/* Single Horizontal Filter Toolbar (Ref Layout) */}
         <form
           onSubmit={handleFilterSubmit}
           className={`${mobileFiltersOpen ? 'block' : 'hidden'} md:block`}
         >
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-[0_4px_20px_rgb(0,0,0,0.04)] space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-              {/* Search text input */}
-              <div className="lg:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Search Property / Area
-                </label>
-                <div className="relative flex items-center">
-                  <div className="absolute left-3.5 text-slate-400 pointer-events-none">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                    </svg>
-                  </div>
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="e.g. Koramangala, Indiranagar..."
-                    className="w-full text-xs pl-10 pr-8 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 min-h-[42px] transition-all"
-                  />
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch('')}
-                      className="absolute right-3 text-slate-400 hover:text-slate-600 p-1"
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  )}
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-[0_4px_24px_rgb(0,0,0,0.03)]">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 lg:gap-2.5">
+              
+              {/* 1. Search property/location (approx 35% on desktop) */}
+              <div className="relative flex-1 lg:w-[35%] lg:flex-none">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+                    />
+                  </svg>
                 </div>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search location, area or property..."
+                  className="w-full text-xs pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] min-h-[44px] transition-all"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    aria-label="Clear search text"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
               </div>
 
-              {/* City selector */}
-              <div>
+              {/* 2. City Selector (Balanced space with icon) */}
+              <div className="flex-1 lg:min-w-[140px]">
                 <CitySelect
-                  label="City"
                   value={city}
-                  placeholder="All Cities..."
+                  placeholder="City"
                   onChange={(selected) => {
                     setCity(selected ? selected.name : '');
                     setCurrentPage(1);
                   }}
+                  className="w-full"
                 />
               </div>
 
-              {/* Property Type */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Accommodation Type
-                </label>
+              {/* 3. Type Dropdown (Balanced space with icon) */}
+              <div className="relative flex-1 lg:min-w-[130px]">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2 4v16" />
+                    <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+                    <path d="M2 17h20" />
+                    <path d="M6 8v9" />
+                  </svg>
+                </div>
                 <select
                   value={propertyType}
-                  onChange={(e) => setPropertyType(e.target.value as PropertyType | '')}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
+                  onChange={(e) => {
+                    setPropertyType(e.target.value as PropertyType | '');
+                    setCurrentPage(1);
+                  }}
+                  className="w-full text-xs pl-9 pr-8 py-2.5 rounded-lg border border-slate-200/90 bg-white text-slate-800 min-h-[44px] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] appearance-none cursor-pointer transition-all"
+                  aria-label="Filter by property accommodation type"
                 >
-                  <option value="">All Types</option>
+                  <option value="">Type</option>
                   <option value="hostel">Hostel</option>
-                  <option value="pg">Paying Guest (PG)</option>
-                  <option value="apartment">Apartment</option>
+                  <option value="pg">PG</option>
                   <option value="co_living">Co-Living</option>
+                  <option value="apartment">Student Apartment</option>
                 </select>
-              </div>
-
-              {/* Gender Category */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Gender Policy
-                </label>
-                <select
-                  value={genderCategory}
-                  onChange={(e) => setGenderCategory(e.target.value as GenderCategory | '')}
-                  className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
-                >
-                  <option value="">All Categories</option>
-                  <option value="coed">Co-Ed</option>
-                  <option value="boys">Boys Only</option>
-                  <option value="girls">Girls Only</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Bottom Row Filters & Sorters */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5 border-t border-slate-100">
-              <div className="flex flex-wrap items-center gap-4">
-                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800 min-h-[44px] select-none">
-                  <input
-                    type="checkbox"
-                    checked={availableOnly}
-                    onChange={(e) => setAvailableOnly(e.target.checked)}
-                    className="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-600/20"
-                  />
-                  <span>Show Available Beds Only</span>
-                </label>
-
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-slate-500 font-medium">Sort by:</span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'newest' | 'price' | 'name')}
-                    className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 min-h-[36px] focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                  >
-                    <option value="newest">Newest First</option>
-                    <option value="price">Rent Price</option>
-                    <option value="name">Property Name</option>
-                  </select>
-
-                  <select
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                    className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 min-h-[36px] focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                  >
-                    <option value="desc">High to Low / Z-A</option>
-                    <option value="asc">Low to High / A-Z</option>
-                  </select>
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              {/* 4. Gender Dropdown (Balanced space with icon) */}
+              <div className="relative flex-1 lg:min-w-[130px]">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <select
+                  value={genderCategory}
+                  onChange={(e) => {
+                    setGenderCategory(e.target.value as GenderCategory | '');
+                    setCurrentPage(1);
+                  }}
+                  className="w-full text-xs pl-9 pr-8 py-2.5 rounded-lg border border-slate-200/90 bg-white text-slate-800 min-h-[44px] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] appearance-none cursor-pointer transition-all"
+                  aria-label="Filter by gender category"
+                >
+                  <option value="">Gender</option>
+                  <option value="coed">Co-Ed</option>
+                  <option value="boys">Boys</option>
+                  <option value="girls">Girls</option>
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+
+              {/* 5. More Filters Button (Aligned right) */}
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={handleClearFilters}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-900 px-3 py-2 min-h-[44px] transition-colors"
+                  onClick={() => setMoreFiltersOpen(!moreFiltersOpen)}
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px] transition-all ${
+                    moreFiltersOpen || availableOnly
+                      ? 'border-[#2563EB] bg-blue-50/60 text-[#2563EB]'
+                      : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                  aria-expanded={moreFiltersOpen}
                 >
-                  Reset
+                  <svg
+                    className="w-4 h-4 text-slate-600"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="4" y1="21" x2="4" y2="14" />
+                    <line x1="4" y1="10" x2="4" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12" y2="3" />
+                    <line x1="20" y1="21" x2="20" y2="16" />
+                    <line x1="20" y1="12" x2="20" y2="3" />
+                    <line x1="1" y1="14" x2="7" y2="14" />
+                    <line x1="9" y1="8" x2="15" y2="8" />
+                    <line x1="17" y1="16" x2="23" y2="16" />
+                  </svg>
+                  <span>More Filters</span>
+                  {availableOnly && (
+                    <span className="w-2 h-2 rounded-full bg-[#2563EB]" aria-label="Filters applied" />
+                  )}
                 </button>
-                <Button type="submit" variant="primary" size="sm">
-                  Apply Filters
-                </Button>
+
+                {/* More Filters Popover Panel */}
+                <AnimatePresence>
+                  {moreFiltersOpen && (
+                    <motion.div
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.18 }}
+                      className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-[0_12px_36px_rgb(0,0,0,0.1)] p-4 z-50 space-y-3"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                          Additional Filters
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMoreFiltersOpen(false)}
+                          className="text-slate-400 hover:text-slate-600 text-xs"
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <label className="flex items-center gap-2.5 text-xs text-slate-800 font-medium cursor-pointer py-1.5 hover:text-blue-600">
+                        <input
+                          type="checkbox"
+                          checked={availableOnly}
+                          onChange={(e) => setAvailableOnly(e.target.checked)}
+                          className="w-4 h-4 rounded text-[#2563EB] border-slate-300 focus:ring-[#2563EB]/20"
+                        />
+                        <span>Only with confirmed available beds</span>
+                      </label>
+
+                      <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAvailableOnly(false);
+                          }}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreFiltersOpen(false);
+                            setCurrentPage(1);
+                            void fetchProperties();
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-blue-700 shadow-2xs"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
+
+              {/* 6. Apply Button (Vibrant Blue Aligned Right) */}
+              <div>
+                <button
+                  type="submit"
+                  className="w-full lg:w-auto px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-semibold text-xs min-h-[44px] shadow-sm hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center"
+                >
+                  Apply
+                </button>
+              </div>
+
             </div>
           </div>
         </form>
 
-        {/* Results Counter & Saved Favorites Link */}
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>
-            Showing <strong className="text-slate-900">{properties.length}</strong> of{' '}
-            <strong className="text-slate-900">{total}</strong> verified accommodations
-          </span>
-          {isSignedIn && (
-            <Link
-              href="/workspace/saved"
-              className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1.5 min-h-[44px]"
-            >
-              <svg className="w-3.5 h-3.5 text-red-500 fill-current" viewBox="0 0 24 24">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-              </svg>
-              <span>Saved Spaces</span>
-              <span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-100">
-                {savedPropertyIds.size}
-              </span>
-            </Link>
-          )}
+        {/* Separate Compact Results Count, Sort & View Controls Row */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
+          {/* Results Count */}
+          <div className="text-xs sm:text-sm text-slate-500">
+            Showing <strong className="text-slate-900 font-semibold">{properties.length}</strong> of{' '}
+            <strong className="text-slate-900 font-semibold">{total}</strong> properties
+          </div>
+
+          {/* Right Controls: Sort & Grid/List View Toggle */}
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+            {/* Sort Dropdown */}
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-500 font-medium shrink-0">Sort by:</span>
+              <div className="relative">
+                <select
+                  value={currentSortCombined}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  className="text-xs font-semibold pl-3 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/20 appearance-none cursor-pointer min-h-[36px]"
+                  aria-label="Sort listings"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="name_asc">Name: A to Z</option>
+                  <option value="name_desc">Name: Z to A</option>
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-slate-400">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            {/* Grid & List View Toggle Buttons */}
+            <div className="flex items-center gap-1 p-0.5 rounded-lg border border-slate-200 bg-slate-50/80">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-md transition-colors ${
+                  viewMode === 'grid'
+                    ? 'bg-white text-[#2563EB] shadow-2xs'
+                    : 'text-slate-400 hover:text-slate-700'
+                }`}
+                aria-label="Grid view (3 columns)"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`p-1.5 rounded-md transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-white text-[#2563EB] shadow-2xs'
+                    : 'text-slate-400 hover:text-slate-700'
+                }`}
+                aria-label="List view"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="8" y1="6" x2="21" y2="6" strokeLinecap="round" />
+                  <line x1="8" y1="12" x2="21" y2="12" strokeLinecap="round" />
+                  <line x1="8" y1="18" x2="21" y2="18" strokeLinecap="round" />
+                  <line x1="3" y1="6" x2="3.01" y2="6" strokeLinecap="round" strokeWidth="3" />
+                  <line x1="3" y1="12" x2="3.01" y2="12" strokeLinecap="round" strokeWidth="3" />
+                  <line x1="3" y1="18" x2="3.01" y2="18" strokeLinecap="round" strokeWidth="3" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Saved Favorites Link */}
+            {isSignedIn && (
+              <Link
+                href="/workspace/saved"
+                className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline min-h-[36px]"
+              >
+                <svg className="w-3.5 h-3.5 text-red-500 fill-current" viewBox="0 0 24 24">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <span>Saved ({savedPropertyIds.size})</span>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-start justify-between shadow-xs">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-start justify-between shadow-2xs">
             <span className="font-medium">{error}</span>
             <button onClick={() => setError(null)} className="font-bold ml-2 text-red-600 hover:text-red-900">✕</button>
           </div>
         )}
 
-        {/* Property Grid: 3 cols desktop, 2 cols tablet, 1 col mobile */}
+        {/* Property Grid: Desktop 3 cols, Tablet 2 cols, Mobile 1 col */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="h-96 bg-white rounded-2xl border border-slate-200/80 animate-pulse p-4 space-y-4 shadow-[0_4px_20px_rgb(0,0,0,0.02)]">
-                <div className="w-full aspect-[16/10] bg-slate-100 rounded-xl" />
-                <div className="h-4 bg-slate-100 rounded w-2/3" />
-                <div className="h-3 bg-slate-100 rounded w-1/2" />
-                <div className="pt-6 border-t border-slate-100 flex justify-between">
-                  <div className="h-5 bg-slate-100 rounded w-1/3" />
-                  <div className="h-8 bg-slate-100 rounded-lg w-20" />
-                </div>
+              <div
+                key={n}
+                className="w-full aspect-[4/3] bg-slate-100 rounded-2xl border border-slate-200/80 animate-pulse relative overflow-hidden"
+              >
+                <div className="absolute top-3 left-3 w-28 h-6 bg-slate-200/70 rounded-full" />
+                <div className="absolute top-3 right-3 w-8 h-8 bg-slate-200/70 rounded-full" />
+                <div className="absolute bottom-3 left-3 w-32 h-7 bg-slate-200/70 rounded-full" />
+                <div className="absolute bottom-3 right-3 w-20 h-7 bg-slate-200/70 rounded-full" />
               </div>
             ))}
           </div>
@@ -429,152 +646,41 @@ export default function MarketplacePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
-            <h3 className="font-subheading text-slate-900 font-semibold">No Accommodations Found</h3>
-            <p className="font-description text-xs text-slate-500 max-w-sm mx-auto">
+            <h3 className="text-base font-semibold text-slate-900 font-heading">No Accommodations Found</h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
               No verified listings matched your filter criteria. Try broadening your city or resetting filters.
             </p>
             <div className="pt-2">
-              <Button onClick={handleClearFilters} variant="primary" size="sm">
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-semibold text-xs shadow-2xs transition-all"
+              >
                 Reset Filters
-              </Button>
+              </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {properties.map((prop) => {
-              const coverImg = prop.images.find((img) => img.isCover) || prop.images[0];
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6'
+                : 'flex flex-col gap-5 sm:gap-6'
+            }
+          >
+            {properties.map((prop, idx) => {
               const isSaved = savedPropertyIds.has(prop.id);
-
               return (
-                <Card
+                <PropertyCard
                   key={prop.id}
-                  variant="base"
-                  padding="none"
-                  rounded="card"
-                  className="h-full flex flex-col justify-between overflow-hidden hover:border-slate-300 hover:shadow-[0_12px_32px_rgb(0,0,0,0.08)] transition-all duration-200 group bg-white border-slate-200/80"
-                >
-                  <div>
-                    {/* Consistent 16:10 Media Container with Real Photography */}
-                    <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden border-b border-slate-100">
-                      {coverImg?.assetId ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={getMediaUrl(coverImg.assetId)}
-                          alt={prop.name}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-400">
-                          <svg className="w-12 h-12 stroke-[1.25]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                          </svg>
-                        </div>
-                      )}
-
-                      {/* Bookmark Favorite Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => handleToggleBookmark(e, prop.id)}
-                        disabled={savingId === prop.id}
-                        aria-label={isSaved ? 'Remove from favorites' : 'Save to favorites'}
-                        className="absolute top-3 right-3 w-9 h-9 rounded-lg bg-white/95 hover:bg-white text-slate-700 border border-slate-200/80 shadow-xs backdrop-blur-md flex items-center justify-center transition-all active:scale-95"
-                      >
-                        <svg
-                          className={`w-4 h-4 ${isSaved ? 'text-red-500 fill-current' : 'text-slate-400 hover:text-slate-600'}`}
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                          />
-                        </svg>
-                      </button>
-
-                      {/* Top Badges */}
-                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
-                        <span className="text-[10px] font-semibold px-2.5 py-1 rounded-md bg-white/95 text-slate-900 uppercase tracking-wider backdrop-blur-md border border-slate-200/70 shadow-xs">
-                          {formatPropertyType(prop.propertyType)}
-                        </span>
-                        <span className="text-[10px] font-semibold px-2.5 py-1 rounded-md bg-blue-50/95 text-blue-700 border border-blue-200/80 backdrop-blur-md capitalize">
-                          {prop.genderCategory}
-                        </span>
-                      </div>
-
-                      {/* Availability Pill */}
-                      <div className="absolute bottom-3 right-3 pointer-events-none">
-                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/95 text-slate-900 border border-slate-200/70 shadow-xs backdrop-blur-md">
-                          {prop.availability.availableBeds}/{prop.availability.totalBeds} Beds Free
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Content */}
-                    <div className="p-5 flex-1 flex flex-col justify-between space-y-3.5">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <h3 className="font-subheading text-base font-semibold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
-                            <Link href={`/marketplace/${prop.slug}`}>
-                              {prop.name}
-                            </Link>
-                          </h3>
-                        </div>
-
-                        <p className="text-xs text-slate-500 flex items-center gap-1.5 truncate font-medium">
-                          <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                          </svg>
-                          <span>{prop.locality}, {prop.city}</span>
-                        </p>
-
-                        {/* Amenities Chips */}
-                        {prop.amenities && prop.amenities.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 mt-3">
-                            {prop.amenities.slice(0, 3).map((amenity) => (
-                              <span
-                                key={amenity}
-                                className="text-[11px] font-medium bg-slate-50 border border-slate-200/80 text-slate-700 px-2 py-0.5 rounded-md"
-                              >
-                                {amenity}
-                              </span>
-                            ))}
-                            {prop.amenities.length > 3 && (
-                              <span className="text-[11px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-md border border-blue-100">
-                                +{prop.amenities.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer with Price and View Space CTA */}
-                  <div className="p-5 pt-0 border-t border-slate-100 mt-2 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">
-                        Starting Rent
-                      </span>
-                      <span className="text-sm font-bold text-slate-900">
-                        {formatMinorUnitsToInr(prop.pricing.minRentAmountMinor)}
-                        <span className="text-xs font-normal text-slate-500">/mo</span>
-                      </span>
-                    </div>
-
-                    <Button
-                      href={`/marketplace/${prop.slug}`}
-                      variant="primary"
-                      size="sm"
-                    >
-                      View Space
-                    </Button>
-                  </div>
-                </Card>
+                  property={prop}
+                  index={idx}
+                  priority={idx < 3}
+                  isSaved={isSaved}
+                  isSaving={savingId === prop.id}
+                  onToggleBookmark={handleToggleBookmark}
+                  viewMode={viewMode}
+                />
               );
             })}
           </div>
