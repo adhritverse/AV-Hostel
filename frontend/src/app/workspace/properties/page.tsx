@@ -415,7 +415,7 @@ export default function PropertiesListPage() {
                             <button
                               onClick={() => handlePublishProperty(prop.id)}
                               disabled={isActionBusy}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-[#2563EB] transition-colors disabled:opacity-50"
+                              className="text-xs font-semibold px-3.5 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
                             >
                               {isActionBusy ? 'Publishing...' : 'Publish to Marketplace'}
                             </button>

@@ -307,7 +307,7 @@ export default function NewPropertyPage() {
                         onClick={() => toggleAmenity(item)}
                         className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
                           isSelected
-                            ? 'bg-[#2563EB] text-[#2563EB] border-[#2563EB] font-semibold'
+                            ? 'bg-[#2563EB] text-white border-[#2563EB] font-semibold'
                             : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                         }`}
                       >

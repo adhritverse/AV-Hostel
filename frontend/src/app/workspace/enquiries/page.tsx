@@ -320,7 +320,7 @@ export default function EnquiriesWorkspacePage() {
                         setNewStatus(enq.status);
                         setResponseText(enq.response || '');
                       }}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#2563EB] text-[#2563EB] hover:bg-[#1D4ED8]"
+                      className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
                     >
                       Update Status / Reply
                     </button>

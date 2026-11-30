@@ -466,7 +466,7 @@ export default function InventoryBuilderPage() {
             <Card variant="base" padding="md" rounded="card" className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
+                  <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs">
                     1
                   </span>
                   <h2 className="text-sm font-bold text-[#102A43]">
@@ -555,7 +555,7 @@ export default function InventoryBuilderPage() {
               <Card variant="base" padding="md" rounded="card" className="space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
+                    <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs">
                       2
                     </span>
                     <h2 className="text-sm font-bold text-[#102A43]">
@@ -625,7 +625,7 @@ export default function InventoryBuilderPage() {
                           onClick={() => setSelectedFloorId(f.id)}
                           className={`text-xs px-3.5 py-1.5 rounded-lg border transition-all ${
                             isSelected
-                              ? 'bg-[#2563EB] text-[#2563EB] border-[#2563EB] font-bold'
+                              ? 'bg-[#2563EB] text-white border-[#2563EB] font-bold'
                               : 'bg-white text-[#172B4D] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                           }`}
                         >
@@ -645,7 +645,7 @@ export default function InventoryBuilderPage() {
                 <Card variant="base" padding="md" rounded="card" className="space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs">
                         3
                       </span>
                       <h2 className="text-sm font-bold text-[#102A43]">
@@ -770,7 +770,7 @@ export default function InventoryBuilderPage() {
                 <Card variant="base" padding="md" rounded="card" className="lg:col-span-2 space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-[#2563EB] flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs">
                         4
                       </span>
                       <h2 className="text-sm font-bold text-[#102A43]">
@@ -782,7 +782,7 @@ export default function InventoryBuilderPage() {
                       <button
                         type="button"
                         onClick={() => setShowAddBed(true)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#2563EB] text-[#2563EB] hover:bg-[#1D4ED8] transition-colors"
+                        className="text-xs font-semibold px-3.5 py-2 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
                       >
                         + Add Bed
                       </button>

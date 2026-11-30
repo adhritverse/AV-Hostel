@@ -309,7 +309,7 @@ export default function PropertyDetailPage() {
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 bg-white p-6 sm:p-8 rounded-3xl border border-[#E2E8F0] shadow-xs">
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#2563EB] text-[#2563EB] uppercase tracking-wider">
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#2563EB] text-white uppercase tracking-wider">
                 {property.propertyType}
               </span>
               <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] capitalize">

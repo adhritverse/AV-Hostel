@@ -155,7 +155,7 @@ export default function SavedPropertiesPage() {
 
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2563EB] text-[#2563EB] uppercase tracking-wider inline-block mb-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2563EB] text-white uppercase tracking-wider inline-block mb-1">
                         {prop.propertyType}
                       </span>
                       <h3 className="text-sm font-bold text-[#102A43] group-hover:text-[#2563EB] transition-colors truncate">
