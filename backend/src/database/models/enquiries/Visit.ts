@@ -26,7 +26,6 @@ const visitSchema = new Schema<IVisit>(
     enquiryId: {
       type: Schema.Types.ObjectId,
       ref: 'Enquiry',
-      index: true,
     },
     studentId: {
       type: Schema.Types.ObjectId,

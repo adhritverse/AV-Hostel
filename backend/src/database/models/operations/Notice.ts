@@ -98,7 +98,6 @@ const NoticeSchema = new Schema<INoticeDocument>(
     },
     expiresAt: {
       type: Date,
-      index: true,
     },
     attachments: [NoticeAttachmentSchema],
     createdBy: {

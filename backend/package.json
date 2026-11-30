@@ -14,6 +14,10 @@
     "migrate:cities:rollback": "tsx scripts/migrate-cities.ts --rollback",
     "backup:staging": "tsx scripts/backup-staging.ts",
     "restore:staging": "tsx scripts/restore-staging.ts",
+    "db:seed": "tsx src/database/seed/index.ts",
+    "db:seed:demo": "tsx src/database/seed/index.ts",
+    "db:seed:reset": "tsx src/database/seed/reset.ts",
+    "db:seed:module": "tsx src/database/seed/index.ts",
     "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "keywords": [],

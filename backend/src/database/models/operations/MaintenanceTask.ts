@@ -45,7 +45,6 @@ const MaintenanceTaskSchema = new Schema<IMaintenanceTaskDocument>(
     complaintId: {
       type: Schema.Types.ObjectId,
       ref: 'Complaint',
-      index: true,
     },
     roomId: {
       type: Schema.Types.ObjectId,
