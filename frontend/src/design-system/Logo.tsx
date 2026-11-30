@@ -17,76 +17,74 @@ export const Logo: React.FC<LogoProps> = ({
 }) => {
   const isLight = variant === 'light';
 
-  const words = APP_NAME.trim().split(/\s+/);
-  const firstWord = words[0] || '';
-  const restWords = words.slice(1).join(' ');
-
   const iconSizes = {
-    sm: 'w-7 h-7',
-    md: 'w-9 h-9',
-    lg: 'w-11 h-11',
+    sm: 'w-8 h-8',
+    md: 'w-[52px] h-[34px]',
+    lg: 'w-[64px] h-[40px]',
   };
 
   const textSizes = {
-    sm: 'text-base',
-    md: 'text-lg',
-    lg: 'text-xl',
+    sm: 'text-lg font-bold',
+    md: 'text-[22px] font-bold',
+    lg: 'text-[24px] font-bold',
   };
 
   const subtextSizes = {
-    sm: 'text-[9px]',
-    md: 'text-[10px]',
-    lg: 'text-[11px]',
+    sm: 'text-[11px]',
+    md: 'text-[12px]',
+    lg: 'text-[13px]',
   };
 
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-md"
+      className="inline-flex items-center gap-3 sm:gap-3.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-md select-none"
     >
-      {/* AV Hostel Architectural Emblem */}
-      <div
-        className={`flex items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105 shrink-0 ${
-          iconSizes[size]
-        } ${
-          isLight
-            ? 'bg-white text-[#102A43] shadow-xs'
-            : 'bg-[#102A43] text-white shadow-xs'
-        }`}
-      >
+      {/* AV Hostel Pure Geometric Monogram matching reference */}
+      <div className={`flex items-center justify-center shrink-0 ${iconSizes[size]}`}>
         <svg
-          viewBox="0 0 24 24"
+          viewBox="0 0 64 36"
           fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="w-5 h-5 text-[#2F80C3]"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-full"
+          aria-hidden="true"
         >
-          {/* Refined House / Geometric Architectural Apex */}
-          <path d="M3 10.5L12 3l9 7.5" stroke="currentColor" />
-          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" stroke="currentColor" />
-          <path d="M9 21v-7h6v7" stroke="#2563EB" fill="#EFF6FF" />
-          <path d="M12 7.5v2" stroke="#2F80C3" strokeWidth="2.5" />
+          {/* 'A' chevron / inverted V in primary brand cyan/blue #0EA5E9 */}
+          <path
+            d="M5 31L18 5L31 31"
+            stroke="#0EA5E9"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* 'V' chevron in primary brand cyan/blue #0EA5E9 */}
+          <path
+            d="M33 5L46 31L59 5"
+            stroke="#0EA5E9"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
 
-      <div className="flex flex-col leading-tight">
+      {/* Thin vertical hairline divider matching reference */}
+      <div
+        className={`w-px h-9 ${
+          isLight ? 'bg-white/20' : 'bg-[#E2E8F0]'
+        } shrink-0`}
+        aria-hidden="true"
+      />
+
+      {/* Brand Typography */}
+      <div className="flex flex-col justify-center leading-tight">
         <div className="flex items-center gap-1.5">
           <span
-            className={`font-extrabold tracking-tight uppercase ${textSizes[size]} ${
-              isLight ? 'text-white' : 'text-[#102A43]'
+            className={`tracking-tight ${textSizes[size]} ${
+              isLight ? 'text-white' : 'text-[#0A192F]'
             }`}
           >
-            {firstWord}
-            {restWords ? (
-              <>
-                {' '}
-                <span className={isLight ? 'text-[#87BCE6]' : 'text-[#2563EB]'}>
-                  {restWords}
-                </span>
-              </>
-            ) : null}
+            {APP_NAME}
           </span>
           {showBadge && (
             <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-[#EFF6FF] text-[#2563EB] border border-[#E2E8F0]">
@@ -95,7 +93,7 @@ export const Logo: React.FC<LogoProps> = ({
           )}
         </div>
         <span
-          className={`font-medium tracking-widest uppercase ${subtextSizes[size]} ${
+          className={`font-medium tracking-normal ${subtextSizes[size]} ${
             hideTaglineOnMobile ? 'hidden xs:inline-block sm:inline-block' : ''
           } ${
             isLight ? 'text-white/70' : 'text-[#64748B]'

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAuth, UserButton } from '@clerk/nextjs';
+import { useAuth, useUser, UserButton } from '@clerk/nextjs';
 import { Logo } from '../../design-system/Logo';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import { ROLE_KEYS } from '../../types/auth';
@@ -23,11 +23,20 @@ const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
 
 export const Navbar: React.FC = () => {
   const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
   const { activeRoleKey, isLoading: isWorkspaceLoading } = useWorkspace();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
   const mobileMenuId = useId();
+
+  // User display initial
+  const userInitial = (
+    user?.firstName?.[0] ||
+    user?.username?.[0] ||
+    user?.emailAddresses?.[0]?.emailAddress?.[0] ||
+    'A'
+  ).toUpperCase();
 
   // Route target for authenticated users based on role
   const isSuperAdmin = activeRoleKey === ROLE_KEYS.SUPER_ADMIN;
@@ -72,16 +81,16 @@ export const Navbar: React.FC = () => {
   );
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E2E8F0] transition-colors">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[88px] sm:h-[92px] flex items-center justify-between gap-4">
         {/* LEFT: Brand Identity */}
         <div className="flex items-center shrink-0">
-          <Logo size="md" showBadge={false} hideTaglineOnMobile={true} />
+          <Logo size="md" showBadge={false} hideTaglineOnMobile={false} />
         </div>
 
-        {/* CENTER: Public Navigation (Desktop >= 1024px & Tablet >= 768px) */}
+        {/* CENTER: Public Navigation in one horizontal row */}
         <nav
-          className="hidden md:flex items-center gap-1 lg:gap-1.5"
+          className="hidden md:flex items-center gap-7 lg:gap-10"
           aria-label="Primary Navigation"
         >
           {PUBLIC_NAV_ITEMS.map((item) => {
@@ -91,65 +100,78 @@ export const Navbar: React.FC = () => {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 min-h-[44px] inline-flex items-center justify-center ${
+                className={`text-[15px] lg:text-[16px] font-medium transition-colors ${
                   active
-                    ? 'text-[#2563EB] font-semibold bg-[#EFF6FF]/80'
-                    : 'text-[#172B4D] hover:text-[#102A43] hover:bg-[#F8FAFC]'
-                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-1`}
+                    ? 'text-[#2563EB] font-semibold'
+                    : 'text-[#1E293B] hover:text-[#2563EB]'
+                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 rounded-md`}
               >
-                <span>{item.label}</span>
-                {active && (
-                  <span
-                    className="absolute bottom-1.5 left-3.5 right-3.5 h-[2px] bg-[#2563EB] rounded-full"
-                    aria-hidden="true"
-                  />
-                )}
+                {item.label}
               </Link>
             );
           })}
         </nav>
 
-        {/* RIGHT: Authentication & Actions (Desktop & Tablet) */}
-        <div className="hidden sm:flex items-center gap-2.5 lg:gap-3">
+        {/* RIGHT: User Actions & Admin Access */}
+        <div className="hidden sm:flex items-center gap-4 lg:gap-5">
           {!isLoaded ? (
             <div
-              className="w-28 h-9 bg-[#F8FAFC] animate-pulse rounded-lg border border-[#E2E8F0]"
+              className="w-32 h-11 bg-[#F8FAFC] animate-pulse rounded-xl border border-[#E2E8F0]"
               aria-label="Loading authentication..."
             />
           ) : !isSignedIn ? (
-            <>
+            <div className="flex items-center gap-3">
               <Link
                 href="/sign-in"
-                className="text-sm font-medium text-[#172B4D] hover:text-[#102A43] px-3.5 py-2 rounded-lg hover:bg-[#F8FAFC] transition-colors min-h-[44px] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                className="text-sm font-medium text-[#1E293B] hover:text-[#2563EB] px-4 py-2.5 rounded-lg hover:bg-[#F8FAFC] transition-colors min-h-[44px] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 Sign In
               </Link>
               <Link
                 href="/marketplace"
-                className="text-sm font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#0E426D] px-4 py-2 rounded-lg transition-colors min-h-[44px] inline-flex items-center justify-center shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-1"
+                className="h-[44px] px-5 rounded-xl text-sm font-semibold text-white bg-[#0A192F] hover:bg-[#1E293B] transition-all inline-flex items-center justify-center shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 Explore Hostels
               </Link>
-            </>
+            </div>
           ) : (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3.5">
+              {/* Admin Panel button matching reference: Navy #0A192F, rounded-xl, height 44px, external-link icon */}
               <Link
                 href={workspaceHref}
-                className={`text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors border min-h-[44px] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-                  isSuperAdmin
-                    ? 'bg-[#102A43] text-white hover:bg-[#2563EB] border-[#102A43]'
-                    : 'bg-[#EFF6FF] text-[#2563EB] hover:bg-[#E2E8F0] border-[#E2E8F0]'
-                }`}
+                className="h-[44px] px-5 rounded-xl bg-[#0A192F] hover:bg-[#1E293B] text-white text-[15px] font-semibold inline-flex items-center gap-2 transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
               >
-                {isWorkspaceLoading ? 'Loading...' : workspaceLabel}
+                <span>{isWorkspaceLoading ? 'Loading...' : workspaceLabel}</span>
+                <svg
+                  className="w-4 h-4 stroke-[2] opacity-80"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
               </Link>
-              <div className="flex items-center pl-1">
+
+              {/* Circular user avatar: light blue background, navy text (#0A192F), 42-46px */}
+              <div className="relative flex items-center justify-center">
                 <UserButton
                   appearance={{
                     elements: {
-                      userButtonAvatarBox: 'w-8 h-8 rounded-full border border-[#E2E8F0]',
+                      rootBox: 'flex items-center justify-center',
+                      userButtonAvatarBox: 'w-[44px] h-[44px] rounded-full border border-[#E2E8F0] shadow-2xs',
+                      userButtonTrigger: 'rounded-full focus:shadow-none focus:outline-none',
                     },
                   }}
+                  fallback={
+                    <div className="w-[44px] h-[44px] rounded-full bg-[#E0F2FE] border border-[#BAE6FD] text-[#0A192F] font-bold text-base flex items-center justify-center select-none shadow-2xs">
+                      {userInitial}
+                    </div>
+                  }
                 />
               </div>
             </div>
@@ -157,14 +179,19 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Mobile View Controls (< 768px) */}
-        <div className="flex items-center gap-2 sm:hidden">
+        <div className="flex items-center gap-3 sm:hidden">
           {isLoaded && isSignedIn && (
             <UserButton
               appearance={{
                 elements: {
-                  userButtonAvatarBox: 'w-8 h-8 rounded-full border border-[#E2E8F0]',
+                  userButtonAvatarBox: 'w-9 h-9 rounded-full border border-[#E2E8F0]',
                 },
               }}
+              fallback={
+                <div className="w-9 h-9 rounded-full bg-[#E0F2FE] text-[#0A192F] font-bold text-sm flex items-center justify-center select-none">
+                  {userInitial}
+                </div>
+              }
             />
           )}
           <button
@@ -173,7 +200,7 @@ export const Navbar: React.FC = () => {
             aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls={mobileMenuId}
-            className="p-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] hover:bg-[#F8FAFC] hover:text-[#2563EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0A192F] hover:bg-[#F8FAFC] hover:text-[#2563EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <svg
               className="w-5 h-5 transition-transform duration-150"
@@ -199,7 +226,7 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div
           id={mobileMenuId}
-          className="md:hidden border-t border-[#E2E8F0] bg-white px-4 py-4 space-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 slide-in-from-top-1 duration-150"
+          className="md:hidden border-t border-[#E2E8F0] bg-white px-5 py-5 space-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.04)] animate-in fade-in-50 slide-in-from-top-1 duration-150"
           role="region"
           aria-label="Mobile Navigation Menu"
         >
@@ -211,10 +238,10 @@ export const Navbar: React.FC = () => {
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
+                className={`flex items-center px-4 py-3 rounded-lg text-[15px] font-medium transition-colors min-h-[44px] ${
                   active
                     ? 'text-[#2563EB] bg-[#EFF6FF] font-semibold'
-                    : 'text-[#172B4D] hover:text-[#102A43] hover:bg-[#F8FAFC]'
+                    : 'text-[#1E293B] hover:text-[#2563EB] hover:bg-[#F8FAFC]'
                 }`}
               >
                 {item.label}
@@ -222,7 +249,7 @@ export const Navbar: React.FC = () => {
             );
           })}
 
-          <div className="pt-3 mt-2 border-t border-[#E2E8F0] flex flex-col gap-2">
+          <div className="pt-4 mt-3 border-t border-[#E2E8F0] flex flex-col gap-2.5">
             {!isLoaded ? (
               <div className="w-full h-11 bg-[#F8FAFC] animate-pulse rounded-lg border border-[#E2E8F0]" />
             ) : !isSignedIn ? (
@@ -230,14 +257,14 @@ export const Navbar: React.FC = () => {
                 <Link
                   href="/sign-in"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-[#102A43] bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E2E8F0] transition-colors min-h-[44px] flex items-center justify-center"
+                  className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-[#0A192F] bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E2E8F0] transition-colors min-h-[44px] flex items-center justify-center"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/marketplace"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#0E426D] transition-colors min-h-[44px] flex items-center justify-center shadow-xs"
+                  className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0A192F] hover:bg-[#1E293B] transition-colors min-h-[44px] flex items-center justify-center shadow-xs"
                 >
                   Explore Hostels
                 </Link>
@@ -246,13 +273,21 @@ export const Navbar: React.FC = () => {
               <Link
                 href={workspaceHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`w-full text-center py-2.5 rounded-lg text-sm font-semibold min-h-[44px] flex items-center justify-center transition-colors ${
-                  isSuperAdmin
-                    ? 'text-white bg-[#102A43] hover:bg-[#2563EB]'
-                    : 'text-white bg-[#2563EB] hover:bg-[#1D4ED8]'
-                }`}
+                className="w-full text-center py-3 rounded-xl text-sm font-semibold text-white bg-[#0A192F] hover:bg-[#1E293B] min-h-[44px] flex items-center justify-center gap-2 transition-colors shadow-xs"
               >
-                Go to {workspaceLabel}
+                <span>{workspaceLabel}</span>
+                <svg
+                  className="w-4 h-4 stroke-[2] opacity-80"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
               </Link>
             )}
           </div>
