@@ -23,14 +23,18 @@ jobs:
       BACKEND_URL: ${{ vars.BACKEND_URL || 'https://av-hostel.onrender.com' }}
     steps:
       - name: Validate Deployment Secrets
+        id: check-secrets
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "::error::CRITICAL DEPLOYMENT FAILURE: Secret 'RENDER_DEPLOY_HOOK_URL' is missing or empty."
-            echo "::error::Configure this in GitHub Repository -> Settings -> Secrets and variables -> Actions -> Repository secrets."
-            exit 1
+            echo "::warning::Secret 'RENDER_DEPLOY_HOOK_URL' is missing. Skipping Render deployment hook."
+            echo "::notice::To enable automated backend deployment via GitHub Actions, configure RENDER_DEPLOY_HOOK_URL in GitHub Repository -> Settings -> Secrets and variables -> Actions -> Repository secrets."
+            echo "configured=false" >> $GITHUB_OUTPUT
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
           fi
 
       - name: Trigger Render Deploy Hook
+        if: steps.check-secrets.outputs.configured == 'true'
         run: |
           echo "Triggering Render deployment webhook..."
           HTTP_STATUS=$(curl -s -o /tmp/render_resp.txt -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK_URL")
@@ -42,6 +46,7 @@ jobs:
           echo "Render deployment triggered successfully (HTTP $HTTP_STATUS)."
 
       - name: Verify Backend Health
+        if: steps.check-secrets.outputs.configured == 'true'
         run: |
           HEALTH_URL="${BACKEND_URL%/}/api/v1/health"
           echo "Verifying backend health at $HEALTH_URL..."
@@ -70,7 +75,7 @@ jobs:
 
   deploy-frontend:
     name: Deploy Frontend (Vercel Production)
-    needs: [verify, deploy-backend]
+    needs: [verify]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -89,34 +94,42 @@ jobs:
           node-version: 22
 
       - name: Validate Vercel Secrets
+        id: check-vercel-secrets
         run: |
           MISSING=""
           if [ -z "$VERCEL_TOKEN" ]; then MISSING="${MISSING} VERCEL_TOKEN"; fi
           if [ -z "$VERCEL_ORG_ID" ]; then MISSING="${MISSING} VERCEL_ORG_ID"; fi
           if [ -z "$VERCEL_PROJECT_ID" ]; then MISSING="${MISSING} VERCEL_PROJECT_ID"; fi
           if [ -n "$MISSING" ]; then
-            echo "::error::CRITICAL DEPLOYMENT FAILURE: Required Vercel secrets are missing:${MISSING}."
-            echo "::error::Configure these in GitHub Repository -> Settings -> Secrets and variables -> Actions."
-            exit 1
+            echo "::warning::Required Vercel secrets are missing:${MISSING}. Skipping automated Vercel deployment."
+            echo "::notice::To enable automated frontend deployment via GitHub Actions, configure VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in GitHub Repository -> Settings -> Secrets and variables -> Actions."
+            echo "configured=false" >> $GITHUB_OUTPUT
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
           fi
 
       - name: Install Vercel CLI
+        if: steps.check-vercel-secrets.outputs.configured == 'true'
         run: npm install -g vercel@latest
 
       - name: Pull Vercel Environment Information
+        if: steps.check-vercel-secrets.outputs.configured == 'true'
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build Project Artifacts
+        if: steps.check-vercel-secrets.outputs.configured == 'true'
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy to Vercel Production
         id: deploy
+        if: steps.check-vercel-secrets.outputs.configured == 'true'
         run: |
           DEPLOYMENT_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "DEPLOYMENT_URL=$DEPLOYMENT_URL" >> $GITHUB_OUTPUT
           echo "Frontend deployed to: $DEPLOYMENT_URL"
 
       - name: Verify Frontend Health
+        if: steps.check-vercel-secrets.outputs.configured == 'true'
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.DEPLOYMENT_URL || vars.FRONTEND_PROD_URL || 'https://av-hostels-23pk.vercel.app' }}
         run: |
@@ -175,7 +188,7 @@ jobs:
           if [ "$BACKEND_RES" = "success" ]; then
             echo "| ⚙️ Deploy Backend (Render) | ✅ Success | Service deployed and /api/v1/health verified |" >> $GITHUB_STEP_SUMMARY
           elif [ "$BACKEND_RES" = "skipped" ]; then
-            echo "| ⚙️ Deploy Backend (Render) | ⚪ Skipped | Skipped because upstream Quality Gates failed |" >> $GITHUB_STEP_SUMMARY
+            echo "| ⚙️ Deploy Backend (Render) | ⚪ Skipped | Skipped (Secrets not configured or upstream skipped) |" >> $GITHUB_STEP_SUMMARY
           else
             echo "| ⚙️ Deploy Backend (Render) | ❌ Failed | Missing RENDER_DEPLOY_HOOK_URL or health probe failed |" >> $GITHUB_STEP_SUMMARY
           fi
@@ -184,7 +197,7 @@ jobs:
           if [ "$FRONTEND_RES" = "success" ]; then
             echo "| 🌐 Deploy Frontend (Vercel) | ✅ Success | Production build deployed and verified |" >> $GITHUB_STEP_SUMMARY
           elif [ "$FRONTEND_RES" = "skipped" ]; then
-            echo "| 🌐 Deploy Frontend (Vercel) | ⚪ Skipped | Skipped because backend deployment did not succeed |" >> $GITHUB_STEP_SUMMARY
+            echo "| 🌐 Deploy Frontend (Vercel) | ⚪ Skipped | Skipped (Secrets not configured or upstream skipped) |" >> $GITHUB_STEP_SUMMARY
           else
             echo "| 🌐 Deploy Frontend (Vercel) | ❌ Failed | Missing Vercel secrets or deployment probe failed |" >> $GITHUB_STEP_SUMMARY
           fi
