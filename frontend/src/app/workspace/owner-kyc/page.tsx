@@ -65,7 +65,8 @@ export default function OwnerKycReviewPage() {
         },
         activeRoleKey || undefined
       );
-      setOwners(res.items || []);
+      const items = Array.isArray(res) ? res : res.items || [];
+      setOwners(items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load owner KYC queue.');
     } finally {

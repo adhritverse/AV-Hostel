@@ -323,17 +323,36 @@ export class OwnerProfileService {
         const ownerUserIds = matchingProperties.map((p) => p.ownerId);
         filter.userId = { $in: ownerUserIds };
       } else if (scopeType === 'assigned_city' && scopeIds.length > 0) {
-        const cityRegex = buildCitiesRegex(scopeIds);
-        if (cityRegex) {
-          const matchingProperties = await PropertyModel.find({
-            city: cityRegex,
-            isDeleted: { $ne: true },
-          }).select('ownerId').lean();
-          const ownerUserIdsFromProps = matchingProperties.map((p) => p.ownerId);
-          filter.$or = [
-            { 'contact.city': cityRegex },
-            { userId: { $in: ownerUserIdsFromProps } },
-          ];
+        // Support both city names and city ObjectIds in scopeIds
+        const cityObjectIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        const matchedCities = await CityModel.find({ _id: { $in: cityObjectIds } }).select('name').lean();
+        const resolvedCityNames = matchedCities.map((c) => c.name);
+        const literalCityNames = scopeIds.filter((id) => !Types.ObjectId.isValid(id));
+        const allCityNames = Array.from(new Set([...literalCityNames, ...resolvedCityNames]));
+
+        const cityRegex = buildCitiesRegex(allCityNames);
+
+        const propFilter: Record<string, any> = { isDeleted: { $ne: true } };
+        const propOrConditions: Array<Record<string, any>> = [];
+        if (cityRegex) propOrConditions.push({ city: cityRegex });
+        if (cityObjectIds.length > 0) propOrConditions.push({ cityId: { $in: cityObjectIds } });
+        if (propOrConditions.length > 0) propFilter.$or = propOrConditions;
+
+        const matchingProperties = await PropertyModel.find(propFilter).select('ownerId').lean();
+        const ownerUserIdsFromProps = matchingProperties.map((p) => p.ownerId);
+
+        const orConditions: Array<Record<string, any>> = [];
+        if (cityRegex) orConditions.push({ 'contact.city': cityRegex });
+        if (cityObjectIds.length > 0) orConditions.push({ 'contact.cityId': { $in: cityObjectIds } });
+        if (ownerUserIdsFromProps.length > 0) orConditions.push({ userId: { $in: ownerUserIdsFromProps } });
+
+        if (orConditions.length > 0) {
+          filter.$or = orConditions;
+        } else {
+          // Assigned cities exist but no matching cities found in database
+          filter.userId = { $in: [] };
         }
       }
     }

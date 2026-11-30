@@ -198,7 +198,7 @@ export default function OwnerProfilePage() {
         if (!token) throw new Error('Authentication session required.');
 
         // 1. Get restricted signed parameters
-        const auth = await documentApi.getUploadSignature(
+        const authRes = await documentApi.getUploadSignature(
           token,
           {
             folder: 'owner_kyc_docs',
@@ -206,17 +206,30 @@ export default function OwnerProfilePage() {
           },
           activeRoleKey || undefined
         );
+        const auth = (authRes as any)?.uploadAuth || authRes;
         setUploadStatus('Uploading securely to Cloudinary...');
 
         // 2. Direct upload to Cloudinary
         const formData = new FormData();
         formData.append('file', selectedFile);
         formData.append('api_key', auth.apiKey);
-        formData.append('timestamp', auth.timestamp.toString());
+        formData.append('timestamp', String(auth.timestamp));
         formData.append('signature', auth.signature);
         formData.append('folder', auth.folder);
 
-        const cloudinaryUploadUrl = `https://api.cloudinary.com/v1_1/${auth.cloudName}/raw/upload`;
+        const authObj = auth as unknown as Record<string, unknown>;
+        if (authObj.accessMode === 'authenticated') {
+          formData.append('type', 'authenticated');
+        }
+        if (authObj.allowedFormats) {
+          formData.append('allowed_formats', String(authObj.allowedFormats));
+        }
+        if (authObj.publicId) {
+          formData.append('public_id', String(authObj.publicId));
+        }
+
+        const resourceType = (auth as any).resourceType || 'image';
+        const cloudinaryUploadUrl = `https://api.cloudinary.com/v1_1/${auth.cloudName}/${resourceType}/upload`;
         const cloudRes = await fetch(cloudinaryUploadUrl, {
           method: 'POST',
           body: formData,
@@ -638,11 +651,12 @@ export default function OwnerProfilePage() {
                     </div>
 
                     {docUploadMode === 'file' ? (
-                      <div>
+                      <div key="mode-file-upload">
                         <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Select Document (PDF, JPG, PNG up to 10MB) <span className="text-rose-500">*</span>
                         </label>
                         <input
+                          key="input-file-doc"
                           type="file"
                           accept=".pdf,.jpg,.jpeg,.png,.webp"
                           required
@@ -651,11 +665,12 @@ export default function OwnerProfilePage() {
                         />
                       </div>
                     ) : (
-                      <div>
+                      <div key="mode-manual-upload">
                         <label className="block text-xs font-semibold text-[#102A43] mb-1">
                           Asset ID / Cloudinary Reference <span className="text-rose-500">*</span>
                         </label>
                         <input
+                          key="input-manual-asset"
                           type="text"
                           required
                           value={newAssetId}
