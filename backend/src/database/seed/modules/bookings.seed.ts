@@ -26,6 +26,9 @@ export async function seedBookingsAndTenants(
   const primaryProp = propertiesResult.primaryProperty;
   const primaryBeds = propertiesResult.allBeds.filter((b) => b.propertyId.equals(primaryProp._id));
 
+  // Clean any existing demo allocations to ensure complete idempotency when run repeatedly across test suites
+  await AllocationModel.deleteMany({ propertyId: primaryProp._id });
+
   // We assign 8 students to Greenview to create diverse tenancy and booking scenarios:
   // Tenant 0-3: Active Checked-in Residents occupying beds
   // Tenant 4: Notice Period resident (moving out soon)

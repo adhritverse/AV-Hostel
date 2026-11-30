@@ -38,9 +38,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
   );
 
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: primaryAdmin._id, roleId: superAdminRole?._id },
+    { userId: primaryAdmin._id },
     {
-      $setOnInsert: {
+      $set: {
+        roleId: superAdminRole?._id,
         scopeType: 'platform_all',
         scopeIds: [],
         isActive: true,
@@ -64,9 +65,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     { upsert: true, new: true }
   );
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: pm1._id, roleId: platformManagerRole?._id },
+    { userId: pm1._id },
     {
       $set: {
+        roleId: platformManagerRole?._id,
         scopeType: 'assigned_city',
         scopeIds: ['Bengaluru'],
         isActive: true,
@@ -89,9 +91,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     { upsert: true, new: true }
   );
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: pm2._id, roleId: platformManagerRole?._id },
+    { userId: pm2._id },
     {
       $set: {
+        roleId: platformManagerRole?._id,
         scopeType: 'assigned_city',
         scopeIds: ['Indore'],
         isActive: true,
@@ -117,9 +120,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     { upsert: true, new: true }
   );
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: ownerUser1._id, roleId: ownerRole?._id },
+    { userId: ownerUser1._id },
     {
-      $setOnInsert: {
+      $set: {
+        roleId: ownerRole?._id,
         scopeType: 'owned_property',
         scopeIds: [],
         isActive: true,
@@ -163,9 +167,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     { upsert: true, new: true }
   );
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: ownerUser2._id, roleId: ownerRole?._id },
+    { userId: ownerUser2._id },
     {
-      $setOnInsert: {
+      $set: {
+        roleId: ownerRole?._id,
         scopeType: 'owned_property',
         scopeIds: [],
         isActive: true,
@@ -209,9 +214,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     { upsert: true, new: true }
   );
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: ownerUser3._id, roleId: ownerRole?._id },
+    { userId: ownerUser3._id },
     {
-      $setOnInsert: {
+      $set: {
+        roleId: ownerRole?._id,
         scopeType: 'owned_property',
         scopeIds: [],
         isActive: true,
@@ -322,9 +328,10 @@ export async function seedUsers(cityMap: Map<string, any>): Promise<SeededUsersR
     );
 
     await UserRoleAssignmentModel.findOneAndUpdate(
-      { userId: studentUser._id, roleId: studentRole?._id },
+      { userId: studentUser._id },
       {
-        $setOnInsert: {
+        $set: {
+          roleId: studentRole?._id,
           scopeType: 'own_record',
           scopeIds: [],
           isActive: true,

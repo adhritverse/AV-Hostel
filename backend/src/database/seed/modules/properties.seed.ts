@@ -375,9 +375,10 @@ export async function seedPropertiesAndInventory(
   const secondaryProperty = seededProperties[1];
 
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: users.propertyManagers[0]._id, roleId: pmWardenRole?._id },
+    { userId: users.propertyManagers[0]._id },
     {
       $set: {
+        roleId: pmWardenRole?._id,
         scopeType: 'assigned_property',
         scopeIds: [primaryProperty._id.toString(), secondaryProperty._id.toString()],
         isActive: true,
@@ -388,9 +389,10 @@ export async function seedPropertiesAndInventory(
 
   // Also assign warden Ramesh to primary property
   await UserRoleAssignmentModel.findOneAndUpdate(
-    { userId: users.wardens[0]._id, roleId: pmWardenRole?._id },
+    { userId: users.wardens[0]._id },
     {
       $set: {
+        roleId: pmWardenRole?._id,
         scopeType: 'assigned_property',
         scopeIds: [primaryProperty._id.toString()],
         isActive: true,
