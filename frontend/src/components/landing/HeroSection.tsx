@@ -2,188 +2,261 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { motion, useReducedMotion } from 'framer-motion';
 import { APP_NAME } from '../../config/site';
 
+interface FeatureItem {
+  readonly title: string;
+  readonly description: string;
+  readonly icon: React.ReactNode;
+  readonly iconBg: string;
+  readonly iconColor: string;
+}
+
+const FEATURES: readonly FeatureItem[] = [
+  {
+    title: 'Find the Right Stay',
+    description: 'Hostels, PGs, and co-living spaces curated for students.',
+    iconBg: 'bg-[#E0F2FE]',
+    iconColor: 'text-[#0284C7]',
+    icon: (
+      /* BedDouble Icon */
+      <svg
+        className="w-5 h-5 stroke-[1.75]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="M2 17v3M22 17v3M2 8v9h20V8M2 12h20M6 8a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4H6V8zm7 0a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4h-5V8z" />
+      </svg>
+    ),
+  },
+  {
+    title: 'Stay with Confidence',
+    description: 'Verified properties with secure and reliable access.',
+    iconBg: 'bg-[#CCFBF1]',
+    iconColor: 'text-[#0D9488]',
+    icon: (
+      /* ShieldCheck Icon */
+      <svg
+        className="w-5 h-5 stroke-[1.75]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="m9 12 2 2 4-4" />
+      </svg>
+    ),
+  },
+  {
+    title: 'Simple & Transparent',
+    description: 'Clear pricing, real availability, no hidden charges.',
+    iconBg: 'bg-[#DBEAFE]',
+    iconColor: 'text-[#2563EB]',
+    icon: (
+      /* Layers3 Icon */
+      <svg
+        className="w-5 h-5 stroke-[1.75]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="m22 12.5-8.58 3.91a2 2 0 0 1-1.66 0L2 12.5" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="m22 17.5-8.58 3.91a2 2 0 0 1-1.66 0L2 17.5" />
+      </svg>
+    ),
+  },
+];
+
 export const HeroSection: React.FC = () => {
+  const shouldReduceMotion = useReducedMotion();
+
+  // Entrance variants respecting prefers-reduced-motion
+  const leftContentVariants = {
+    initial: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 },
+    animate: { opacity: 1, y: 0 },
+  };
+
+  const illustrationVariants = {
+    initial: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 20 },
+    animate: { opacity: 1, scale: 1, y: 0 },
+  };
+
   return (
-    <section className="bg-[#F6FAFD] pt-8 sm:pt-12 lg:pt-14 pb-12 sm:pb-16 border-b border-[#E2E8F0] overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="relative w-full overflow-hidden bg-[#F6FAFD]">
+      {/* 1. Full Hero Background Image Asset */}
+      <div className="absolute inset-0 z-0 pointer-events-none select-none">
+        <Image
+          src="/images/av-hostel-hero-background.avif"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-90"
+        />
+      </div>
+
+      {/* 2. Main Hero Container (Max 1440px) */}
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-8 sm:pt-12 lg:pt-16 pb-8 sm:pb-12 flex flex-col justify-between">
         
-        {/* Main 2-Column Hero: Left Content & Right Diagonal/Curved Frame */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Two-Column Hero Row: Left ~43%, Right ~57% on desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           
-          {/* Left Content (approx 45% -> 5 cols on lg) */}
-          <div className="lg:col-span-5 space-y-6 lg:space-y-7 text-left z-10">
-            
-            {/* A. Verification Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0EA5E9]/10 border border-[#0EA5E9]/20 text-[#0A192F] select-none shadow-2xs">
+          {/* Left Column: Content (lg:col-span-5 -> ~42-43%) */}
+          <motion.div
+            initial={leftContentVariants.initial}
+            whileInView={leftContentVariants.animate}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{
+              duration: 0.7,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            className="lg:col-span-5 flex flex-col items-start text-left z-10"
+          >
+            {/* A. Verified Student Accommodations Badge */}
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, delay: 0.05, ease: 'easeOut' }}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E0F2FE]/90 border border-[#BAE6FD] text-[#0A192F] select-none shadow-[0_1px_2px_rgba(10,25,47,0.04)] backdrop-blur-xs whitespace-nowrap"
+            >
               <span className="w-4 h-4 rounded-full bg-[#14B8A6] flex items-center justify-center text-white shrink-0">
-                <svg className="w-2.5 h-2.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-2.5 h-2.5 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </span>
-              <span className="text-xs font-semibold tracking-wide text-[#0A192F]">
+              <span className="text-xs sm:text-[13px] font-semibold tracking-tight text-[#0A192F]">
                 Verified Student Accommodations
               </span>
-            </div>
+            </motion.div>
 
-            {/* B. Main Heading */}
-            <h1 className="font-sans font-extrabold text-[#0A192F] tracking-tight leading-[1.08] text-[38px] sm:text-[48px] lg:text-[60px] xl:text-[64px]">
-              Student Living,<br />
-              <span className="text-[#2563EB]">Made Simple.</span>
-            </h1>
+            {/* B. Main Heading with Fluid Typography clamp */}
+            <motion.h1
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.1, ease: 'easeOut' }}
+              className="mt-4 sm:mt-5 font-sans font-extrabold text-[#0A192F] tracking-[-0.04em] leading-[0.98] sm:leading-[1.02] lg:leading-[1.04]"
+              style={{
+                fontSize: 'clamp(2.35rem, 4.4vw + 0.5rem, 4.25rem)',
+              }}
+            >
+              Student Living,
+              <br />
+              <span className="bg-gradient-to-r from-[#2563EB] via-[#0EA5E9] to-[#14B8A6] bg-clip-text text-transparent">
+                Made Simple.
+              </span>
+            </motion.h1>
 
             {/* C. Supporting Description */}
-            <p className="text-sm sm:text-base text-[#1E293B] max-w-[540px] leading-[1.65] font-normal">
+            <motion.p
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.55, delay: 0.25, ease: 'easeOut' }}
+              className="mt-4 sm:mt-5 text-[15px] sm:text-[16px] lg:text-[17.5px] text-[#1E293B] max-w-[540px] leading-[1.65] font-normal"
+            >
               Discover verified hostels, PGs, and co-living spaces with real-time availability, transparent pricing, and trusted warden oversight across prime educational hubs.
-            </p>
+            </motion.p>
 
-            {/* D. Small Horizontal Accent Bar: Subtle blue to teal */}
-            <div className="pt-1">
-              <div className="w-24 h-1 rounded-full bg-gradient-to-r from-[#2563EB] via-[#0EA5E9] to-[#14B8A6]" />
+            {/* D. Small Horizontal Accent Bar: Width 120px, Height 4px */}
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scaleX: 0.8 }}
+              whileInView={{ opacity: 1, scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, delay: 0.35, ease: 'easeOut' }}
+              className="mt-5 sm:mt-6 origin-left"
+            >
+              <div className="w-[120px] h-1 rounded-full bg-gradient-to-r from-[#2563EB] via-[#0EA5E9] to-[#14B8A6]" />
+            </motion.div>
+          </motion.div>
+
+          {/* Right Column: 3D Architectural Scene (lg:col-span-7 -> ~57-58%) */}
+          <motion.div
+            initial={illustrationVariants.initial}
+            whileInView={illustrationVariants.animate}
+            viewport={{ once: true }}
+            transition={{
+              duration: 0.9,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="lg:col-span-7 relative flex items-center justify-center lg:justify-end w-full"
+          >
+            {/* Subtle Circular Background Accent (Non-competing, low opacity) */}
+            <div
+              className="absolute w-[300px] h-[300px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full pointer-events-none select-none z-0"
+              style={{
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+              }}
+              aria-hidden="true"
+            >
+              <div className="absolute inset-0 rounded-full border border-[#0EA5E9]/15 shadow-[0_0_24px_rgba(14,165,233,0.08)]" />
+              <div className="absolute inset-10 sm:inset-14 rounded-full border border-[#38BDF8]/10" />
             </div>
 
-          </div>
-
-          {/* Right Image Container (approx 55% -> 7 cols on lg) */}
-          <div className="lg:col-span-7 relative flex justify-center lg:justify-end">
-            {/* Inline SVG Definition for clipPath to ensure crisp resolution-independent curved boundary */}
-            <svg className="absolute w-0 h-0" aria-hidden="true" focusable="false">
-              <defs>
-                <clipPath id="hero-curved-frame" clipPathUnits="objectBoundingBox">
-                  {/*
-                    Smooth wave path matching the design reference:
-                    Top-left curve begins at ~ (0.24, 0).
-                    Curves down towards (0, 0.70).
-                    Rounds cleanly into the bottom corner (0.12, 1.0).
-                    Extends across bottom to (1.0, 1.0) and up to (1.0, 0).
-                  */}
-                  <path d="M 0.24,0 C 0.20,0 0.16,0.06 0.14,0.14 L 0.03,0.65 C 0.005,0.73 0,0.80 0,0.86 C 0,0.94 0.04,1 0.12,1 L 1,1 L 1,0 Z" />
-                </clipPath>
-              </defs>
-            </svg>
-
-            {/* Container for the curved frame on desktop, rounded on mobile */}
-            <div className="relative w-full max-w-[780px] aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] drop-shadow-[0_20px_40px_rgba(10,25,47,0.08)]">
-              
-              {/* Cyan decorative wave stroke on the upper-left curve */}
-              <svg 
-                className="absolute inset-0 w-full h-full pointer-events-none z-20 hidden lg:block overflow-visible"
-                viewBox="0 0 100 100" 
-                preserveAspectRatio="none"
-              >
-                {/* Outer soft cyan glow */}
-                <path
-                  d="M 24,0 C 20,0 16,6 14,14 L 3,65 C 0.5,73 0,80 0,86 C 0,94 4,100 12,100"
-                  fill="none"
-                  stroke="#0EA5E9"
-                  strokeWidth="2.5"
-                  strokeOpacity="0.4"
-                  strokeLinecap="round"
-                  className="filter blur-[2px]"
-                />
-                {/* Crisp primary cyan stroke matching reference */}
-                <path
-                  d="M 24,0 C 20,0 16,6 14,14 L 3,65 C 0.5,73 0,80 0,86 C 0,94 4,100 12,100"
-                  fill="none"
-                  stroke="url(#cyan-stroke-gradient)"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-                <defs>
-                  <linearGradient id="cyan-stroke-gradient" x1="24%" y1="0%" x2="0%" y2="86%">
-                    <stop offset="0%" stopColor="#0EA5E9" />
-                    <stop offset="60%" stopColor="#0284C7" />
-                    <stop offset="100%" stopColor="#14B8A6" />
-                  </linearGradient>
-                </defs>
-              </svg>
-
-              {/* Clipped image wrapper */}
-              <div 
-                className="relative w-full h-full overflow-hidden rounded-[24px] lg:rounded-none bg-white"
-                style={{
-                  clipPath: 'var(--hero-clip, none)',
-                }}
-              >
-                {/* Inject CSS variable for lg breakpoint so mobile remains clean rounded-2xl */}
-                <style jsx>{`
-                  @media (min-width: 1024px) {
-                    div {
-                      --hero-clip: url(#hero-curved-frame);
-                    }
-                  }
-                `}</style>
-
-                <Image
-                  src="/image.png"
-                  alt={`${APP_NAME} modern student accommodation hostel exterior building`}
-                  fill
-                  priority
-                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 58vw, 820px"
-                  className="object-cover object-center scale-[1.02] hover:scale-[1.04] transition-transform duration-700 ease-out"
-                />
-              </div>
+            {/* 3D Illustration Container - Max 720px, Contain Aspect Ratio Preserving All 3 Buildings */}
+            <div className="relative z-10 w-full max-w-[720px] aspect-[1672/941]">
+              <Image
+                src="/images/av-hostel-3d-models.avif"
+                alt={`${APP_NAME} architectural 3D illustration of verified student hostels, PGs, and co-living residences`}
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 720px"
+                className="object-contain object-center drop-shadow-[0_16px_32px_rgba(14,165,233,0.06)]"
+              />
             </div>
-          </div>
+          </motion.div>
 
         </div>
 
-        {/* Feature Highlights Below Hero */}
-        <div className="mt-12 sm:mt-16 pt-8 border-t border-[#E2E8F0]/80">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-            
-            {/* Feature 1: Find the Right Stay */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgb(0,0,0,0.02)] flex items-start gap-4 hover:border-[#0EA5E9]/40 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-[#0EA5E9]/10 text-[#0EA5E9] flex items-center justify-center shrink-0">
-                <svg className="w-6 h-6 stroke-[1.75]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[#0A192F] tracking-tight">
-                  Find the Right Stay
-                </h3>
-                <p className="text-xs text-[#1E293B]/80 leading-relaxed font-normal">
-                  Hostels, PGs, and co-living spaces curated for students.
-                </p>
-              </div>
+        {/* 3. Three Feature Highlights Section */}
+        <div className="mt-8 sm:mt-12 lg:mt-14 w-full">
+          <div className="bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl border border-[#E2E8F0]/90 shadow-[0_4px_20px_rgba(10,25,47,0.04)] px-5 py-5 sm:px-6 sm:py-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]/80">
+              {FEATURES.map((feature, idx) => (
+                <motion.div
+                  key={feature.title}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.5,
+                    delay: 0.1 * (idx + 1),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+                  className={`flex items-center gap-3.5 transition-shadow duration-200 rounded-lg p-2.5 sm:p-3 hover:bg-slate-50/50 ${
+                    idx === 0
+                      ? 'pb-4 md:pb-2.5 md:pr-6'
+                      : idx === 1
+                      ? 'py-4 md:py-2.5 md:px-6'
+                      : 'pt-4 md:pt-2.5 md:pl-6'
+                  }`}
+                >
+                  <div
+                    className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl ${feature.iconBg} ${feature.iconColor} flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]`}
+                  >
+                    {feature.icon}
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <h3 className="text-[14.5px] sm:text-[15px] font-bold text-[#0A192F] tracking-tight">
+                      {feature.title}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[#1E293B]/75 leading-[1.55] font-normal">
+                      {feature.description}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
             </div>
-
-            {/* Feature 2: Stay with Confidence */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgb(0,0,0,0.02)] flex items-start gap-4 hover:border-[#14B8A6]/40 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-[#14B8A6]/10 text-[#14B8A6] flex items-center justify-center shrink-0">
-                <svg className="w-6 h-6 stroke-[1.75]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[#0A192F] tracking-tight">
-                  Stay with Confidence
-                </h3>
-                <p className="text-xs text-[#1E293B]/80 leading-relaxed font-normal">
-                  Verified properties with secure and reliable access.
-                </p>
-              </div>
-            </div>
-
-            {/* Feature 3: Simple & Transparent */}
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[0_2px_12px_rgb(0,0,0,0.02)] flex items-start gap-4 hover:border-[#2563EB]/40 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
-                <svg className="w-6 h-6 stroke-[1.75]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[#0A192F] tracking-tight">
-                  Simple & Transparent
-                </h3>
-                <p className="text-xs text-[#1E293B]/80 leading-relaxed font-normal">
-                  Clear pricing, real availability, no hidden charges.
-                </p>
-              </div>
-            </div>
-
           </div>
         </div>
 

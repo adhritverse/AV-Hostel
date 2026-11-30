@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 :root {
+  /* AV Hostel Brand Color Palette */
+  --color-primary: #0EA5E9;
+  --color-secondary: #2563EB;
+  --color-accent: #14B8A6;
+  --color-hospital-bg: #F6FAFD;
+  --color-navy-dark: #0A192F;
+  --color-navy-light: #1E293B;
+
   /* AV Hostel Premium SaaS Design Tokens */
   --color-canvas: #FFFFFF;
   --color-main-bg: #F8FAFC;
