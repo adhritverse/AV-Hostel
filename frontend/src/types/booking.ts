@@ -25,6 +25,8 @@ export interface SanitizedBookingBed {
   id: string;
   bedCode: string;
   roomId: string;
+  roomNumber?: string;
+  sharingType?: string;
   rentAmountMinor: number;
   depositAmountMinor: number;
 }
@@ -88,9 +90,12 @@ export interface BookingListResponse {
 
 export interface CreateBookingPayload {
   propertyId: string;
+  roomId?: string;
   bedId: string;
   requestedStart: string;
   requestedEnd: string;
+  checkInDate?: string;
+  checkOutDate?: string;
   idempotencyKey?: string;
   enquiryId?: string;
   visitId?: string;

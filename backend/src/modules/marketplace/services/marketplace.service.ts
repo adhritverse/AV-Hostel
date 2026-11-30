@@ -315,6 +315,13 @@ export class MarketplaceService {
         availableBeds,
         rentAmountMinor: rentAmounts.length > 0 ? Math.min(...rentAmounts) : 0,
         depositAmountMinor: depositAmounts.length > 0 ? Math.min(...depositAmounts) : 0,
+        beds: roomBeds.map((b) => ({
+          id: b._id.toString(),
+          bedCode: b.bedCode,
+          status: b.status,
+          rentAmountMinor: b.rentAmountMinor,
+          depositAmountMinor: b.depositAmountMinor,
+        })),
       };
     });
 

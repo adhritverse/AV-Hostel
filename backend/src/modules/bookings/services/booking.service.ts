@@ -3,9 +3,11 @@ import { BookingModel, IBooking, BookingStatus } from '../../../database/models/
 import { BookingEventModel, IBookingEvent } from '../../../database/models/bookings/BookingEvent';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
+import { RoomModel } from '../../../database/models/inventory/Room';
 import { EnquiryModel } from '../../../database/models/enquiries/Enquiry';
 import { VisitModel } from '../../../database/models/enquiries/Visit';
 import { UserModel } from '../../../database/models/users/User';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
@@ -116,6 +118,8 @@ export class BookingService {
             id: bed._id ? bed._id.toString() : bed.id,
             bedCode: bed.bedCode,
             roomId: bed.roomId ? bed.roomId.toString() : '',
+            roomNumber: bed.roomNumber,
+            sharingType: bed.sharingType,
             rentAmountMinor: bed.rentAmountMinor,
             depositAmountMinor: bed.depositAmountMinor,
           }
@@ -141,32 +145,14 @@ export class BookingService {
     studentUserId: string,
     dto: CreateBookingDto
   ): Promise<SanitizedBooking> {
-    if (!Types.ObjectId.isValid(studentUserId) || !Types.ObjectId.isValid(dto.propertyId) || !Types.ObjectId.isValid(dto.bedId)) {
-      throw new Error('Invalid user, property, or bed identifier.');
+    if (!Types.ObjectId.isValid(studentUserId) || !Types.ObjectId.isValid(dto.propertyId)) {
+      throw new Error('Invalid user or property identifier.');
     }
 
     const studentObjId = new Types.ObjectId(studentUserId);
     const propObjId = new Types.ObjectId(dto.propertyId);
-    const bedObjId = new Types.ObjectId(dto.bedId);
 
-    // 1. Idempotency Check (SRS §7.5, §9.2)
-    if (dto.idempotencyKey) {
-      const existing = await BookingModel.findOne({
-        studentId: studentObjId,
-        idempotencyKey: dto.idempotencyKey,
-        isDeleted: { $ne: true },
-      });
-
-      if (existing) {
-        const [property, bed] = await Promise.all([
-          PropertyModel.findById(existing.propertyId).select('_id name slug city locality address').lean(),
-          BedModel.findById(existing.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
-        ]);
-        return this.sanitizeBooking(existing, property, bed);
-      }
-    }
-
-    // 2. Validate Target Property is active & verified on the public marketplace (SRS §3.1, §4.5)
+    // 1. Validate Target Property is active & verified on the public marketplace (SRS §3.1, §4.5)
     const property = await PropertyModel.findOne({
       _id: propObjId,
       isDeleted: { $ne: true },
@@ -176,18 +162,74 @@ export class BookingService {
       throw new IneligiblePropertyError('Bookings can only be submitted for active, verified marketplace properties.');
     }
 
-    // 3. Validate Target Bed exists, belongs to property, and is available (SRS §8.5, §9.1)
-    const bed = await BedModel.findOne({
-      _id: bedObjId,
-      isDeleted: { $ne: true },
-    }).lean();
+    // 2. Resolve Target Bed: by 24-char ObjectId OR by bedCode within property/room (SRS §8.5, §9.1)
+    let bed = null;
+    const isHexObjectId = /^[0-9a-fA-F]{24}$/.test(dto.bedId.trim());
+    if (isHexObjectId) {
+      bed = await BedModel.findOne({
+        _id: new Types.ObjectId(dto.bedId.trim()),
+        isDeleted: { $ne: true },
+      }).lean();
+    }
 
-    if (!bed || !bed.propertyId.equals(propObjId)) {
+    if (!bed) {
+      // Lookup by bedCode
+      const escapedCode = dto.bedId.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const query: Record<string, any> = {
+        propertyId: propObjId,
+        isDeleted: { $ne: true },
+        $or: [
+          { bedCode: dto.bedId.trim() },
+          { bedCode: new RegExp(`^${escapedCode}$`, 'i') },
+        ],
+      };
+      if (dto.roomId && Types.ObjectId.isValid(dto.roomId)) {
+        query.roomId = new Types.ObjectId(dto.roomId);
+      }
+      bed = await BedModel.findOne(query).lean();
+    }
+
+    if (!bed) {
+      throw new BedUnavailableError(`Selected bed "${dto.bedId}" was not found for this property.`);
+    }
+
+    const bedObjId = bed._id;
+
+    if (!bed.propertyId.equals(propObjId)) {
       throw new BedUnavailableError('Selected bed does not belong to the target property.');
     }
 
-    if (bed.status === 'maintenance' || bed.status === 'blocked') {
+    if (dto.roomId && Types.ObjectId.isValid(dto.roomId)) {
+      if (!bed.roomId.equals(new Types.ObjectId(dto.roomId))) {
+        throw new BedUnavailableError('Selected bed does not belong to the specified room.');
+      }
+    }
+
+    if (bed.status !== 'available') {
       throw new BedUnavailableError(`Selected bed is currently ${bed.status} and cannot be booked.`);
+    }
+
+    // 3. Idempotency Check (SRS §7.5, §9.2)
+    if (dto.idempotencyKey) {
+      const existing = await BookingModel.findOne({
+        studentId: studentObjId,
+        idempotencyKey: dto.idempotencyKey,
+        isDeleted: { $ne: true },
+      });
+
+      if (existing) {
+        const [prop, bRecord, roomRecord] = await Promise.all([
+          PropertyModel.findById(existing.propertyId).select('_id name slug city locality address').lean(),
+          BedModel.findById(existing.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
+          RoomModel.findById(bed.roomId).select('_id roomNumber sharingType capacity').lean(),
+        ]);
+        const bedWithRoom = bRecord ? {
+          ...bRecord,
+          roomNumber: roomRecord?.roomNumber,
+          sharingType: roomRecord?.sharingType,
+        } : undefined;
+        return this.sanitizeBooking(existing, prop, bedWithRoom);
+      }
     }
 
     // 4. Validate optional associations (Enquiry, Visit)
@@ -228,7 +270,7 @@ export class BookingService {
     }
 
     // 6. Concurrency & Overlapping Booking Conflict Prevention with Atomic Transaction (SRS §8.5, §9.2)
-    return await withTransaction(async (session) => {
+    const createdBooking = await withTransaction(async (session) => {
       // Concurrency lock strategy: Atomically acquire a write intent lock on the target Bed document
       // within the current transaction session. This forces MongoDB to sequence competing concurrent booking
       // transactions trying to reserve the exact same bed, preventing write-skew anomalies!
@@ -308,8 +350,35 @@ export class BookingService {
         },
       ];
 
-      return this.sanitizeBooking(booking, property, bed, undefined, timeline);
+      let bedWithRoom: any = bed;
+      if (bed && bed.roomId) {
+        const roomDoc = await RoomModel.findById(bed.roomId)
+          .select('_id roomNumber sharingType capacity')
+          .session(session)
+          .lean();
+        if (roomDoc) {
+          bedWithRoom = {
+            ...bed,
+            roomNumber: roomDoc.roomNumber,
+            sharingType: roomDoc.sharingType,
+          };
+        }
+      }
+
+      return this.sanitizeBooking(booking, property, bedWithRoom, undefined, timeline);
     });
+
+    // Notify hostel owner of the new booking request
+    void NotificationService.notifyUser(
+      property.ownerId,
+      'booking_request',
+      'New Booking Request Received',
+      `A new bed reservation was submitted for ${property.name} (Bed: ${bed.bedCode}). Move-in: ${requestedStart.toISOString().split('T')[0]}.`,
+      'booking',
+      createdBooking.id
+    );
+
+    return createdBooking;
   }
 
   /**
@@ -441,8 +510,24 @@ export class BookingService {
       UserModel.find({ _id: { $in: studentIds } }).select('_id displayName email phone').lean(),
     ]);
 
+    const roomIds = Array.from(new Set(beds.map((b) => (b.roomId ? b.roomId.toString() : '')).filter(Boolean)));
+    const rooms = await RoomModel.find({ _id: { $in: roomIds } }).select('_id roomNumber sharingType capacity').lean();
+    const roomMap = new Map(rooms.map((r) => [r._id.toString(), r]));
+
     const propMap = new Map(properties.map((p) => [p._id.toString(), p]));
-    const bedMap = new Map(beds.map((b) => [b._id.toString(), b]));
+    const bedMap = new Map(
+      beds.map((b) => {
+        const rm = b.roomId ? roomMap.get(b.roomId.toString()) : undefined;
+        return [
+          b._id.toString(),
+          {
+            ...b,
+            roomNumber: rm?.roomNumber,
+            sharingType: rm?.sharingType,
+          },
+        ];
+      })
+    );
     const studentMap = new Map(students.map((s) => [s._id.toString(), s]));
 
     const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
@@ -537,6 +622,18 @@ export class BookingService {
       BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
+    let bedWithRoom = bed as any;
+    if (bed && bed.roomId) {
+      const room = await RoomModel.findById(bed.roomId).select('_id roomNumber sharingType capacity').lean();
+      if (room) {
+        bedWithRoom = {
+          ...bed,
+          roomNumber: room.roomNumber,
+          sharingType: room.sharingType,
+        };
+      }
+    }
+
     const timeline: SanitizedBookingEvent[] = rawEvents.map((e) => ({
       id: e._id.toString(),
       bookingId: e.bookingId.toString(),
@@ -552,7 +649,7 @@ export class BookingService {
     return this.sanitizeBooking(
       booking as unknown as IBooking,
       property,
-      bed,
+      bedWithRoom,
       isStudentCaller ? undefined : student,
       timeline
     );
@@ -686,6 +783,18 @@ export class BookingService {
       BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
+    let bedWithRoom = bed as any;
+    if (bed && bed.roomId) {
+      const room = await RoomModel.findById(bed.roomId).select('_id roomNumber sharingType capacity').lean();
+      if (room) {
+        bedWithRoom = {
+          ...bed,
+          roomNumber: room.roomNumber,
+          sharingType: room.sharingType,
+        };
+      }
+    }
+
     const timeline: SanitizedBookingEvent[] = rawEvents.map((e) => ({
       id: e._id.toString(),
       bookingId: e.bookingId.toString(),
@@ -696,7 +805,28 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
-    return this.sanitizeBooking(booking, property, bed, student, timeline);
+    // Notify student of owner decision
+    if (dto.decision === 'accept') {
+      void NotificationService.notifyUser(
+        booking.studentId,
+        'booking_confirmed',
+        'Booking Request Accepted',
+        `Your reservation request for ${property.name} (Bed: ${bed?.bedCode || 'Reserved'}) has been accepted by the hostel owner!`,
+        'booking',
+        booking._id
+      );
+    } else {
+      void NotificationService.notifyUser(
+        booking.studentId,
+        'booking_cancelled',
+        'Booking Request Rejected',
+        `Your reservation request for ${property.name} was rejected${dto.reason ? ': ' + dto.reason : '.'}`,
+        'booking',
+        booking._id
+      );
+    }
+
+    return this.sanitizeBooking(booking, property, bedWithRoom, student, timeline);
   }
 
   /**
@@ -797,6 +927,18 @@ export class BookingService {
       BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
+    let bedWithRoom = bed as any;
+    if (bed && bed.roomId) {
+      const room = await RoomModel.findById(bed.roomId).select('_id roomNumber sharingType capacity').lean();
+      if (room) {
+        bedWithRoom = {
+          ...bed,
+          roomNumber: room.roomNumber,
+          sharingType: room.sharingType,
+        };
+      }
+    }
+
     const timeline: SanitizedBookingEvent[] = rawEvents.map((e) => ({
       id: e._id.toString(),
       bookingId: e.bookingId.toString(),
@@ -807,12 +949,22 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
+    // Notify owner that student finalized/confirmed booking
+    void NotificationService.notifyUser(
+      booking.ownerId,
+      'booking_confirmed',
+      'Booking Confirmed by Resident',
+      `Student has finalized and confirmed their reservation for ${property?.name || 'Property'}.`,
+      'booking',
+      booking._id
+    );
+
     const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
 
     return this.sanitizeBooking(
       booking,
       property,
-      bed,
+      bedWithRoom,
       isStudentCaller ? undefined : student,
       timeline
     );
@@ -898,6 +1050,18 @@ export class BookingService {
       BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
+    let bedWithRoom = bed as any;
+    if (bed && bed.roomId) {
+      const room = await RoomModel.findById(bed.roomId).select('_id roomNumber sharingType capacity').lean();
+      if (room) {
+        bedWithRoom = {
+          ...bed,
+          roomNumber: room.roomNumber,
+          sharingType: room.sharingType,
+        };
+      }
+    }
+
     const timeline: SanitizedBookingEvent[] = rawEvents.map((e) => ({
       id: e._id.toString(),
       bookingId: e.bookingId.toString(),
@@ -908,12 +1072,22 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
+    // Notify owner that student finalized/confirmed booking
+    void NotificationService.notifyUser(
+      booking.ownerId,
+      'booking_confirmed',
+      'Booking Confirmed by Resident',
+      `Student has finalized and confirmed their reservation for ${property?.name || 'Property'}.`,
+      'booking',
+      booking._id
+    );
+
     const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
 
     return this.sanitizeBooking(
       booking,
       property,
-      bed,
+      bedWithRoom,
       isStudentCaller ? undefined : student,
       timeline
     );

@@ -57,6 +57,14 @@ export interface MarketplaceListResponse {
   pagination: MarketplacePaginationInfo;
 }
 
+export interface MarketplaceBedPreview {
+  id: string;
+  bedCode: string;
+  status: string;
+  rentAmountMinor: number;
+  depositAmountMinor: number;
+}
+
 export interface MarketplaceRoomDetail {
   roomId: string;
   roomNumber: string;
@@ -67,6 +75,7 @@ export interface MarketplaceRoomDetail {
   availableBeds: number;
   rentAmountMinor: number;
   depositAmountMinor: number;
+  beds?: MarketplaceBedPreview[];
 }
 
 export interface MarketplacePropertyDetail {

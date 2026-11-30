@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
+import Link from 'next/link';
 import { Navbar } from '../../../components/navigation/Navbar';
 import { Footer } from '../../../components/landing/Footer';
 import { marketplaceApi } from '../../../lib/marketplace-api';
@@ -13,6 +13,7 @@ import { bookingApi } from '../../../lib/booking-api';
 import { formatMinorUnitsToInr } from '../../../lib/format';
 import {
   MarketplacePropertyDetail,
+  MarketplaceBedPreview,
 } from '../../../types/marketplace';
 import { Card } from '../../../design-system/Card';
 import { Button } from '../../../design-system/Button';
@@ -52,7 +53,29 @@ export default function PropertyDetailPage() {
   const [bookingStart, setBookingStart] = useState('');
   const [bookingEnd, setBookingEnd] = useState('');
   const [bookingNotes, setBookingNotes] = useState('');
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+
+  const currentRoom = useMemo(() => {
+    return property?.inventorySummary.roomConfigurations.find(
+      (r) => r.roomId === selectedRoomId
+    );
+  }, [property, selectedRoomId]);
+
+  const availableBeds = useMemo(() => {
+    return (currentRoom?.beds || []).filter((b: MarketplaceBedPreview) => b.status === 'available');
+  }, [currentRoom]);
+
+  // When room changes, default to the first available bed
+  useEffect(() => {
+    if (availableBeds.length > 0) {
+      if (!availableBeds.some((b: MarketplaceBedPreview) => b.id === bookingBedId)) {
+        setBookingBedId(availableBeds[0].id);
+      }
+    } else {
+      setBookingBedId('');
+    }
+  }, [availableBeds, bookingBedId]);
 
   const loadProperty = useCallback(async () => {
     if (!slug) return;
@@ -197,28 +220,27 @@ export default function PropertyDetailPage() {
       return;
     }
     if (!property?.id || !bookingBedId.trim() || !bookingStart || !bookingEnd) {
-      alert('Please specify the bed ID and both start and end reservation dates.');
+      setBookingError('Please select a room, an available bed, and your stay dates.');
       return;
     }
 
-    const startDate = new Date(bookingStart);
-    const endDate = new Date(bookingEnd);
-    if (endDate.getTime() <= startDate.getTime()) {
-      alert('Reservation end date must be strictly after the start date.');
+    if (bookingEnd <= bookingStart) {
+      setBookingError('Check-out date must be strictly after check-in date.');
       return;
     }
 
     setIsSubmittingBooking(true);
-    setError(null);
+    setBookingError(null);
     try {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
 
       await bookingApi.createBooking(token, {
         propertyId: property.id,
+        roomId: selectedRoomId || undefined,
         bedId: bookingBedId.trim(),
-        requestedStart: startDate.toISOString(),
-        requestedEnd: endDate.toISOString(),
+        requestedStart: bookingStart,
+        requestedEnd: bookingEnd,
         notes: bookingNotes.trim() || undefined,
       });
 
@@ -227,10 +249,16 @@ export default function PropertyDetailPage() {
       setBookingStart('');
       setBookingEnd('');
       setBookingNotes('');
-      setSuccessBanner('Booking request submitted! The owner will review your reservation.');
+      setSuccessBanner('Booking request submitted! The hostel owner will review your reservation.');
       router.push('/workspace/bookings');
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to create booking.');
+    } catch (err: any) {
+      let message = err instanceof Error ? err.message : 'Failed to submit booking request.';
+      if (err?.details && Array.isArray(err.details) && err.details.length > 0) {
+        message = err.details
+          .map((d: any) => `${d.field ? d.field + ': ' : ''}${d.message}`)
+          .join(' • ');
+      }
+      setBookingError(message);
     } finally {
       setIsSubmittingBooking(false);
     }
@@ -346,7 +374,10 @@ export default function PropertyDetailPage() {
             </button>
 
             <Button
-              onClick={() => setShowBookingModal(true)}
+              onClick={() => {
+                setBookingError(null);
+                setShowBookingModal(true);
+              }}
               variant="primary"
               size="md"
             >
@@ -552,7 +583,10 @@ export default function PropertyDetailPage() {
               {/* CTAs */}
               <div className="space-y-3">
                 <Button
-                  onClick={() => setShowBookingModal(true)}
+                  onClick={() => {
+                    setBookingError(null);
+                    setShowBookingModal(true);
+                  }}
                   variant="primary"
                   size="lg"
                   className="w-full text-center justify-center font-bold"
@@ -732,6 +766,22 @@ export default function PropertyDetailPage() {
               </button>
             </div>
 
+            {bookingError && (
+              <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs flex items-start justify-between">
+                <div>
+                  <strong className="font-bold block mb-0.5">Booking Validation Notice</strong>
+                  <span>{bookingError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingError(null)}
+                  className="font-bold ml-2 text-rose-600 hover:text-rose-900"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             <form onSubmit={handleSubmitBooking} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-[#102A43] mb-1">
@@ -739,13 +789,16 @@ export default function PropertyDetailPage() {
                 </label>
                 <select
                   value={selectedRoomId}
-                  onChange={(e) => setSelectedRoomId(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
+                  onChange={(e) => {
+                    setSelectedRoomId(e.target.value);
+                    setBookingError(null);
+                  }}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43] font-medium"
                 >
                   {property.inventorySummary.roomConfigurations.map((r) => (
                     <option key={r.roomId} value={r.roomId}>
                       Room {r.roomNumber} ({r.sharingType || `${r.capacity}-Sharing`}) —{' '}
-                      {formatMinorUnitsToInr(r.rentAmountMinor)}/mo
+                      {formatMinorUnitsToInr(r.rentAmountMinor)}/mo ({r.availableBeds} beds available)
                     </option>
                   ))}
                 </select>
@@ -753,19 +806,54 @@ export default function PropertyDetailPage() {
 
               <div>
                 <label className="block text-xs font-bold text-[#102A43] mb-1">
-                  Bed Identifier / Code <span className="text-rose-500">*</span>
+                  Select Available Bed <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={bookingBedId}
-                  onChange={(e) => setBookingBedId(e.target.value)}
-                  placeholder="e.g. 24-character Bed ObjectId"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] font-mono text-[#102A43]"
-                />
-                <span className="text-[10px] text-[#64748B] block mt-1">
-                  Provide the target Bed ID from your preferred room configuration.
-                </span>
+                {availableBeds.length > 0 ? (
+                  <div className="space-y-2">
+                    <select
+                      value={bookingBedId}
+                      onChange={(e) => {
+                        setBookingBedId(e.target.value);
+                        setBookingError(null);
+                      }}
+                      required
+                      className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white font-semibold text-[#102A43] focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+                    >
+                      {availableBeds.map((b: MarketplaceBedPreview) => (
+                        <option key={b.id} value={b.id}>
+                          Bed {b.bedCode} — {formatMinorUnitsToInr(b.rentAmountMinor)}/mo (Available)
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {availableBeds.map((b: MarketplaceBedPreview) => {
+                        const isSelected = bookingBedId === b.id;
+                        return (
+                          <button
+                            type="button"
+                            key={b.id}
+                            onClick={() => {
+                              setBookingBedId(b.id);
+                              setBookingError(null);
+                            }}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
+                              isSelected
+                                ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
+                                : 'bg-[#F8FAFC] text-[#102A43] border-[#E2E8F0] hover:bg-slate-100'
+                            }`}
+                          >
+                            🛏️ Bed {b.bedCode}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                    ⚠️ No available beds in Room {currentRoom?.roomNumber || 'selected'}. Please choose another room above.
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -777,7 +865,10 @@ export default function PropertyDetailPage() {
                     type="date"
                     required
                     value={bookingStart}
-                    onChange={(e) => setBookingStart(e.target.value)}
+                    onChange={(e) => {
+                      setBookingStart(e.target.value);
+                      setBookingError(null);
+                    }}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   />
                 </div>
@@ -790,7 +881,11 @@ export default function PropertyDetailPage() {
                     type="date"
                     required
                     value={bookingEnd}
-                    onChange={(e) => setBookingEnd(e.target.value)}
+                    onChange={(e) => {
+                      setBookingEnd(e.target.value);
+                      setBookingError(null);
+                    }}
+                    min={bookingStart || undefined}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#102A43]"
                   />
                 </div>
@@ -818,8 +913,13 @@ export default function PropertyDetailPage() {
                 >
                   Cancel
                 </button>
-                <Button type="submit" variant="primary" size="sm" disabled={isSubmittingBooking}>
-                  {isSubmittingBooking ? 'Submitting...' : 'Submit Booking Request'}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={isSubmittingBooking || availableBeds.length === 0 || !bookingBedId}
+                >
+                  {isSubmittingBooking ? 'Submitting Reservation...' : 'Submit Booking Request'}
                 </Button>
               </div>
             </form>

@@ -13,6 +13,8 @@ export interface SanitizedBookingBed {
   id: string;
   bedCode: string;
   roomId: string;
+  roomNumber?: string;
+  sharingType?: string;
   rentAmountMinor: number;
   depositAmountMinor: number;
 }
