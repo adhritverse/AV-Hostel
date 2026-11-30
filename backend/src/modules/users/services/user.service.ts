@@ -13,6 +13,7 @@ import {
 } from '../../access-control/services/access-control.service';
 import { UpdateProfileDto } from '../validation/me.validation';
 import { SanitizedUser, WorkspaceSummary } from '../types';
+import { TenantService } from '../../tenants/services/tenant.service';
 
 export class IdentityConflictError extends Error {
   public readonly code = 'IDENTITY_CONFLICT';
@@ -104,6 +105,11 @@ export class UserService {
               (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
           }
           await existingByEmail.save();
+          try {
+            await TenantService.reconcileUserTenancies(existingByEmail);
+          } catch (reconcileErr) {
+            console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+          }
           return existingByEmail;
         }
       }
@@ -161,6 +167,12 @@ export class UserService {
     } else {
       user.lastSeenAt = new Date();
       await user.save();
+    }
+
+    try {
+      await TenantService.reconcileUserTenancies(user);
+    } catch (reconcileErr) {
+      console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
     }
 
     return user;

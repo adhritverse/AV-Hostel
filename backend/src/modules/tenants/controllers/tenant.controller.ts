@@ -38,8 +38,12 @@ export class TenantController {
       sendSuccess(
         res,
         {
-          message: 'Tenant record created successfully.',
+          message: tenant.accountLinked
+            ? 'Tenant record created and linked to existing AV Hostel account.'
+            : 'Tenant record created. Account invitation generated.',
           tenant,
+          accountLinked: tenant.accountLinked,
+          invitationStatus: tenant.invitationStatus,
         },
         201
       );
@@ -162,6 +166,34 @@ export class TenantController {
         return;
       }
 
+      if (error instanceof UnauthorizedTenantAccessError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/tenants/my-stay
+   * Retrieve the authenticated student's tenancy stay, room/bed allocation, invoices, and notices.
+   */
+  public static async getMyStay(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const userContext = req.userContext;
+      if (!userContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
+        return;
+      }
+
+      const myStay = await TenantService.getMyStay(userContext);
+      sendSuccess(res, myStay, 200);
+    } catch (error) {
       if (error instanceof UnauthorizedTenantAccessError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
         return;

@@ -359,10 +359,12 @@ export async function seedPropertiesAndInventory(
                   propertyId: property._id,
                   roomId: room._id,
                   bedCode: code,
+                  isDeleted: false,
+                },
+                $set: {
                   status: 'available',
                   rentAmountMinor: rm.rent,
                   depositAmountMinor: rm.deposit,
-                  isDeleted: false,
                 },
               },
               { upsert: true, new: true }

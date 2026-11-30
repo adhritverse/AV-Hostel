@@ -18,6 +18,8 @@ import {
 } from '../../../types/allocation';
 import { SanitizedTenant } from '../../../types/tenant';
 import { Property, Bed, Room } from '../../../types/property';
+import { ROLE_KEYS } from '../../../types/auth';
+import { StudentMyStayView } from '../../../components/dashboard/StudentMyStayView';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
@@ -453,6 +455,14 @@ function AllocationsContent() {
     setPropertyFilter('all');
     setSearchQuery('');
   };
+
+  // Student / Resident View
+  if (
+    activeRoleKey === ROLE_KEYS.STUDENT_TENANT ||
+    (!canManage && activeRoleKey !== ROLE_KEYS.SUPER_ADMIN && activeRoleKey !== ROLE_KEYS.PLATFORM_MANAGER)
+  ) {
+    return <StudentMyStayView />;
+  }
 
   return (
     <div className="space-y-6">

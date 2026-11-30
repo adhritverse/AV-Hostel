@@ -37,6 +37,9 @@ tenantRouter.get(
   TenantController.listTenants
 );
 
+// Get My Stay: Student / resident active stay and bed allocation details
+tenantRouter.get('/my-stay', TenantController.getMyStay);
+
 // Get Tenant Detail: Scoped staff; student own profile subset (SRS Table 23)
 tenantRouter.get(
   '/:id',

@@ -6,6 +6,7 @@ import { BedModel } from '../../../database/models/inventory/Bed';
 import { RoomModel } from '../../../database/models/inventory/Room';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { BookingModel } from '../../../database/models/bookings/Booking';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
@@ -282,6 +283,17 @@ export class AllocationService {
         });
       } catch {
         // Non-fatal
+      }
+
+      if (tenant.userId) {
+        void NotificationService.notifyUser(
+          tenant.userId,
+          'booking',
+          'Bed Allocation Assigned',
+          `You have been allocated a bed at ${property.name}. Check-in scheduled for ${new Date(dto.startDate).toLocaleDateString()}.`,
+          'allocation',
+          allocation._id
+        );
       }
 
       return this.sanitizeAllocation(allocation, bed, tenant);
@@ -608,6 +620,17 @@ export class AllocationService {
         BedModel.findById(currentAlloc.bedId).session(session).lean(),
         TenantModel.findById(currentAlloc.tenantId).session(session).lean(),
       ]);
+
+      if (tenant?.userId) {
+        void NotificationService.notifyUser(
+          tenant.userId,
+          'booking',
+          'Check-out Completed',
+          `Your check-out from ${property.name} has been processed.`,
+          'allocation',
+          currentAlloc._id
+        );
+      }
 
       return this.sanitizeAllocation(currentAlloc, bed, tenant);
     });

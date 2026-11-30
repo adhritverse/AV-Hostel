@@ -87,6 +87,23 @@ export async function connectDatabase(customUri?: string): Promise<typeof mongoo
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
     });
+
+    // Ensure tenant index migration for bookingId partial filter
+    try {
+      const collections = await mongoose.connection.db?.listCollections({ name: 'tenants' }).toArray();
+      if (collections && collections.length > 0) {
+        const tenantCollection = mongoose.connection.db?.collection('tenants');
+        const indexes = await tenantCollection?.indexes();
+        const oldBookingIndex = indexes?.find((idx) => idx.name === 'propertyId_1_bookingId_1');
+        if (oldBookingIndex && (!oldBookingIndex.partialFilterExpression || oldBookingIndex.sparse)) {
+          console.log(`[${config.appName}] Migrating legacy propertyId_1_bookingId_1 index on tenants collection...`);
+          await tenantCollection?.dropIndex('propertyId_1_bookingId_1');
+        }
+      }
+    } catch (indexSyncErr) {
+      console.warn(`[${config.appName}] [WARN] Tenant index migration check:`, indexSyncErr);
+    }
+
     return mongoose;
   } catch (error) {
     const safeMessage = error instanceof Error ? error.message : 'Failed to connect to MongoDB';

@@ -7,10 +7,12 @@ import { apiFetch, API_BASE_URL, ApiError } from './api-client';
 import {
   SanitizedTenant,
   CreateTenantPayload,
+  CreateTenantResponse,
   UpdateTenantPayload,
   TenantQueryOptions,
   TenantListResponse,
   TenantPaginationInfo,
+  MyStayResponse,
 } from '../types/tenant';
 import {
   SanitizedTenantDocument,
@@ -29,12 +31,27 @@ export const tenantApi = {
     token: string,
     payload: CreateTenantPayload,
     activeRole: string = ROLE_KEYS.HOSTEL_OWNER
-  ): Promise<{ message: string; tenant: SanitizedTenant }> {
-    return apiFetch<{ message: string; tenant: SanitizedTenant }>('/api/v1/tenants', {
+  ): Promise<CreateTenantResponse> {
+    return apiFetch<CreateTenantResponse>('/api/v1/tenants', {
       method: 'POST',
       token,
       activeRole,
       body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * GET /api/v1/tenants/my-stay
+   * Retrieve resident stay, room/bed, invoices, and notices for the authenticated student.
+   */
+  async getMyStay(
+    token: string,
+    activeRole: string = ROLE_KEYS.STUDENT_TENANT
+  ): Promise<MyStayResponse> {
+    return apiFetch<MyStayResponse>('/api/v1/tenants/my-stay', {
+      method: 'GET',
+      token,
+      activeRole,
     });
   },
 

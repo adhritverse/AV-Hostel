@@ -1,6 +1,7 @@
 import { Schema, model, Document, Model, Types } from 'mongoose';
 
 export type TenantStatus = 'active' | 'inactive' | 'pending' | 'moved_out';
+export type TenantInvitationStatus = 'none' | 'pending' | 'accepted' | 'expired';
 
 export interface ITenantProfileSnapshot {
   fullName: string;
@@ -31,6 +32,11 @@ export interface ITenant extends Document {
   expectedMoveOutDate?: Date;
   actualMoveOutDate?: Date;
   status: TenantStatus;
+  invitationStatus: TenantInvitationStatus;
+  invitationToken?: string;
+  invitationSentAt?: Date;
+  invitationAcceptedAt?: Date;
+  createdBy?: Types.ObjectId;
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -53,7 +59,6 @@ const tenantSchema = new Schema<ITenant>(
     bookingId: {
       type: Schema.Types.ObjectId,
       ref: 'Booking',
-      index: true,
       sparse: true,
     },
     profileSnapshot: {
@@ -111,6 +116,30 @@ const tenantSchema = new Schema<ITenant>(
       default: 'active',
       index: true,
     },
+    invitationStatus: {
+      type: String,
+      enum: ['none', 'pending', 'accepted', 'expired'],
+      default: 'none',
+      index: true,
+    },
+    invitationToken: {
+      type: String,
+      trim: true,
+      sparse: true,
+      index: true,
+    },
+    invitationSentAt: {
+      type: Date,
+    },
+    invitationAcceptedAt: {
+      type: Date,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+      sparse: true,
+    },
     moveInDate: {
       type: Date,
       index: true,
@@ -137,9 +166,14 @@ const tenantSchema = new Schema<ITenant>(
 tenantSchema.index({ propertyId: 1, status: 1 });
 tenantSchema.index({ propertyId: 1, createdAt: -1 });
 tenantSchema.index({ userId: 1, propertyId: 1 });
+tenantSchema.index({ propertyId: 1, 'profileSnapshot.email': 1 });
+tenantSchema.index({ 'profileSnapshot.email': 1, userId: 1 });
 tenantSchema.index(
   { propertyId: 1, bookingId: 1 },
-  { unique: true, sparse: true }
+  {
+    unique: true,
+    partialFilterExpression: { bookingId: { $type: 'objectId' } },
+  }
 );
 
 export const TenantModel: Model<ITenant> = model<ITenant>('Tenant', tenantSchema);

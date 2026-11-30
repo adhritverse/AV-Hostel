@@ -6,6 +6,7 @@
 import { SanitizedAllocation } from './allocation';
 
 export type TenantStatus = 'active' | 'inactive' | 'pending' | 'moved_out';
+export type TenantInvitationStatus = 'none' | 'pending' | 'accepted' | 'expired';
 
 export interface TenantProfileSnapshot {
   fullName: string;
@@ -28,6 +29,8 @@ export interface SanitizedTenantProperty {
   city: string;
   locality?: string;
   address?: string;
+  phone?: string;
+  email?: string;
 }
 
 export interface SanitizedTenant {
@@ -41,6 +44,12 @@ export interface SanitizedTenant {
   expectedMoveOutDate?: string | Date;
   actualMoveOutDate?: string | Date;
   status: TenantStatus;
+  invitationStatus: TenantInvitationStatus;
+  invitationToken?: string;
+  invitationSentAt?: string | Date;
+  invitationAcceptedAt?: string | Date;
+  createdBy?: string;
+  accountLinked: boolean;
   property?: SanitizedTenantProperty;
   activeAllocation?: SanitizedAllocation;
   createdAt: string | Date;
@@ -107,4 +116,70 @@ export interface TenantQueryOptions {
   withoutActiveAllocation?: boolean;
   page?: number;
   limit?: number;
+}
+
+export interface CreateTenantResponse {
+  message: string;
+  tenant: SanitizedTenant;
+  accountLinked: boolean;
+  invitationStatus: TenantInvitationStatus;
+}
+
+export interface MyStayBedInfo {
+  id: string;
+  bedNumber: string;
+  bedCode?: string;
+  roomNumber?: string;
+  floorNumber?: number;
+  roomType?: string;
+  monthlyRentMinor?: number;
+}
+
+export interface MyStayInvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  title: string;
+  amountMinor: number;
+  amountPaidMinor: number;
+  status: string;
+  dueDate: string | Date;
+}
+
+export interface MyStayAgreementSummary {
+  id: string;
+  agreementNumber: string;
+  status: string;
+  startDate: string | Date;
+  endDate: string | Date;
+  documentAssetId?: string;
+  signedAt?: string | Date;
+}
+
+export interface MyStayResponse {
+  hasStay: boolean;
+  isInvitationPending?: boolean;
+  tenant: SanitizedTenant | null;
+  property: SanitizedTenantProperty | null;
+  bedInfo: MyStayBedInfo | null;
+  activeAllocation: SanitizedAllocation | null;
+  allocationHistory: SanitizedAllocation[];
+  activeAgreement: MyStayAgreementSummary | null;
+  financialSummary: {
+    currency: string;
+    totalBilledMinor: number;
+    totalPaidMinor: number;
+    totalOutstandingMinor: number;
+    depositHeldMinor: number;
+  };
+  recentInvoices: MyStayInvoiceSummary[];
+  operationalSummary: {
+    openComplaintsCount: number;
+    activeNoticesCount: number;
+    activeMoveOutRequest: {
+      id: string;
+      status: string;
+      noticeDate: string | Date;
+      requestedMoveOutDate: string | Date;
+    } | null;
+  };
 }

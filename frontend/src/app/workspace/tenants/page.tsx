@@ -7,7 +7,7 @@ import { useWorkspace } from '../../../context/WorkspaceContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { tenantApi } from '../../../lib/tenant-api';
 import { propertyApi } from '../../../lib/property-api';
-import { SanitizedTenant, TenantStatus, CreateTenantPayload } from '../../../types/tenant';
+import { SanitizedTenant, TenantStatus, CreateTenantPayload, CreateTenantResponse } from '../../../types/tenant';
 import { Property } from '../../../types/property';
 import {
   PropertyManagerPageHeader,
@@ -51,6 +51,7 @@ export default function TenantsWorkspacePage() {
   const [formEmergencyRel, setFormEmergencyRel] = useState('Parent');
   const [formEmergencyPhone, setFormEmergencyPhone] = useState('');
   const [formInitialStatus, setFormInitialStatus] = useState<TenantStatus>('active');
+  const [registrationResult, setRegistrationResult] = useState<CreateTenantResponse | null>(null);
 
   // Load properties for owner/warden to populate dropdown
   useEffect(() => {
@@ -156,22 +157,27 @@ export default function TenantsWorkspacePage() {
           : undefined,
       };
 
-      await tenantApi.createTenant(token, payload, activeRoleKey || undefined);
+      const result = await tenantApi.createTenant(token, payload, activeRoleKey || undefined);
 
-      setSuccessMessage(`Tenant ${formFullName.trim()} registered successfully.`);
-      setShowCreateModal(false);
-      setFormFullName('');
-      setFormEmail('');
-      setFormPhone('');
-      setFormIdProofNumber('');
-      setFormEmergencyName('');
-      setFormEmergencyPhone('');
+      setRegistrationResult(result);
+      setSuccessMessage(result.message);
       await fetchTenants();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to register tenant.');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCloseCreateModal = () => {
+    setShowCreateModal(false);
+    setRegistrationResult(null);
+    setFormFullName('');
+    setFormEmail('');
+    setFormPhone('');
+    setFormIdProofNumber('');
+    setFormEmergencyName('');
+    setFormEmergencyPhone('');
   };
 
   return (
@@ -435,172 +441,280 @@ export default function TenantsWorkspacePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#102A43]">Register Resident Tenant</h2>
+              <h2 className="text-base font-bold text-[#102A43]">
+                {registrationResult ? 'Tenant Registered' : 'Register Resident Tenant'}
+              </h2>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={handleCloseCreateModal}
                 className="text-slate-400 hover:text-slate-700 font-bold p-1"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateTenant} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Hostel Property *
-                </label>
-                <select
-                  value={formPropertyId}
-                  onChange={(e) => setFormPropertyId(e.target.value)}
-                  required
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+            {registrationResult ? (
+              <div className="space-y-4 py-2 animate-in fade-in">
+                <div className="flex items-center gap-3 p-4 rounded-xl border bg-slate-50 border-slate-200">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 ${
+                      registrationResult.accountLinked ? 'bg-emerald-600' : 'bg-amber-500'
+                    }`}
+                  >
+                    {registrationResult.accountLinked ? (
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    ) : (
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {registrationResult.tenant.profileSnapshot.fullName}
+                    </h3>
+                    <p className="text-xs text-slate-600 font-medium">
+                      {registrationResult.tenant.profileSnapshot.email}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Property: <span className="font-semibold text-slate-700">{registrationResult.tenant.property?.name || properties.find((p) => p.id === formPropertyId)?.name || 'Hostel'}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`p-4 rounded-xl border text-xs leading-relaxed ${
+                    registrationResult.accountLinked
+                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                      : 'bg-amber-50/80 border-amber-200 text-amber-900'
+                  }`}
                 >
-                  {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.city})
-                    </option>
-                  ))}
-                </select>
+                  <div className="font-bold flex items-center gap-1.5 mb-1 text-sm">
+                    {registrationResult.accountLinked ? (
+                      <>
+                        <span>Existing AV Hostel Account Linked</span>
+                        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-800">Linked</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Invitation Created (Account Linking Pending)</span>
+                        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-200 text-amber-800">Pending</span>
+                      </>
+                    )}
+                  </div>
+                  <p>
+                    {registrationResult.accountLinked
+                      ? 'An existing AV Hostel user account matched this normalized email. The resident record is now connected to their account, and the student can immediately view and manage their stay from their Resident Hub.'
+                      : `No existing user account was found with email ${registrationResult.tenant.profileSnapshot.email}. An invitation has been created. When this student registers or logs in with this email, their resident profile will be linked automatically.`}
+                  </p>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Tenant Status:</span>
+                    <span className="font-semibold capitalize text-slate-800">{registrationResult.tenant.status}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Invitation Status:</span>
+                    <span className="font-semibold capitalize text-slate-800">{registrationResult.invitationStatus}</span>
+                  </div>
+                  {registrationResult.tenant.userId && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Linked User ID:</span>
+                      <span className="font-mono text-[11px] text-slate-700">{registrationResult.tenant.userId}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
+                  <Link
+                    href={`/workspace/allocations?tenantId=${registrationResult.tenant.id}&propertyId=${registrationResult.tenant.propertyId}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors"
+                  >
+                    <span>Allocate Bed Now</span>
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(registrationResult.tenant.profileSnapshot.email);
+                      handleCloseCreateModal();
+                    }}
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    View in Resident Directory
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseCreateModal}
+                    className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors sm:ml-auto"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ) : (
+              <form onSubmit={handleCreateTenant} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formFullName}
-                    onChange={(e) => setFormFullName(e.target.value)}
-                    placeholder="e.g. Rahul Sharma"
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Primary Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formEmail}
-                    onChange={(e) => setFormEmail(e.target.value)}
-                    placeholder="e.g. rahul@example.com"
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Phone Contact
-                  </label>
-                  <input
-                    type="text"
-                    value={formPhone}
-                    onChange={(e) => setFormPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Status
+                    Hostel Property *
                   </label>
                   <select
-                    value={formInitialStatus}
-                    onChange={(e) => setFormInitialStatus(e.target.value as TenantStatus)}
+                    value={formPropertyId}
+                    onChange={(e) => setFormPropertyId(e.target.value)}
+                    required
                     className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                   >
-                    <option value="active">Active</option>
-                    <option value="pending">Pending Onboarding</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    ID Proof Type
-                  </label>
-                  <select
-                    value={formIdProofType}
-                    onChange={(e) => setFormIdProofType(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  >
-                    <option value="aadhaar">Aadhaar Card</option>
-                    <option value="passport">Passport</option>
-                    <option value="voter_id">Voter ID</option>
-                    <option value="driving_license">Driving License</option>
-                    <option value="college_id">College ID</option>
+                    {properties.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.city})
+                      </option>
+                    ))}
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    ID Proof Number
-                  </label>
-                  <input
-                    type="text"
-                    value={formIdProofNumber}
-                    onChange={(e) => setFormIdProofNumber(e.target.value)}
-                    placeholder="e.g. XXXX-XXXX-1234"
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formFullName}
+                      onChange={(e) => setFormFullName(e.target.value)}
+                      placeholder="e.g. Rahul Sharma"
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    />
+                  </div>
 
-              <div className="border-t border-slate-100 pt-3">
-                <span className="block text-xs font-bold text-blue-600 mb-2 uppercase tracking-wider">
-                  Emergency Contact (Optional)
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input
-                    type="text"
-                    value={formEmergencyName}
-                    onChange={(e) => setFormEmergencyName(e.target.value)}
-                    placeholder="Contact Name"
-                    className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
-                  />
-                  <input
-                    type="text"
-                    value={formEmergencyRel}
-                    onChange={(e) => setFormEmergencyRel(e.target.value)}
-                    placeholder="Relationship"
-                    className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
-                  />
-                  <input
-                    type="text"
-                    value={formEmergencyPhone}
-                    onChange={(e) => setFormEmergencyPhone(e.target.value)}
-                    placeholder="Contact Phone"
-                    className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Primary Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={formEmail}
+                      onChange={(e) => setFormEmail(e.target.value)}
+                      placeholder="e.g. rahul@example.com"
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs disabled:opacity-50"
-                >
-                  {isSubmitting ? 'Registering...' : 'Register Tenant'}
-                </button>
-              </div>
-            </form>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Phone Contact
+                    </label>
+                    <input
+                      type="text"
+                      value={formPhone}
+                      onChange={(e) => setFormPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Status
+                    </label>
+                    <select
+                      value={formInitialStatus}
+                      onChange={(e) => setFormInitialStatus(e.target.value as TenantStatus)}
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    >
+                      <option value="active">Active</option>
+                      <option value="pending">Pending Onboarding</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      ID Proof Type
+                    </label>
+                    <select
+                      value={formIdProofType}
+                      onChange={(e) => setFormIdProofType(e.target.value)}
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    >
+                      <option value="aadhaar">Aadhaar Card</option>
+                      <option value="passport">Passport</option>
+                      <option value="voter_id">Voter ID</option>
+                      <option value="driving_license">Driving License</option>
+                      <option value="college_id">College ID</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      ID Proof Number
+                    </label>
+                    <input
+                      type="text"
+                      value={formIdProofNumber}
+                      onChange={(e) => setFormIdProofNumber(e.target.value)}
+                      placeholder="e.g. XXXX-XXXX-1234"
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <span className="block text-xs font-bold text-blue-600 mb-2 uppercase tracking-wider">
+                    Emergency Contact (Optional)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={formEmergencyName}
+                      onChange={(e) => setFormEmergencyName(e.target.value)}
+                      placeholder="Contact Name"
+                      className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    />
+                    <input
+                      type="text"
+                      value={formEmergencyRel}
+                      onChange={(e) => setFormEmergencyRel(e.target.value)}
+                      placeholder="Relationship"
+                      className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    />
+                    <input
+                      type="text"
+                      value={formEmergencyPhone}
+                      onChange={(e) => setFormEmergencyPhone(e.target.value)}
+                      placeholder="Contact Phone"
+                      className="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={handleCloseCreateModal}
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs disabled:opacity-50"
+                  >
+                    {isSubmitting ? 'Registering...' : 'Register Tenant'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

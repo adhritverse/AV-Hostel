@@ -1,14 +1,33 @@
+import { randomUUID } from 'crypto';
 import { Types } from 'mongoose';
-import { TenantModel, ITenant, TenantStatus } from '../../../database/models/tenants/Tenant';
+import {
+  TenantModel,
+  ITenant,
+  TenantStatus,
+  TenantInvitationStatus,
+} from '../../../database/models/tenants/Tenant';
 import { AllocationModel } from '../../../database/models/tenants/Allocation';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BookingModel } from '../../../database/models/bookings/Booking';
 import { UserModel } from '../../../database/models/users/User';
+import { BedModel } from '../../../database/models/inventory/Bed';
+import { RoomModel } from '../../../database/models/inventory/Room';
+import { AgreementModel } from '../../../database/models/tenants/Agreement';
+import { InvoiceModel } from '../../../database/models/finance/Invoice';
+import { DepositModel } from '../../../database/models/finance/Deposit';
+import { ComplaintModel } from '../../../database/models/operations/Complaint';
+import { NoticeModel } from '../../../database/models/operations/Notice';
+import { MoveOutRequestModel } from '../../../database/models/operations/MoveOutRequest';
+import { NotificationService } from '../../notifications/services/notification.service';
+import { AllocationService } from './allocation.service';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   SanitizedTenant,
   TenantListResult,
   TenantPaginationInfo,
+  MyStayResponse,
+  MyStayBedInfo,
+  MyStayAgreementSummary,
 } from '../types/tenant.types';
 import {
   CreateTenantDto,
@@ -83,6 +102,12 @@ export class TenantService {
       expectedMoveOutDate: tenant.expectedMoveOutDate,
       actualMoveOutDate: tenant.actualMoveOutDate,
       status: tenant.status,
+      invitationStatus: tenant.invitationStatus || 'none',
+      invitationToken: tenant.invitationToken,
+      invitationSentAt: tenant.invitationSentAt,
+      invitationAcceptedAt: tenant.invitationAcceptedAt,
+      createdBy: tenant.createdBy?.toString(),
+      accountLinked: Boolean(tenant.userId),
       property: property
         ? {
             id: property._id ? property._id.toString() : property.id,
@@ -91,21 +116,26 @@ export class TenantService {
             city: property.city,
             locality: property.locality,
             address: property.address,
+            phone: property.contactPhone,
+            email: property.contactEmail,
           }
         : undefined,
       activeAllocation: activeAllocation
         ? {
-            id: activeAllocation._id.toString(),
-            tenantId: activeAllocation.tenantId.toString(),
-            propertyId: activeAllocation.propertyId.toString(),
-            bedId: activeAllocation.bedId.toString(),
+            id: activeAllocation._id ? activeAllocation._id.toString() : activeAllocation.id,
+            tenantId: activeAllocation.tenantId?.toString?.() || activeAllocation.tenantId,
+            propertyId: activeAllocation.propertyId?.toString?.() || activeAllocation.propertyId,
+            bedId: activeAllocation.bedId?.toString?.() || activeAllocation.bedId,
             startDate: activeAllocation.startDate,
             endDate: activeAllocation.endDate,
             status: activeAllocation.status,
             checkInAt: activeAllocation.checkInAt,
             checkOutAt: activeAllocation.checkOutAt,
-            previousAllocationId: activeAllocation.previousAllocationId?.toString(),
+            previousAllocationId: activeAllocation.previousAllocationId?.toString?.() || activeAllocation.previousAllocationId,
             notes: activeAllocation.notes,
+            bed: activeAllocation.bed,
+            property: activeAllocation.property,
+            tenant: activeAllocation.tenant,
             createdAt: activeAllocation.createdAt,
             updatedAt: activeAllocation.updatedAt,
           }
@@ -159,6 +189,22 @@ export class TenantService {
       throw new UnauthorizedTenantAccessError('Insufficient role to create tenant records.');
     }
 
+    const normalizedEmail = dto.profileSnapshot.email.trim().toLowerCase();
+
+    // Prevent duplicate active or pending tenancies for the same email on this property
+    const duplicateActiveTenant = await TenantModel.findOne({
+      propertyId: propObjId,
+      'profileSnapshot.email': normalizedEmail,
+      status: { $in: ['active', 'pending'] },
+      isDeleted: { $ne: true },
+    });
+
+    if (duplicateActiveTenant) {
+      throw new DuplicateTenantError(
+        `An active resident tenant with email "${normalizedEmail}" already exists for this property.`
+      );
+    }
+
     let userObjId: Types.ObjectId | undefined = dto.userId ? new Types.ObjectId(dto.userId) : undefined;
     let bookingObjId: Types.ObjectId | undefined = dto.bookingId ? new Types.ObjectId(dto.bookingId) : undefined;
 
@@ -197,7 +243,7 @@ export class TenantService {
       }
     }
 
-    // 3. Validate optional User existence
+    // 3. User account matching & linking
     if (userObjId) {
       const user = await UserModel.findOne({
         _id: userObjId,
@@ -207,29 +253,77 @@ export class TenantService {
       if (!user) {
         throw new Error('Associated user not found.');
       }
+    } else {
+      // Search for an existing AV Hostel user using the normalized email
+      const existingUser = await UserModel.findOne({
+        $or: [{ normalizedEmail }, { email: normalizedEmail }],
+        isDeleted: { $ne: true },
+      }).lean();
+
+      if (existingUser) {
+        userObjId = existingUser._id;
+      }
     }
 
-    // 4. Create Tenant record
+    // 4. Invitation tracking
+    let invitationStatus: TenantInvitationStatus = 'none';
+    let invitationToken: string | undefined = undefined;
+    let invitationSentAt: Date | undefined = undefined;
+
+    if (userObjId) {
+      invitationStatus = 'none';
+    } else {
+      invitationStatus = 'pending';
+      invitationToken = randomUUID();
+      invitationSentAt = new Date();
+    }
+
+    // 5. Create Tenant record
     const tenant = new TenantModel({
       userId: userObjId,
       propertyId: propObjId,
       bookingId: bookingObjId,
       profileSnapshot: {
-        fullName: dto.profileSnapshot.fullName,
-        email: dto.profileSnapshot.email,
-        phone: dto.profileSnapshot.phone,
-        idProofType: dto.profileSnapshot.idProofType,
-        idProofNumber: dto.profileSnapshot.idProofNumber,
+        fullName: dto.profileSnapshot.fullName.trim(),
+        email: normalizedEmail,
+        phone: dto.profileSnapshot.phone?.trim(),
+        idProofType: dto.profileSnapshot.idProofType?.trim(),
+        idProofNumber: dto.profileSnapshot.idProofNumber?.trim(),
       },
       emergencyContact: dto.emergencyContact,
       moveInDate: dto.moveInDate ? new Date(dto.moveInDate) : undefined,
       expectedMoveOutDate: dto.expectedMoveOutDate ? new Date(dto.expectedMoveOutDate) : undefined,
       actualMoveOutDate: dto.actualMoveOutDate ? new Date(dto.actualMoveOutDate) : undefined,
       status: dto.status || 'active',
+      invitationStatus,
+      invitationToken,
+      invitationSentAt,
+      createdBy: new Types.ObjectId(userContext.internalUserId),
       isDeleted: false,
     });
 
     await tenant.save();
+
+    // 6. Dispatch Notifications
+    if (userObjId) {
+      void NotificationService.notifyUser(
+        userObjId,
+        'booking',
+        'Resident Tenancy Linked',
+        `You have been registered as a resident at ${property.name}. You can access your stay and documents from your workspace.`,
+        'tenant',
+        tenant._id
+      );
+    } else {
+      void NotificationService.notifyUser(
+        userContext.internalUserId,
+        'system',
+        'Tenant Invitation Sent',
+        `An invitation has been prepared for resident ${dto.profileSnapshot.fullName} (${normalizedEmail}) at ${property.name}.`,
+        'tenant',
+        tenant._id
+      );
+    }
 
     return this.sanitizeTenant(tenant, property);
   }
@@ -555,5 +649,319 @@ export class TenantService {
 
     const property = await PropertyModel.findById(tenant.propertyId).select('_id name slug city locality address').lean();
     return this.sanitizeTenant(tenant, property);
+  }
+
+  /**
+   * Reconcile any unlinked tenant records matching the user's normalized email address.
+   * Links userId, transitions invitationStatus to 'accepted', and notifies user.
+   */
+  public static async reconcileUserTenancies(user: { _id: Types.ObjectId | string; email: string }): Promise<number> {
+    const normalizedEmail = user.email.trim().toLowerCase();
+    const unlinkedTenants = await TenantModel.find({
+      'profileSnapshot.email': normalizedEmail,
+      $or: [{ userId: { $exists: false } }, { userId: null }],
+      isDeleted: { $ne: true },
+    });
+
+    if (!unlinkedTenants.length) {
+      return 0;
+    }
+
+    const userObjId = new Types.ObjectId(user._id.toString());
+    let linkedCount = 0;
+
+    for (const tenant of unlinkedTenants) {
+      tenant.userId = userObjId;
+      tenant.invitationStatus = 'accepted';
+      tenant.invitationAcceptedAt = new Date();
+      await tenant.save();
+      linkedCount++;
+
+      const prop = await PropertyModel.findById(tenant.propertyId).select('name').lean();
+      const propName = prop ? prop.name : 'your property';
+
+      void NotificationService.notifyUser(
+        userObjId,
+        'booking',
+        'Resident Tenancy Connected',
+        `Your resident registration at ${propName} has been linked to your AV Hostel account.`,
+        'tenant',
+        tenant._id
+      );
+    }
+
+    return linkedCount;
+  }
+
+  /**
+   * Retrieve resident stay details for the authenticated student.
+   * Resolves tenant via userContext.internalUserId (never client-supplied email alone).
+   */
+  public static async getMyStay(
+    userContext: UserAuthorizationContext
+  ): Promise<MyStayResponse> {
+    if (userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT && userContext.activeRole !== ROLE_KEYS.SUPER_ADMIN) {
+      throw new UnauthorizedTenantAccessError('Only students or administrators can access resident stay details.');
+    }
+
+    const studentUserId = new Types.ObjectId(userContext.internalUserId);
+
+    // 1. Run automatic reconciliation in case this user's email has unlinked tenant records
+    const user = await UserModel.findById(studentUserId).lean();
+    if (user?.email) {
+      await this.reconcileUserTenancies(user);
+    }
+
+    // 2. Find active or most recent tenant record for this authenticated user
+    const tenant = await TenantModel.findOne({
+      userId: studentUserId,
+      isDeleted: { $ne: true },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (!tenant) {
+      // Check if there is an unlinked pending invitation matching this user's email
+      if (user?.email) {
+        const pendingInvitation = await TenantModel.findOne({
+          'profileSnapshot.email': user.email.trim().toLowerCase(),
+          invitationStatus: 'pending',
+          isDeleted: { $ne: true },
+        }).lean();
+
+        if (pendingInvitation) {
+          const prop = await PropertyModel.findById(pendingInvitation.propertyId).lean();
+          return {
+            hasStay: false,
+            isInvitationPending: true,
+            tenant: null,
+            property: prop
+              ? {
+                  id: prop._id.toString(),
+                  name: prop.name,
+                  slug: prop.slug,
+                  city: prop.city,
+                  locality: prop.locality,
+                  address: prop.address,
+                }
+              : null,
+            bedInfo: null,
+            activeAllocation: null,
+            allocationHistory: [],
+            activeAgreement: null,
+            financialSummary: {
+              currency: 'INR',
+              totalBilledMinor: 0,
+              totalPaidMinor: 0,
+              totalOutstandingMinor: 0,
+              depositHeldMinor: 0,
+            },
+            recentInvoices: [],
+            operationalSummary: {
+              openComplaintsCount: 0,
+              activeNoticesCount: 0,
+              activeMoveOutRequest: null,
+            },
+          };
+        }
+      }
+
+      return {
+        hasStay: false,
+        tenant: null,
+        property: null,
+        bedInfo: null,
+        activeAllocation: null,
+        allocationHistory: [],
+        activeAgreement: null,
+        financialSummary: {
+          currency: 'INR',
+          totalBilledMinor: 0,
+          totalPaidMinor: 0,
+          totalOutstandingMinor: 0,
+          depositHeldMinor: 0,
+        },
+        recentInvoices: [],
+        operationalSummary: {
+          openComplaintsCount: 0,
+          activeNoticesCount: 0,
+          activeMoveOutRequest: null,
+        },
+      };
+    }
+
+    // 3. Resolve Property
+    const property = await PropertyModel.findById(tenant.propertyId).lean();
+
+    // 4. Resolve Active Allocation & Historical Allocations
+    const allocations = await AllocationModel.find({
+      tenantId: tenant._id,
+      isDeleted: { $ne: true },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const activeAllocDoc = allocations.find((a) => a.status === 'active');
+    const historyAllocDocs = allocations.filter((a) => a.status !== 'active');
+
+    // Resolve bed & room details for active allocation if exists
+    let bedInfo: MyStayBedInfo | null = null;
+    let sanitizedActiveAlloc = null;
+
+    if (activeAllocDoc) {
+      const bed = await BedModel.findById(activeAllocDoc.bedId).lean();
+      let room = null;
+      if (bed) {
+        room = await RoomModel.findById(bed.roomId).lean();
+        bedInfo = {
+          id: bed._id.toString(),
+          bedNumber: bed.bedCode,
+          bedCode: bed.bedCode,
+          roomNumber: room?.roomNumber,
+          roomType: room?.sharingType,
+          monthlyRentMinor: bed.rentAmountMinor,
+        };
+      }
+      sanitizedActiveAlloc = AllocationService.sanitizeAllocation(
+        activeAllocDoc as any,
+        bed,
+        tenant,
+        property,
+        room
+      );
+    }
+
+    // 5. Resolve Active Agreement
+    const agreementDoc = await AgreementModel.findOne({
+      tenantId: tenant._id,
+      status: { $in: ['active', 'draft'] },
+      isDeleted: { $ne: true },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    let activeAgreement: MyStayAgreementSummary | null = null;
+    if (agreementDoc) {
+      activeAgreement = {
+        id: agreementDoc._id.toString(),
+        agreementNumber: `AGR-${agreementDoc._id.toString().slice(-6).toUpperCase()}`,
+        status: agreementDoc.status,
+        startDate: agreementDoc.startDate,
+        endDate: agreementDoc.endDate,
+        documentAssetId: agreementDoc.documentAssetId,
+        signedAt: agreementDoc.signedAt,
+      };
+    }
+
+    // 6. Resolve Invoices and Financial Summary
+    const invoices = await InvoiceModel.find({
+      tenantId: tenant._id,
+      isDeleted: { $ne: true },
+    })
+      .sort({ dueDate: -1 })
+      .limit(10)
+      .lean();
+
+    let totalBilledMinor = 0;
+    let totalPaidMinor = 0;
+    let totalOutstandingMinor = 0;
+
+    for (const inv of invoices) {
+      const total = inv.totalMinor || 0;
+      const balance = inv.balanceMinor || 0;
+      const paid = Math.max(0, total - balance);
+      totalBilledMinor += total;
+      totalPaidMinor += paid;
+      if (inv.status !== 'paid' && inv.status !== 'void') {
+        totalOutstandingMinor += balance;
+      }
+    }
+
+    const deposits = await DepositModel.find({
+      tenantId: tenant._id,
+      isDeleted: { $ne: true },
+    }).lean();
+
+    const depositHeldMinor = deposits.reduce(
+      (acc, d) => (d.status === 'held' ? acc + (d.amountMinor || 0) : acc),
+      0
+    );
+
+    // 7. Resolve Complaints, Notices, Move-out
+    const [openComplaintsCount, activeNoticesCount, activeMoveOut] = await Promise.all([
+      ComplaintModel.countDocuments({
+        tenantId: tenant._id,
+        status: { $in: ['open', 'in_progress', 'assigned'] },
+        isDeleted: { $ne: true },
+      }),
+      NoticeModel.countDocuments({
+        propertyId: tenant.propertyId,
+        status: 'published',
+        isDeleted: { $ne: true },
+      }),
+      MoveOutRequestModel.findOne({
+        tenantId: new Types.ObjectId(tenant._id.toString()),
+        status: { $in: ['requested', 'approved', 'inspection_scheduled'] },
+        isDeleted: { $ne: true },
+      } as any)
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const moveOutDoc = activeMoveOut as any;
+
+    const sanitizedTenant = this.sanitizeTenant(
+      tenant as ITenant,
+      property,
+      sanitizedActiveAlloc
+    );
+
+    return {
+      hasStay: true,
+      isInvitationPending: false,
+      tenant: sanitizedTenant,
+      property: property
+        ? {
+            id: property._id.toString(),
+            name: property.name,
+            slug: property.slug,
+            city: property.city,
+            locality: property.locality,
+            address: property.address,
+          }
+        : null,
+      bedInfo,
+      activeAllocation: sanitizedActiveAlloc as any,
+      allocationHistory: historyAllocDocs.map((a) => AllocationService.sanitizeAllocation(a as any) as any),
+      activeAgreement,
+      financialSummary: {
+        currency: 'INR',
+        totalBilledMinor,
+        totalPaidMinor,
+        totalOutstandingMinor: Math.max(0, totalOutstandingMinor),
+        depositHeldMinor,
+      },
+      recentInvoices: invoices.map((inv) => ({
+        id: inv._id.toString(),
+        invoiceNumber: inv.invoiceNumber,
+        title: inv.lineItems?.[0]?.description || `Invoice #${inv.invoiceNumber}`,
+        amountMinor: inv.totalMinor,
+        amountPaidMinor: Math.max(0, (inv.totalMinor || 0) - (inv.balanceMinor || 0)),
+        status: inv.status,
+        dueDate: inv.dueDate,
+      })),
+      operationalSummary: {
+        openComplaintsCount,
+        activeNoticesCount,
+        activeMoveOutRequest: moveOutDoc
+          ? {
+              id: moveOutDoc._id.toString(),
+              status: moveOutDoc.status,
+              noticeDate: moveOutDoc.noticeDate || moveOutDoc.createdAt,
+              requestedMoveOutDate: moveOutDoc.requestedExitDate,
+            }
+          : null,
+      },
+    };
   }
 }

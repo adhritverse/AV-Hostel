@@ -670,6 +670,8 @@ describe('Frontend Phase F4: Tenant Onboarding, Allocation, Agreements & Documen
           phone: '+91 99999 77777',
         },
         status: 'active',
+        invitationStatus: 'none',
+        accountLinked: false,
         property: {
           id: 'p-1',
           name: 'Silver Palms PG',
