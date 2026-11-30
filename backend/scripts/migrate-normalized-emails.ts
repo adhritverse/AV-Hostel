@@ -23,7 +23,7 @@ export async function runEmailAuditAndMigration(dryRun: boolean = true) {
   console.log(`[Email Migration] Starting email audit & migration (dryRun=${dryRun})...`);
 
   if (mongoose.connection.readyState !== 1) {
-    await mongoose.connect(config.mongoUri);
+    await mongoose.connect(config.mongodbUri);
     console.log('[Email Migration] Connected to MongoDB.');
   }
 
@@ -88,8 +88,12 @@ export async function runEmailAuditAndMigration(dryRun: boolean = true) {
   };
 }
 
-// Direct CLI execution
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Direct CLI execution — works with both ESM (import.meta.url) and CJS (require.main)
+const isMain =
+  (typeof import.meta !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) ||
+  (typeof require !== 'undefined' && require.main === module);
+
+if (isMain) {
   const isDryRun = !process.argv.includes('--execute');
   runEmailAuditAndMigration(isDryRun)
     .then((res) => {

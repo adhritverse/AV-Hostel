@@ -2,11 +2,18 @@ import { connectDatabase } from '../src/database';
 import { UserModel } from '../src/database/models/users/User';
 import { RoleModel, UserRoleAssignmentModel } from '../src/database/models/access-control';
 import { ROLE_KEYS, SYSTEM_ROLES } from '../src/authorization/types';
+import { normalizeEmail } from '../src/shared/email-normalization.utils';
 
 export async function assignSuperAdmin(emailAddress: string, displayName = 'Super Admin'): Promise<void> {
   await connectDatabase();
 
-  const targetEmail = emailAddress.trim().toLowerCase();
+  // Normalize the target email consistently — same logic used throughout the system
+  let targetEmail: string;
+  try {
+    targetEmail = normalizeEmail(emailAddress);
+  } catch {
+    targetEmail = emailAddress.trim().toLowerCase();
+  }
 
   // 1. Ensure super_admin role exists in database
   let superAdminRole = await RoleModel.findOne({ key: ROLE_KEYS.SUPER_ADMIN });
@@ -20,13 +27,17 @@ export async function assignSuperAdmin(emailAddress: string, displayName = 'Supe
     console.log(`Created system role: ${ROLE_KEYS.SUPER_ADMIN}`);
   }
 
-  // 2. Find or prepare user record
-  let user = await UserModel.findOne({ email: targetEmail });
+  // 2. Find or prepare user record — search by BOTH normalizedEmail AND raw email
+  //    to avoid creating a duplicate when the record exists under slightly different casing.
+  let user = await UserModel.findOne({
+    $or: [{ normalizedEmail: targetEmail }, { email: targetEmail }],
+  });
   if (!user) {
     const placeholderClerkId = `pending_clerk_${Date.now()}`;
     user = await UserModel.create({
       clerkUserId: placeholderClerkId,
       email: targetEmail,
+      normalizedEmail: targetEmail,
       displayName,
       status: 'active',
       lastSeenAt: new Date(),
