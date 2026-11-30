@@ -445,6 +445,16 @@ export class AgreementService {
       if (property.ownerId.toString() !== userContext.internalUserId) {
         throw new AgreementNotFoundError();
       }
+    } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedCities.includes(property.city)) {
+        throw new AgreementNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
+        throw new AgreementNotFoundError();
+      }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Allowed
     } else {
@@ -516,6 +526,16 @@ export class AgreementService {
       if (property.ownerId.toString() !== userContext.internalUserId) {
         throw new AgreementNotFoundError();
       }
+    } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedCities.includes(property.city)) {
+        throw new AgreementNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
+        throw new AgreementNotFoundError();
+      }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Allowed
     } else {
@@ -576,6 +596,16 @@ export class AgreementService {
       if (property.ownerId.toString() !== userContext.internalUserId) {
         throw new AgreementNotFoundError();
       }
+    } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedCities.includes(property.city)) {
+        throw new AgreementNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
+        throw new AgreementNotFoundError();
+      }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Allowed
     } else {
@@ -625,6 +655,16 @@ export class AgreementService {
 
     if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
       if (property.ownerId.toString() !== userContext.internalUserId) {
+        throw new AgreementNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedCities.includes(property.city)) {
+        throw new AgreementNotFoundError();
+      }
+    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (!assignedPropIds.includes(property._id.toString())) {
         throw new AgreementNotFoundError();
       }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
