@@ -4,9 +4,12 @@ import {
   IMaintenanceTask,
   MaintenanceStatus,
 } from '../../../database/models/operations/MaintenanceTask';
-import { ComplaintModel } from '../../../database/models/operations/Complaint';
+import { ComplaintModel, ComplaintStatus } from '../../../database/models/operations/Complaint';
+import { ComplaintEventModel, ComplaintEventType } from '../../../database/models/operations/ComplaintEvent';
+import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedMaintenanceTask,
@@ -48,12 +51,20 @@ export class MaintenanceService {
     property?: any,
     assignee?: any
   ): SanitizedMaintenanceTask {
+    const extractId = (val: any): string | undefined => {
+      if (!val) return undefined;
+      if (typeof val === 'object' && '_id' in val && val._id) {
+        return val._id.toString();
+      }
+      return val.toString();
+    };
+
     return {
       id: task._id.toString(),
-      propertyId: task.propertyId.toString(),
-      complaintId: task.complaintId?.toString(),
-      roomId: task.roomId?.toString(),
-      bedId: task.bedId?.toString(),
+      propertyId: extractId(property || task.propertyId) || '',
+      complaintId: extractId(task.complaintId),
+      roomId: extractId(task.roomId),
+      bedId: extractId(task.bedId),
       title: task.title,
       description: task.description,
       priority: task.priority,
@@ -139,17 +150,18 @@ export class MaintenanceService {
 
     // Optional Complaint linking validation
     let complaintObjId: Types.ObjectId | undefined;
+    let linkedComplaint: any = null;
     if (dto.complaintId) {
       if (!Types.ObjectId.isValid(dto.complaintId)) {
         throw new Error('Invalid Complaint ID format.');
       }
       complaintObjId = new Types.ObjectId(dto.complaintId);
-      const complaint = await ComplaintModel.findOne({
+      linkedComplaint = await ComplaintModel.findOne({
         _id: complaintObjId,
         propertyId: propObjId,
         isDeleted: { $ne: true },
-      }).lean();
-      if (!complaint) {
+      });
+      if (!linkedComplaint) {
         throw new Error('Complaint does not belong to this property or does not exist.');
       }
     }
@@ -164,6 +176,8 @@ export class MaintenanceService {
       if (initialStatus === 'open') {
         initialStatus = 'assigned';
       }
+    } else if (dto.assigneeName?.trim() && initialStatus === 'open') {
+      initialStatus = 'assigned';
     }
 
     const task = await MaintenanceTaskModel.create({
@@ -192,6 +206,58 @@ export class MaintenanceService {
         await BedModel.findByIdAndUpdate(dto.bedId, { status: 'maintenance' });
       } catch {
         // Non-fatal
+      }
+    }
+
+    // Sync linked complaint status, timeline event, and notify resident student
+    if (linkedComplaint) {
+      try {
+        const compFromStatus = linkedComplaint.status as ComplaintStatus;
+        let compToStatus: ComplaintStatus = compFromStatus;
+        if (compFromStatus === 'open') {
+          compToStatus = 'assigned';
+        }
+
+        if (compToStatus !== compFromStatus) {
+          linkedComplaint.status = compToStatus;
+          if (assigneeObjId) {
+            linkedComplaint.assignedTo = assigneeObjId;
+            linkedComplaint.assignedAt = new Date();
+          }
+          await linkedComplaint.save();
+        }
+
+        const staffNote = dto.assigneeName?.trim()
+          ? `Maintenance work order "${dto.title}" (${initialStatus.replace('_', ' ')}) assigned to ${dto.assigneeName.trim()}.`
+          : `Maintenance work order "${dto.title}" (${initialStatus.replace('_', ' ')}) created.`;
+
+        await ComplaintEventModel.create({
+          complaintId: linkedComplaint._id,
+          fromStatus: compFromStatus,
+          toStatus: compToStatus,
+          eventType: 'assigned',
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          actorRole: userContext.activeRole,
+          note: staffNote,
+          occurredAt: new Date(),
+        });
+
+        const linkedTenant = await TenantModel.findById(linkedComplaint.tenantId)
+          .select('userId')
+          .lean();
+        const residentUserId = linkedTenant?.userId?.toString() || linkedComplaint.createdBy?.toString();
+        if (residentUserId && residentUserId !== userContext.internalUserId) {
+          void NotificationService.notifyUser(
+            residentUserId,
+            'maintenance',
+            `Work Order Logged for ${linkedComplaint.complaintNumber}`,
+            staffNote,
+            'complaint',
+            linkedComplaint._id
+          );
+        }
+      } catch {
+        // Non-fatal sync fallback
       }
     }
 
@@ -228,7 +294,30 @@ export class MaintenanceService {
 
     // Role-based scope filtering
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      filter.createdBy = new Types.ObjectId(userContext.internalUserId);
+      const studentUserObjId = new Types.ObjectId(userContext.internalUserId);
+      const myTenants = await TenantModel.find({
+        userId: studentUserObjId,
+        isDeleted: { $ne: true },
+      })
+        .select('_id')
+        .lean();
+
+      const myTenantIds = myTenants.map((t) => t._id);
+      const myComplaints = await ComplaintModel.find({
+        isDeleted: { $ne: true },
+        $or: [
+          ...(myTenantIds.length > 0 ? [{ tenantId: { $in: myTenantIds } }] : []),
+          { createdBy: studentUserObjId },
+        ],
+      })
+        .select('_id')
+        .lean();
+
+      const myComplaintIds = myComplaints.map((c) => c._id);
+      filter.$or = [
+        { createdBy: studentUserObjId },
+        ...(myComplaintIds.length > 0 ? [{ complaintId: { $in: myComplaintIds } }] : []),
+      ];
     } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
       const ownedProperties = await PropertyModel.find({
         ownerId: new Types.ObjectId(userContext.internalUserId),
@@ -353,7 +442,21 @@ export class MaintenanceService {
     if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Allowed
     } else if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      if (task.createdBy.toString() !== userContext.internalUserId) {
+      let isVisibleToStudent = task.createdBy.toString() === userContext.internalUserId;
+      if (!isVisibleToStudent && task.complaintId) {
+        const linkedComplaint: any = await ComplaintModel.findOne({
+          _id: task.complaintId,
+          isDeleted: { $ne: true },
+        })
+          .populate('tenantId', 'userId')
+          .lean();
+        if (linkedComplaint) {
+          isVisibleToStudent =
+            linkedComplaint.createdBy?.toString() === userContext.internalUserId ||
+            linkedComplaint.tenantId?.userId?.toString() === userContext.internalUserId;
+        }
+      }
+      if (!isVisibleToStudent) {
         throw new MaintenanceTaskNotFoundError('Maintenance task not found.');
       }
     } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
@@ -508,6 +611,87 @@ export class MaintenanceService {
     }
 
     await task.save();
+
+    // Synchronize linked complaint status, timeline, and student notification when task status changes
+    if (task.complaintId && fromStatus !== task.status) {
+      try {
+        const linkedComplaint = await ComplaintModel.findOne({
+          _id: task.complaintId,
+          isDeleted: { $ne: true },
+        });
+        if (linkedComplaint) {
+          const compFromStatus = linkedComplaint.status as ComplaintStatus;
+          let compToStatus: ComplaintStatus = compFromStatus;
+          let eventType: ComplaintEventType = 'status_changed';
+          let note = `Maintenance work order "${task.title}" status updated to ${task.status.replace('_', ' ')}.`;
+
+          if (task.status === 'assigned') {
+            if (compFromStatus === 'open') {
+              compToStatus = 'assigned';
+            }
+            eventType = 'assigned';
+            note = task.assigneeName
+              ? `Maintenance work order assigned to ${task.assigneeName}.`
+              : `Maintenance work order marked as assigned.`;
+          } else if (task.status === 'in_progress') {
+            if (compFromStatus === 'open' || compFromStatus === 'assigned') {
+              compToStatus = 'in_progress';
+            }
+            note = task.assigneeName
+              ? `Maintenance repair is now in progress (Assigned: ${task.assigneeName}).`
+              : 'Maintenance repair is now in progress.';
+          } else if (task.status === 'completed') {
+            if (compFromStatus !== 'resolved' && compFromStatus !== 'closed') {
+              compToStatus = 'resolved';
+              linkedComplaint.resolvedAt = new Date();
+              linkedComplaint.resolvedBy = actorId;
+              linkedComplaint.resolutionNotes =
+                dto.notes?.trim() || `Maintenance work order "${task.title}" completed.`;
+            }
+            eventType = 'resolved';
+            note = linkedComplaint.resolutionNotes || `Maintenance work order "${task.title}" completed.`;
+          } else if (task.status === 'cancelled') {
+            note = dto.cancellationReason
+              ? `Maintenance work order cancelled: ${dto.cancellationReason}`
+              : 'Maintenance work order cancelled.';
+            eventType = 'note_added';
+          }
+
+          if (compToStatus !== compFromStatus || task.status === 'completed') {
+            linkedComplaint.status = compToStatus;
+            await linkedComplaint.save();
+          }
+
+          await ComplaintEventModel.create({
+            complaintId: linkedComplaint._id,
+            fromStatus: compFromStatus,
+            toStatus: compToStatus,
+            eventType,
+            actorId,
+            actorRole: userContext.activeRole,
+            note,
+            occurredAt: new Date(),
+          });
+
+          const linkedTenant = await TenantModel.findById(linkedComplaint.tenantId)
+            .select('userId')
+            .lean();
+          const residentUserId = linkedTenant?.userId?.toString() || linkedComplaint.createdBy?.toString();
+          if (residentUserId && residentUserId !== userContext.internalUserId) {
+            void NotificationService.notifyUser(
+              residentUserId,
+              'maintenance',
+              `Complaint ${linkedComplaint.complaintNumber}: ${task.status.replace('_', ' ').toUpperCase()}`,
+              note,
+              'complaint',
+              linkedComplaint._id
+            );
+          }
+        }
+      } catch {
+        // Non-fatal sync fallback
+      }
+    }
 
     return this.sanitizeTask(task.toObject() as IMaintenanceTask, property, task.assigneeId);
   }

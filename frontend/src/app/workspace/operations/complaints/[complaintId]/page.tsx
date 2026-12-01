@@ -9,8 +9,10 @@ import { usePermissions } from '../../../../../hooks/usePermissions';
 import { operationsApi } from '../../../../../lib/operations-api';
 import {
   SanitizedComplaint,
+  SanitizedMaintenanceTask,
   ComplaintStatus,
   ComplaintPriority,
+  MaintenanceStatus,
   UpdateComplaintPayload,
   AddComplaintEventPayload,
   CreateMaintenanceTaskPayload,
@@ -28,9 +30,10 @@ export default function ComplaintDetailPage() {
 
   const { getToken } = useAuth();
   const { activeRoleKey } = useWorkspace();
-  const { can, isOwner, isWarden } = usePermissions();
+  const { can, isOwner, isWarden, isSuperAdmin, isPlatformManager, isStudent } = usePermissions();
 
   const [complaint, setComplaint] = useState<SanitizedComplaint | null>(null);
+  const [linkedTasks, setLinkedTasks] = useState<SanitizedMaintenanceTask[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -56,7 +59,8 @@ export default function ComplaintDetailPage() {
   const [taskAssignee, setTaskAssignee] = useState('');
   const [isCreatingTask, setIsCreatingTask] = useState(false);
 
-  const canManage = isOwner || isWarden || can('operations.complaint.manage');
+  const canManage =
+    !isStudent && (isOwner || isWarden || isSuperAdmin || isPlatformManager || can('operations.complaint.manage'));
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -65,8 +69,14 @@ export default function ComplaintDetailPage() {
       const token = await getToken();
       if (!token) return;
 
-      const res = await operationsApi.complaints.getComplaint(token, complaintId, activeRoleKey || undefined);
+      const [res, tasksRes] = await Promise.all([
+        operationsApi.complaints.getComplaint(token, complaintId, activeRoleKey || undefined),
+        operationsApi.maintenance
+          .listTasks(token, { complaintId, limit: 20 }, activeRoleKey || undefined)
+          .catch(() => ({ tasks: [] as SanitizedMaintenanceTask[] })),
+      ]);
       setComplaint(res.complaint);
+      setLinkedTasks(tasksRes.tasks || []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load complaint ticket details.';
       setError(msg);
@@ -190,6 +200,7 @@ export default function ComplaintDetailPage() {
       setTaskTitle('');
       setTaskDesc('');
       setTaskAssignee('');
+      await loadData();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create maintenance task.');
     } finally {
@@ -412,6 +423,81 @@ export default function ComplaintDetailPage() {
                     </span>
                   </a>
                 ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Linked Maintenance Work Orders */}
+          <Card className="p-5 bg-white border border-[#E2E8F0] space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#2563EB] uppercase tracking-wider">
+                Maintenance Work Orders ({linkedTasks.length})
+              </h2>
+              <Link
+                href="/workspace/operations?tab=maintenance"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
+              >
+                View All Tasks &rarr;
+              </Link>
+            </div>
+
+            {linkedTasks.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-2">
+                No maintenance work orders have been dispatched for this complaint yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {linkedTasks.map((task) => {
+                  const taskStatusVariant =
+                    task.status === 'completed'
+                      ? 'forest'
+                      : task.status === 'in_progress'
+                      ? 'outline'
+                      : task.status === 'open'
+                      ? 'lime'
+                      : 'neutral';
+                  const taskStatusLabel: Record<MaintenanceStatus, string> = {
+                    open: 'Open',
+                    assigned: 'Assigned',
+                    in_progress: 'In Progress',
+                    completed: 'Completed',
+                    cancelled: 'Cancelled',
+                  };
+
+                  return (
+                    <div
+                      key={task.id}
+                      className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAFDFB] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-xs text-[#102A43]">{task.title}</span>
+                          <Badge variant={taskStatusVariant}>{taskStatusLabel[task.status] || task.status}</Badge>
+                        </div>
+                        <p className="text-[11px] text-[#64748B] leading-relaxed">{task.description}</p>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#64748B]">
+                          <span>
+                            Assigned Staff:{' '}
+                            <strong className="text-[#102A43]">
+                              {task.assigneeName || task.assigneeId?.fullName || 'Pending Assignment'}
+                            </strong>
+                          </span>
+                          <span>&bull; Logged {formatDate(task.createdAt)}</span>
+                          {task.completedAt && (
+                            <span className="text-emerald-700 font-medium">
+                              &bull; Completed {formatDate(task.completedAt)}
+                            </span>
+                          )}
+                        </div>
+                        {task.cancellationReason && (
+                          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg mt-1">
+                            Cancellation reason: {task.cancellationReason}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>

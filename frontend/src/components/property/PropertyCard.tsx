@@ -3,10 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MarketplacePropertyCard, PublicPropertyImage } from '../../types/marketplace';
 import { formatMinorUnitsToInr } from '../../lib/format';
 import { getMediaUrl } from '../../lib/media';
+import { useHydratedReducedMotion } from '../../hooks/useHydratedReducedMotion';
 
 export interface PropertyCardProps {
   property: MarketplacePropertyCard;
@@ -192,7 +193,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   onToggleBookmark,
   viewMode = 'grid',
 }) => {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydratedReducedMotion();
 
   // Find cover or fallback image
   const coverImg = property.images?.find((img: PublicPropertyImage) => img.isCover) || property.images?.[0];
@@ -252,10 +253,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     return (
       <motion.div
         initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+        animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{
-          duration: 0.4,
+          duration: shouldReduceMotion ? 0 : 0.4,
           ease: 'easeOut',
           delay: shouldReduceMotion ? 0 : Math.min(index * 0.04, 0.2),
         }}
@@ -429,10 +431,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   return (
     <motion.div
       initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+      animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{
-        duration: 0.45,
+        duration: shouldReduceMotion ? 0 : 0.45,
         ease: 'easeOut',
         delay: shouldReduceMotion ? 0 : Math.min(index * 0.05, 0.25),
       }}

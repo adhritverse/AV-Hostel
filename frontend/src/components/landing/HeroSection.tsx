@@ -2,8 +2,9 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { APP_NAME } from '../../config/site';
+import { useHydratedReducedMotion } from '../../hooks/useHydratedReducedMotion';
 
 interface FeatureItem {
   readonly title: string;
@@ -74,9 +75,9 @@ const FEATURES: readonly FeatureItem[] = [
 ];
 
 export const HeroSection: React.FC = () => {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydratedReducedMotion();
 
-  // Entrance variants respecting prefers-reduced-motion
+  // Entrance variants respecting prefers-reduced-motion after hydration
   const leftContentVariants = {
     initial: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 },
     animate: { opacity: 1, y: 0 },
@@ -110,10 +111,11 @@ export const HeroSection: React.FC = () => {
           {/* Left Column: Content (lg:col-span-5 -> ~42-43%) */}
           <motion.div
             initial={leftContentVariants.initial}
+            animate={shouldReduceMotion ? leftContentVariants.animate : undefined}
             whileInView={leftContentVariants.animate}
             viewport={{ once: true, amount: 0.3 }}
             transition={{
-              duration: 0.7,
+              duration: shouldReduceMotion ? 0 : 0.7,
               ease: [0.16, 1, 0.3, 1],
             }}
             className="lg:col-span-5 flex flex-col items-start text-left z-10"
@@ -121,9 +123,10 @@ export const HeroSection: React.FC = () => {
             {/* A. Verified Student Accommodations Badge */}
             <motion.div
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: 0.05, ease: 'easeOut' }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.45, delay: shouldReduceMotion ? 0 : 0.05, ease: 'easeOut' }}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E0F2FE]/90 border border-[#BAE6FD] text-[#0A192F] select-none shadow-[0_1px_2px_rgba(10,25,47,0.04)] backdrop-blur-xs whitespace-nowrap"
             >
               <span className="w-4 h-4 rounded-full bg-[#14B8A6] flex items-center justify-center text-white shrink-0">
@@ -139,9 +142,10 @@ export const HeroSection: React.FC = () => {
             {/* B. Main Heading with Fluid Typography clamp */}
             <motion.h1
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+              animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1, ease: 'easeOut' }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.6, delay: shouldReduceMotion ? 0 : 0.1, ease: 'easeOut' }}
               className="mt-4 sm:mt-5 font-sans font-extrabold text-[#0A192F] tracking-[-0.04em] leading-[0.98] sm:leading-[1.02] lg:leading-[1.04]"
               style={{
                 fontSize: 'clamp(2.35rem, 4.4vw + 0.5rem, 4.25rem)',
@@ -157,9 +161,10 @@ export const HeroSection: React.FC = () => {
             {/* C. Supporting Description */}
             <motion.p
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.55, delay: 0.25, ease: 'easeOut' }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.55, delay: shouldReduceMotion ? 0 : 0.25, ease: 'easeOut' }}
               className="mt-4 sm:mt-5 text-[15px] sm:text-[16px] lg:text-[17.5px] text-[#1E293B] max-w-[540px] leading-[1.65] font-normal"
             >
               Discover verified hostels, PGs, and co-living spaces with real-time availability, transparent pricing, and trusted warden oversight across prime educational hubs.
@@ -168,9 +173,10 @@ export const HeroSection: React.FC = () => {
             {/* D. Small Horizontal Accent Bar: Width 120px, Height 4px */}
             <motion.div
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scaleX: 0.8 }}
+              animate={shouldReduceMotion ? { opacity: 1, scaleX: 1 } : undefined}
               whileInView={{ opacity: 1, scaleX: 1 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: 0.35, ease: 'easeOut' }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.45, delay: shouldReduceMotion ? 0 : 0.35, ease: 'easeOut' }}
               className="mt-5 sm:mt-6 origin-left"
             >
               <div className="w-[120px] h-1 rounded-full bg-gradient-to-r from-[#2563EB] via-[#0EA5E9] to-[#14B8A6]" />
@@ -180,10 +186,11 @@ export const HeroSection: React.FC = () => {
           {/* Right Column: 3D Architectural Scene (lg:col-span-7 -> ~57-58%) */}
           <motion.div
             initial={illustrationVariants.initial}
+            animate={shouldReduceMotion ? illustrationVariants.animate : undefined}
             whileInView={illustrationVariants.animate}
             viewport={{ once: true }}
             transition={{
-              duration: 0.9,
+              duration: shouldReduceMotion ? 0 : 0.9,
               ease: [0.22, 1, 0.36, 1],
             }}
             className="lg:col-span-7 relative flex items-center justify-center lg:justify-end w-full"
@@ -225,11 +232,12 @@ export const HeroSection: React.FC = () => {
                 <motion.div
                   key={feature.title}
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                  animate={shouldReduceMotion ? { opacity: 1, y: 0 } : undefined}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{
-                    duration: 0.5,
-                    delay: 0.1 * (idx + 1),
+                    duration: shouldReduceMotion ? 0 : 0.5,
+                    delay: shouldReduceMotion ? 0 : 0.1 * (idx + 1),
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   whileHover={shouldReduceMotion ? undefined : { y: -2 }}

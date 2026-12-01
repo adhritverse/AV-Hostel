@@ -4,6 +4,8 @@ import {
   ComplaintNotFoundError,
   InvalidComplaintStateError,
   UnauthorizedComplaintActionError,
+  ComplaintValidationError,
+  DuplicateComplaintError,
 } from '../services/complaint.service';
 import {
   CreateComplaintDto,
@@ -44,6 +46,16 @@ export class ComplaintController {
     } catch (error) {
       if (error instanceof UnauthorizedComplaintActionError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof DuplicateComplaintError) {
+        sendError(res, 'DUPLICATE_COMPLAINT', error.message, 409);
+        return;
+      }
+
+      if (error instanceof ComplaintValidationError) {
+        sendError(res, error.code, error.message, error.statusCode, error.details);
         return;
       }
 

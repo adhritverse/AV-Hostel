@@ -13,6 +13,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { operationsApi } from '../src/lib/operations-api';
+import { ApiError } from '../src/lib/api-client';
+import {
+  COMPLAINT_CATEGORIES,
+  COMPLAINT_PRIORITIES,
+  validateComplaintFormInput,
+  parseComplaintApiError,
+} from '../src/lib/complaint-validation';
 import {
   CreateComplaintPayload,
   UpdateComplaintPayload,
@@ -437,6 +444,96 @@ describe('Frontend Phase F6: Hostel Operations, Complaints & Maintenance', () =>
       assert.ok(checkPermission(ROLE_KEYS.STUDENT_TENANT, SYSTEM_PERMISSIONS.COMPLAINT_MANAGE));
       assert.ok(checkPermission(ROLE_KEYS.STUDENT_TENANT, SYSTEM_PERMISSIONS.MAINTENANCE_VIEW));
       assert.ok(checkPermission(ROLE_KEYS.STUDENT_TENANT, SYSTEM_PERMISSIONS.MAINTENANCE_MANAGE));
+    });
+  });
+
+  describe('6. Complaint Form Validation & Backend Error Mapping', () => {
+    it('validates 4-field student form with default Plumbing + Medium and omits empty propertyId', () => {
+      const res = validateComplaintFormInput({
+        propertyId: '',
+        title: '  Bathroom faucet leaking continuously  ',
+        category: 'plumbing',
+        priority: 'medium',
+        description: '  Started yesterday.\nWater pools near door.  ',
+        requirePropertySelection: false,
+      });
+
+      assert.strictEqual(res.valid, true);
+      assert.strictEqual(res.payload?.title, 'Bathroom faucet leaking continuously');
+      assert.strictEqual(res.payload?.description, 'Started yesterday.\nWater pools near door.');
+      assert.strictEqual(res.payload?.category, 'plumbing');
+      assert.strictEqual(res.payload?.priority, 'medium');
+      assert.strictEqual('propertyId' in (res.payload || {}), false);
+    });
+
+    it('rejects empty and whitespace-only Issue Summary and Detailed Description', () => {
+      const res = validateComplaintFormInput({
+        title: '    ',
+        category: 'plumbing',
+        priority: 'medium',
+        description: '  \n   ',
+      });
+
+      assert.strictEqual(res.valid, false);
+      assert.strictEqual(res.fieldErrors.title, 'Issue Summary is required.');
+      assert.strictEqual(res.fieldErrors.description, 'Detailed Description is required.');
+    });
+
+    it('accepts every canonical category and priority value and rejects invalid enum values', () => {
+      for (const c of COMPLAINT_CATEGORIES) {
+        for (const p of COMPLAINT_PRIORITIES) {
+          const ok = validateComplaintFormInput({
+            title: 'Room issue summary',
+            category: c.value,
+            priority: p.value,
+            description: 'Detailed issue description.',
+          });
+          assert.strictEqual(ok.valid, true);
+        }
+      }
+
+      const invalid = validateComplaintFormInput({
+        title: 'Room issue summary',
+        category: 'Plumbing',
+        priority: 'NORMAL',
+        description: 'Detailed issue description.',
+      });
+      assert.strictEqual(invalid.valid, false);
+      assert.strictEqual(invalid.fieldErrors.category, 'Unsupported complaint category.');
+      assert.strictEqual(invalid.fieldErrors.priority, 'Unsupported priority.');
+    });
+
+    it('requires property selection only when multi-property context requires it', () => {
+      const missingMulti = validateComplaintFormInput({
+        propertyId: '',
+        title: 'Broken switch',
+        category: 'electrical',
+        priority: 'high',
+        description: 'Switch sparks on toggle.',
+        requirePropertySelection: true,
+      });
+      assert.strictEqual(missingMulti.valid, false);
+      assert.strictEqual(missingMulti.fieldErrors.propertyId, 'Please select a hostel property.');
+    });
+
+    it('maps backend VALIDATION_ERROR details onto form fields instead of showing generic validation banner', () => {
+      const apiErr = new ApiError(
+        'Request validation failed. Please check the provided parameters.',
+        'VALIDATION_ERROR',
+        400,
+        [
+          { field: 'title', message: 'Issue Summary must be at least 3 characters.' },
+          { field: 'description', message: 'Detailed Description must be at least 5 characters.' },
+        ]
+      );
+
+      const parsed = parseComplaintApiError(apiErr);
+      assert.strictEqual(parsed.fieldErrors.title, 'Issue Summary must be at least 3 characters.');
+      assert.strictEqual(
+        parsed.fieldErrors.description,
+        'Detailed Description must be at least 5 characters.'
+      );
+      assert.strictEqual(parsed.summaryMessage, 'Issue Summary must be at least 3 characters.');
     });
   });
 });

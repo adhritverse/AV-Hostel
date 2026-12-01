@@ -1,5 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
 import {
   SYSTEM_PERMISSIONS,
   checkPermission,
@@ -7,6 +11,7 @@ import {
 import { getMediaUrl } from '../src/lib/media';
 import { formatMinorUnitsToInr, inrToMinorUnits, formatDate } from '../src/lib/format';
 import { ROLE_KEYS } from '../src/types/auth';
+import { useHydratedReducedMotion } from '../src/hooks/useHydratedReducedMotion';
 
 describe('Frontend Core Utilities & Permissions Test Suite', () => {
   describe('Permission Check Evaluation', () => {
@@ -81,6 +86,35 @@ describe('Frontend Core Utilities & Permissions Test Suite', () => {
       assert.strictEqual(formatDate(null), '—');
       assert.strictEqual(formatDate(undefined), '—');
       assert.strictEqual(formatDate('invalid-date-string'), '—');
+    });
+  });
+
+  describe('Hydration-Safe Reduced Motion (useHydratedReducedMotion)', () => {
+    it('should always render false during SSR to guarantee hydration match even if matchMedia prefers reduced motion', () => {
+      function Probe() {
+        const reduced = useHydratedReducedMotion();
+        return React.createElement('div', { 'data-reduced': String(reduced) });
+      }
+
+      const html = renderToString(React.createElement(Probe));
+      assert.strictEqual(html, '<div data-reduced="false"></div>');
+    });
+
+    it('should not use framer-motion useReducedMotion directly in app or components (prevents SSR hydration mismatch)', () => {
+      const filesToCheck = [
+        '../src/components/landing/HeroSection.tsx',
+        '../src/components/landing/ServicesSection.tsx',
+        '../src/components/property/PropertyCard.tsx',
+        '../src/app/marketplace/page.tsx',
+      ];
+
+      for (const relPath of filesToCheck) {
+        const content = fs.readFileSync(path.resolve(__dirname, relPath), 'utf8');
+        assert.ok(
+          !/\buseReducedMotion\b/.test(content),
+          `${relPath} must use useHydratedReducedMotion instead of framer-motion useReducedMotion`
+        );
+      }
     });
   });
 });

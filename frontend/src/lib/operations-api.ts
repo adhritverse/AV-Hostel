@@ -107,7 +107,7 @@ export const operationsApi = {
         success?: boolean;
         data?: SanitizedComplaint[];
         meta?: { pagination?: ComplaintListResponse['pagination'] };
-        error?: { code?: string; message?: string };
+        error?: { code?: string; message?: string; details?: unknown };
       };
       try {
         json = await res.json();
@@ -119,7 +119,8 @@ export const operationsApi = {
         throw new ApiError(
           json.error?.message || 'Failed to fetch complaints',
           json.error?.code || 'FETCH_ERROR',
-          res.status
+          res.status,
+          json.error?.details
         );
       }
 

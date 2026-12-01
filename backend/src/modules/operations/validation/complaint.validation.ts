@@ -20,51 +20,65 @@ export const complaintAttachmentSchema = z
   })
   .strict();
 
+export const COMPLAINT_CATEGORY_VALUES = [
+  'plumbing',
+  'electrical',
+  'carpentry',
+  'cleaning',
+  'wifi_internet',
+  'food_mess',
+  'security',
+  'noise_disturbance',
+  'pest_control',
+  'other',
+] as const;
+
+export const COMPLAINT_PRIORITY_VALUES = ['low', 'medium', 'high', 'urgent'] as const;
+
 export const createComplaintSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
-      .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
+      .string()
+      .trim()
+      .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' })
+      .optional(),
     tenantId: z
       .string()
+      .trim()
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' })
       .optional(),
     roomId: z
       .string()
+      .trim()
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Room ID format.' })
       .optional(),
     bedId: z
       .string()
+      .trim()
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Bed ID format.' })
       .optional(),
     title: z
-      .string({ required_error: 'Title is required.' })
+      .string({ required_error: 'Issue Summary is required.' })
       .trim()
-      .min(3, 'Title must be at least 3 characters.')
-      .max(200, 'Title cannot exceed 200 characters.'),
+      .min(1, 'Issue Summary is required.')
+      .min(3, 'Issue Summary must be at least 3 characters.')
+      .max(200, 'Issue Summary cannot exceed 200 characters.'),
     description: z
-      .string({ required_error: 'Description is required.' })
+      .string({ required_error: 'Detailed Description is required.' })
       .trim()
-      .min(5, 'Description must be at least 5 characters.')
-      .max(2000, 'Description cannot exceed 2000 characters.'),
+      .min(1, 'Detailed Description is required.')
+      .min(5, 'Detailed Description must be at least 5 characters.')
+      .max(2000, 'Detailed Description cannot exceed 2000 characters.'),
     category: z
-      .enum([
-        'plumbing',
-        'electrical',
-        'carpentry',
-        'cleaning',
-        'wifi_internet',
-        'food_mess',
-        'security',
-        'noise_disturbance',
-        'pest_control',
-        'other',
-      ])
+      .enum(COMPLAINT_CATEGORY_VALUES, {
+        errorMap: () => ({ message: 'Unsupported complaint category.' }),
+      })
       .default('other'),
     priority: z
-      .enum(['low', 'medium', 'high', 'urgent'])
-      .default('medium')
-      .optional(),
+      .enum(COMPLAINT_PRIORITY_VALUES, {
+        errorMap: () => ({ message: 'Unsupported complaint priority.' }),
+      })
+      .default('medium'),
     attachments: z.array(complaintAttachmentSchema).default([]).optional(),
   })
   .strict();

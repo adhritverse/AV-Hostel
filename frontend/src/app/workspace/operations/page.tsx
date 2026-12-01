@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
@@ -8,6 +8,14 @@ import { useWorkspace } from '../../../context/WorkspaceContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { operationsApi } from '../../../lib/operations-api';
 import { propertyApi } from '../../../lib/property-api';
+import { tenantApi } from '../../../lib/tenant-api';
+import {
+  COMPLAINT_CATEGORIES,
+  COMPLAINT_PRIORITIES,
+  ComplaintFormErrors,
+  validateComplaintFormInput,
+  parseComplaintApiError,
+} from '../../../lib/complaint-validation';
 import {
   SanitizedComplaint,
   SanitizedMaintenanceTask,
@@ -17,11 +25,11 @@ import {
   ComplaintStatus,
   MaintenancePriority,
   MaintenanceStatus,
-  CreateComplaintPayload,
   CreateMaintenanceTaskPayload,
   UpdateMaintenanceTaskPayload,
 } from '../../../types/operations';
 import { Property } from '../../../types/property';
+import { SanitizedTenant } from '../../../types/tenant';
 import { Card } from '../../../design-system/Card';
 import { Badge } from '../../../design-system/Badge';
 import { Button } from '../../../design-system/Button';
@@ -35,18 +43,11 @@ import {
 
 type OperationsTab = 'dashboard' | 'complaints' | 'maintenance';
 
-const COMPLAINT_CATEGORIES: { label: string; value: ComplaintCategory }[] = [
-  { label: 'Plumbing', value: 'plumbing' },
-  { label: 'Electrical', value: 'electrical' },
-  { label: 'Carpentry', value: 'carpentry' },
-  { label: 'Cleaning & Housekeeping', value: 'cleaning' },
-  { label: 'Wi-Fi & Internet', value: 'wifi_internet' },
-  { label: 'Food & Mess', value: 'food_mess' },
-  { label: 'Security & Safety', value: 'security' },
-  { label: 'Noise & Disturbance', value: 'noise_disturbance' },
-  { label: 'Pest Control', value: 'pest_control' },
-  { label: 'Other General Concern', value: 'other' },
-];
+interface StudentStayContextOption {
+  propertyId: string;
+  propertyName: string;
+  status: string;
+}
 
 function OperationsContent() {
   const searchParams = useSearchParams();
@@ -59,9 +60,11 @@ function OperationsContent() {
   const isTenant = activeRoleKey === ROLE_KEYS.STUDENT_TENANT;
   const initialTab: OperationsTab = requestedTab || (isTenant ? 'complaints' : 'dashboard');
   const [activeTab, setActiveTab] = useState<OperationsTab>(initialTab);
+  const currentTab: OperationsTab = isTenant && activeTab === 'dashboard' ? 'complaints' : activeTab;
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [complaintsError, setComplaintsError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Core Data
@@ -71,6 +74,8 @@ function OperationsContent() {
   const [maintenanceTasks, setMaintenanceTasks] = useState<SanitizedMaintenanceTask[]>([]);
   const [maintenanceTotal, setMaintenanceTotal] = useState(0);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [studentStays, setStudentStays] = useState<StudentStayContextOption[]>([]);
+  const [staffTenants, setStaffTenants] = useState<SanitizedTenant[]>([]);
 
   // Filter States
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>('all');
@@ -86,11 +91,14 @@ function OperationsContent() {
   // Modal: Log Complaint
   const [showLogComplaintModal, setShowLogComplaintModal] = useState(false);
   const [newComplaintPropertyId, setNewComplaintPropertyId] = useState('');
+  const [newComplaintTenantId, setNewComplaintTenantId] = useState('');
   const [newComplaintCategory, setNewComplaintCategory] = useState<ComplaintCategory>('plumbing');
   const [newComplaintPriority, setNewComplaintPriority] = useState<ComplaintPriority>('medium');
   const [newComplaintTitle, setNewComplaintTitle] = useState('');
   const [newComplaintDescription, setNewComplaintDescription] = useState('');
+  const [complaintFormErrors, setComplaintFormErrors] = useState<ComplaintFormErrors>({});
   const [isSubmittingComplaint, setIsSubmittingComplaint] = useState(false);
+  const submittingComplaintRef = useRef(false);
 
   // Modal: New Maintenance Task
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
@@ -114,11 +122,35 @@ function OperationsContent() {
   // Permission Checks
   const canManageMaintenance = can('operations.maintenance.manage') || !isTenant;
 
-  // Load properties for filtering & modal selection
+  // Load property / stay context for filtering & modal selection
   const fetchProperties = useCallback(async () => {
     try {
       const token = await getToken();
       if (!token) return;
+
+      if (isTenant) {
+        const res = await tenantApi.listTenants(token, { limit: 20 }, activeRoleKey || undefined);
+        const stayMap = new Map<string, StudentStayContextOption>();
+        for (const t of res.tenants) {
+          if (t.status !== 'active' && t.status !== 'pending') continue;
+          if (t.propertyId && !stayMap.has(t.propertyId)) {
+            stayMap.set(t.propertyId, {
+              propertyId: t.propertyId,
+              propertyName: t.property?.name || 'Hostel Property',
+              status: t.status,
+            });
+          }
+        }
+        const resolvedStays = Array.from(stayMap.values());
+        setStudentStays(resolvedStays);
+        if (resolvedStays.length === 1) {
+          setNewComplaintPropertyId(resolvedStays[0].propertyId);
+        } else if (resolvedStays.length > 1 && !newComplaintPropertyId) {
+          setNewComplaintPropertyId(resolvedStays[0].propertyId);
+        }
+        return;
+      }
+
       const props = await propertyApi.listProperties(token, undefined, activeRoleKey || undefined);
       setProperties(props);
       if (props.length > 0 && !newComplaintPropertyId) {
@@ -126,9 +158,40 @@ function OperationsContent() {
         setNewTaskPropertyId(props[0].id);
       }
     } catch {
-      // Non-fatal if properties fail to load or tenant doesn't own properties
+      // Non-fatal if property/stay list fails; backend resolves single-stay student context on submit
     }
-  }, [getToken, activeRoleKey, newComplaintPropertyId]);
+  }, [getToken, activeRoleKey, isTenant, newComplaintPropertyId]);
+
+  // Load residents when staff opens complaint modal for a property
+  useEffect(() => {
+    if (isTenant || !showLogComplaintModal || !newComplaintPropertyId) return;
+    let active = true;
+    (async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const res = await tenantApi.listTenants(
+          token,
+          { propertyId: newComplaintPropertyId, limit: 50 },
+          activeRoleKey || undefined
+        );
+        if (!active) return;
+        setStaffTenants(res.tenants);
+        if (res.tenants.length > 0) {
+          setNewComplaintTenantId((prev) =>
+            res.tenants.some((t) => t.id === prev) ? prev : res.tenants[0].id
+          );
+        } else {
+          setNewComplaintTenantId('');
+        }
+      } catch {
+        if (active) setStaffTenants([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isTenant, showLogComplaintModal, newComplaintPropertyId, getToken, activeRoleKey]);
 
   // Load Operations Dashboard
   const loadDashboard = useCallback(async () => {
@@ -150,6 +213,7 @@ function OperationsContent() {
 
   // Load Complaints List
   const loadComplaints = useCallback(async () => {
+    setComplaintsError(null);
     try {
       const token = await getToken();
       if (!token) return;
@@ -169,7 +233,7 @@ function OperationsContent() {
       setComplaintTotal(res.pagination.total);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load complaints';
-      setError(msg);
+      setComplaintsError(msg);
     }
   }, [
     getToken,
@@ -235,39 +299,75 @@ function OperationsContent() {
   }, [refreshAll]);
 
   // Handlers
+  const openLogComplaintModal = () => {
+    setComplaintFormErrors({});
+    setShowLogComplaintModal(true);
+  };
+
+  const closeLogComplaintModal = () => {
+    if (isSubmittingComplaint) return;
+    setShowLogComplaintModal(false);
+    setComplaintFormErrors({});
+  };
+
   const handleLogComplaint = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComplaintTitle.trim() || !newComplaintDescription.trim()) {
-      setError('Complaint title and issue description are required.');
+    if (isSubmittingComplaint || submittingComplaintRef.current) {
       return;
     }
 
+    const validation = validateComplaintFormInput({
+      propertyId: newComplaintPropertyId,
+      tenantId: !isTenant ? newComplaintTenantId : undefined,
+      title: newComplaintTitle,
+      category: newComplaintCategory,
+      priority: newComplaintPriority,
+      description: newComplaintDescription,
+      requirePropertySelection: !isTenant || studentStays.length > 1,
+      requireTenantSelection: !isTenant,
+    });
+
+    if (!validation.valid || !validation.payload) {
+      setComplaintFormErrors(validation.fieldErrors);
+      return;
+    }
+
+    submittingComplaintRef.current = true;
     setIsSubmittingComplaint(true);
+    setComplaintFormErrors({});
     setError(null);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Not authenticated');
+      if (!token) {
+        setComplaintFormErrors({ general: 'Authentication session expired. Please sign in again.' });
+        return;
+      }
 
-      const payload: CreateComplaintPayload = {
-        propertyId: newComplaintPropertyId,
-        title: newComplaintTitle.trim(),
-        description: newComplaintDescription.trim(),
-        category: newComplaintCategory,
-        priority: newComplaintPriority,
-      };
+      const result = await operationsApi.createComplaint(
+        token,
+        validation.payload,
+        activeRoleKey || undefined
+      );
 
-      await operationsApi.createComplaint(token, payload, activeRoleKey || undefined);
-
-      setSuccessMessage('Complaint registered successfully.');
+      const ticketLabel = result.complaint?.complaintNumber
+        ? ` (Ticket ${result.complaint.complaintNumber})`
+        : '';
+      setSuccessMessage(`Complaint submitted successfully${ticketLabel}.`);
       setShowLogComplaintModal(false);
       setNewComplaintTitle('');
       setNewComplaintDescription('');
-      await loadComplaints();
-      await loadDashboard();
+      setNewComplaintCategory('plumbing');
+      setNewComplaintPriority('medium');
+      setComplaintFormErrors({});
+      await Promise.all([loadComplaints(), loadDashboard()]);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit complaint';
-      setError(msg);
+      const parsed = parseComplaintApiError(err);
+      setComplaintFormErrors({
+        ...parsed.fieldErrors,
+        general: parsed.summaryMessage,
+      });
     } finally {
+      submittingComplaintRef.current = false;
       setIsSubmittingComplaint(false);
     }
   };
@@ -436,7 +536,7 @@ function OperationsContent() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowLogComplaintModal(true)}
+              onClick={openLogComplaintModal}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shadow-2xs"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -507,7 +607,7 @@ function OperationsContent() {
           <button
             onClick={() => setActiveTab('dashboard')}
             className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
-              activeTab === 'dashboard'
+              currentTab === 'dashboard'
                 ? 'border-[#2563EB] text-[#2563EB] bg-white'
                 : 'border-transparent text-[#64748B] hover:text-[#102A43]'
             }`}
@@ -518,7 +618,7 @@ function OperationsContent() {
         <button
           onClick={() => setActiveTab('complaints')}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
-            activeTab === 'complaints'
+            currentTab === 'complaints'
               ? 'border-[#2563EB] text-[#2563EB] bg-white'
               : 'border-transparent text-[#64748B] hover:text-[#102A43]'
           }`}
@@ -528,7 +628,7 @@ function OperationsContent() {
         <button
           onClick={() => setActiveTab('maintenance')}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 ${
-            activeTab === 'maintenance'
+            currentTab === 'maintenance'
               ? 'border-[#2563EB] text-[#2563EB] bg-white'
               : 'border-transparent text-[#64748B] hover:text-[#102A43]'
           }`}
@@ -544,7 +644,7 @@ function OperationsContent() {
       </div>
 
       {/* TAB 1: OPERATIONS DASHBOARD */}
-      {activeTab === 'dashboard' && !isTenant && (
+      {currentTab === 'dashboard' && !isTenant && (
         <div className="space-y-6">
           {isLoading && !dashboardData ? (
             <div className="text-center py-12 text-[#64748B] text-sm">
@@ -715,7 +815,7 @@ function OperationsContent() {
       )}
 
       {/* TAB 2: COMPLAINTS LIST */}
-      {activeTab === 'complaints' && (
+      {currentTab === 'complaints' && (
         <div className="space-y-4">
           {/* Filter Bar */}
           <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
@@ -778,7 +878,18 @@ function OperationsContent() {
 
           {/* Complaints Table */}
           <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
-            {isLoading && complaints.length === 0 ? (
+            {complaintsError ? (
+              <div className="p-8 text-center space-y-3">
+                <p className="text-sm font-medium text-red-700">{complaintsError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadComplaints()}
+                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
+                >
+                  Retry Loading Complaints
+                </button>
+              </div>
+            ) : isLoading && complaints.length === 0 ? (
               <div className="text-center py-12 text-[#64748B] text-sm">
                 Loading complaints records...
               </div>
@@ -888,7 +999,7 @@ function OperationsContent() {
       )}
 
       {/* TAB 3: MAINTENANCE TASKS */}
-      {activeTab === 'maintenance' && (
+      {currentTab === 'maintenance' && (
         <div className="space-y-4">
           {/* Filter Bar */}
           <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
@@ -968,6 +1079,14 @@ function OperationsContent() {
                           <span className="text-[10px] text-[#64748B] block mt-1">
                             Logged: {formatDate(t.createdAt)} {t.scheduledDate ? `• Scheduled: ${formatDate(t.scheduledDate)}` : ''}
                           </span>
+                          {t.complaintId && (
+                            <Link
+                              href={`/workspace/operations/complaints/${t.complaintId}`}
+                              className="inline-block mt-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
+                            >
+                              View Linked Complaint →
+                            </Link>
+                          )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className="font-medium text-[#102A43] block">
@@ -1047,36 +1166,103 @@ function OperationsContent() {
                 {isTenant ? 'Report Room or Hostel Issue' : 'Log Resident Complaint'}
               </h3>
               <button
-                onClick={() => setShowLogComplaintModal(false)}
-                className="text-[#64748B] hover:text-[#102A43] font-bold"
+                type="button"
+                onClick={closeLogComplaintModal}
+                disabled={isSubmittingComplaint}
+                aria-label="Close modal"
+                className="text-[#64748B] hover:text-[#102A43] font-bold disabled:opacity-40"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleLogComplaint} className="space-y-4 text-xs">
-              {/* Property Select (if manager or has properties) */}
-              {!isTenant && properties.length > 0 && (
+            {complaintFormErrors.general && (
+              <div
+                role="alert"
+                className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs font-medium"
+              >
+                {complaintFormErrors.general}
+              </div>
+            )}
+
+            <form onSubmit={handleLogComplaint} noValidate className="space-y-4 text-xs">
+              {/* Property Context Selector: shown for staff OR when student has multiple active stays */}
+              {((!isTenant && properties.length > 0) || (isTenant && studentStays.length > 1)) && (
                 <div>
                   <label className="block font-bold text-[#102A43] mb-1">
-                    Property <span className="text-red-500">*</span>
+                    {isTenant ? 'Hostel Property' : 'Property'} <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={newComplaintPropertyId}
-                    onChange={(e) => setNewComplaintPropertyId(e.target.value)}
-                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
-                    required
+                    onChange={(e) => {
+                      setNewComplaintPropertyId(e.target.value);
+                      setComplaintFormErrors((prev) => ({
+                        ...prev,
+                        propertyId: undefined,
+                        general: undefined,
+                      }));
+                    }}
+                    className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                      complaintFormErrors.propertyId ? 'border-red-400' : 'border-[#E2E8F0]'
+                    }`}
                   >
-                    {properties.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
+                    {(isTenant ? studentStays : properties).map((item) => {
+                      const id = 'propertyId' in item ? item.propertyId : item.id;
+                      const label = 'propertyName' in item ? item.propertyName : item.name;
+                      return (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      );
+                    })}
                   </select>
+                  {complaintFormErrors.propertyId && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {complaintFormErrors.propertyId}
+                    </p>
+                  )}
                 </div>
               )}
 
-              {/* Title */}
+              {/* Resident Select (Staff only) */}
+              {!isTenant && (
+                <div>
+                  <label className="block font-bold text-[#102A43] mb-1">
+                    Resident <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={newComplaintTenantId}
+                    onChange={(e) => {
+                      setNewComplaintTenantId(e.target.value);
+                      setComplaintFormErrors((prev) => ({
+                        ...prev,
+                        tenantId: undefined,
+                        general: undefined,
+                      }));
+                    }}
+                    className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                      complaintFormErrors.tenantId ? 'border-red-400' : 'border-[#E2E8F0]'
+                    }`}
+                  >
+                    {staffTenants.length === 0 ? (
+                      <option value="">No residents found for selected property</option>
+                    ) : (
+                      staffTenants.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.profileSnapshot.fullName} ({t.profileSnapshot.email})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  {complaintFormErrors.tenantId && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {complaintFormErrors.tenantId}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Field 1: Issue Summary */}
               <div>
                 <label className="block font-bold text-[#102A43] mb-1">
                   Issue Summary <span className="text-red-500">*</span>
@@ -1085,20 +1271,44 @@ function OperationsContent() {
                   type="text"
                   placeholder="e.g. Bathroom faucet leaking continuously"
                   value={newComplaintTitle}
-                  onChange={(e) => setNewComplaintTitle(e.target.value)}
-                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
-                  required
+                  onChange={(e) => {
+                    setNewComplaintTitle(e.target.value);
+                    setComplaintFormErrors((prev) => ({
+                      ...prev,
+                      title: undefined,
+                      general: undefined,
+                    }));
+                  }}
+                  aria-invalid={Boolean(complaintFormErrors.title)}
+                  className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                    complaintFormErrors.title ? 'border-red-400' : 'border-[#E2E8F0]'
+                  }`}
                 />
+                {complaintFormErrors.title && (
+                  <p className="mt-1 text-[11px] font-medium text-red-600">
+                    {complaintFormErrors.title}
+                  </p>
+                )}
               </div>
 
-              {/* Category & Priority */}
+              {/* Field 2 & 3: Category & Priority */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-[#102A43] mb-1">Category</label>
                   <select
                     value={newComplaintCategory}
-                    onChange={(e) => setNewComplaintCategory(e.target.value as ComplaintCategory)}
-                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
+                    onChange={(e) => {
+                      setNewComplaintCategory(e.target.value as ComplaintCategory);
+                      setComplaintFormErrors((prev) => ({
+                        ...prev,
+                        category: undefined,
+                        general: undefined,
+                      }));
+                    }}
+                    aria-invalid={Boolean(complaintFormErrors.category)}
+                    className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                      complaintFormErrors.category ? 'border-red-400' : 'border-[#E2E8F0]'
+                    }`}
                   >
                     {COMPLAINT_CATEGORIES.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1106,24 +1316,45 @@ function OperationsContent() {
                       </option>
                     ))}
                   </select>
+                  {complaintFormErrors.category && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {complaintFormErrors.category}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className="block font-bold text-[#102A43] mb-1">Priority</label>
                   <select
                     value={newComplaintPriority}
-                    onChange={(e) => setNewComplaintPriority(e.target.value as ComplaintPriority)}
-                    className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
+                    onChange={(e) => {
+                      setNewComplaintPriority(e.target.value as ComplaintPriority);
+                      setComplaintFormErrors((prev) => ({
+                        ...prev,
+                        priority: undefined,
+                        general: undefined,
+                      }));
+                    }}
+                    aria-invalid={Boolean(complaintFormErrors.priority)}
+                    className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                      complaintFormErrors.priority ? 'border-red-400' : 'border-[#E2E8F0]'
+                    }`}
                   >
-                    <option value="low">Low (Standard)</option>
-                    <option value="medium">Medium (Regular)</option>
-                    <option value="high">High (Needs Prompt Fix)</option>
-                    <option value="urgent">Urgent (Emergency)</option>
+                    {COMPLAINT_PRIORITIES.map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.label}
+                      </option>
+                    ))}
                   </select>
+                  {complaintFormErrors.priority && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {complaintFormErrors.priority}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {/* Detailed Description */}
+              {/* Field 4: Detailed Description */}
               <div>
                 <label className="block font-bold text-[#102A43] mb-1">
                   Detailed Description <span className="text-red-500">*</span>
@@ -1132,10 +1363,24 @@ function OperationsContent() {
                   rows={4}
                   placeholder="Describe when the issue started, exact location, and any safety hazards..."
                   value={newComplaintDescription}
-                  onChange={(e) => setNewComplaintDescription(e.target.value)}
-                  className="w-full p-2.5 border border-[#E2E8F0] rounded-xl bg-[#FAFDFB]"
-                  required
+                  onChange={(e) => {
+                    setNewComplaintDescription(e.target.value);
+                    setComplaintFormErrors((prev) => ({
+                      ...prev,
+                      description: undefined,
+                      general: undefined,
+                    }));
+                  }}
+                  aria-invalid={Boolean(complaintFormErrors.description)}
+                  className={`w-full p-2.5 border rounded-xl bg-[#FAFDFB] ${
+                    complaintFormErrors.description ? 'border-red-400' : 'border-[#E2E8F0]'
+                  }`}
                 />
+                {complaintFormErrors.description && (
+                  <p className="mt-1 text-[11px] font-medium text-red-600">
+                    {complaintFormErrors.description}
+                  </p>
+                )}
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#E2E8F0]">
@@ -1143,7 +1388,8 @@ function OperationsContent() {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => setShowLogComplaintModal(false)}
+                  disabled={isSubmittingComplaint}
+                  onClick={closeLogComplaintModal}
                 >
                   Cancel
                 </Button>
@@ -1153,7 +1399,7 @@ function OperationsContent() {
                   size="sm"
                   disabled={isSubmittingComplaint}
                 >
-                  {isSubmittingComplaint ? 'Registering...' : 'Submit Complaint'}
+                  {isSubmittingComplaint ? 'Submitting...' : 'Submit Complaint'}
                 </Button>
               </div>
             </form>

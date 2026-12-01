@@ -2,7 +2,6 @@ import { Types } from 'mongoose';
 import {
   ComplaintModel,
   IComplaint,
-  ComplaintStatus,
 } from '../../../database/models/operations/Complaint';
 import {
   ComplaintEventModel,
@@ -10,6 +9,13 @@ import {
 } from '../../../database/models/operations/ComplaintEvent';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
+import { AllocationModel } from '../../../database/models/tenants/Allocation';
+import { BedModel } from '../../../database/models/inventory/Bed';
+import { RoomModel } from '../../../database/models/inventory/Room';
+import { UserModel } from '../../../database/models/users/User';
+import { UserRoleAssignmentModel } from '../../../database/models/access-control/UserRoleAssignment';
+import { NotificationService } from '../../notifications/services/notification.service';
+import { TenantService } from '../../tenants/services/tenant.service';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedComplaint,
@@ -44,6 +50,34 @@ export class UnauthorizedComplaintActionError extends Error {
   }
 }
 
+export class ComplaintValidationError extends Error {
+  public readonly code: string;
+  public readonly statusCode: number;
+  public readonly details?: unknown;
+
+  constructor(
+    message: string,
+    code = 'INVALID_RELATIONSHIP',
+    statusCode = 400,
+    details?: unknown
+  ) {
+    super(message);
+    this.name = 'ComplaintValidationError';
+    this.code = code;
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+}
+
+export class DuplicateComplaintError extends Error {
+  constructor(
+    message = 'An identical open complaint was just submitted. Please check your existing complaints.'
+  ) {
+    super(message);
+    this.name = 'DuplicateComplaintError';
+  }
+}
+
 export class ComplaintService {
   /**
    * Format a complaint event into a sanitized DTO.
@@ -70,8 +104,29 @@ export class ComplaintService {
     events?: IComplaintEvent[],
     property?: any,
     tenant?: any,
-    assignedUser?: any
+    assignedUser?: any,
+    room?: any,
+    bed?: any
   ): SanitizedComplaint {
+    const extractId = (val: any): string | undefined => {
+      if (!val) return undefined;
+      if (typeof val === 'object' && '_id' in val && val._id) {
+        return val._id.toString();
+      }
+      return val.toString();
+    };
+
+    const resolvedRoom =
+      room ||
+      (complaint.roomId && typeof complaint.roomId === 'object' && 'roomNumber' in complaint.roomId
+        ? complaint.roomId
+        : undefined);
+    const resolvedBed =
+      bed ||
+      (complaint.bedId && typeof complaint.bedId === 'object' && 'bedCode' in complaint.bedId
+        ? complaint.bedId
+        : undefined);
+
     return {
       id: complaint._id.toString(),
       complaintNumber: complaint.complaintNumber,
@@ -80,10 +135,10 @@ export class ComplaintService {
       category: complaint.category,
       priority: complaint.priority,
       status: complaint.status,
-      propertyId: complaint.propertyId.toString(),
-      tenantId: complaint.tenantId.toString(),
-      roomId: complaint.roomId?.toString(),
-      bedId: complaint.bedId?.toString(),
+      propertyId: extractId(property || complaint.propertyId) || '',
+      tenantId: extractId(tenant || complaint.tenantId) || '',
+      roomId: extractId(resolvedRoom || complaint.roomId),
+      bedId: extractId(resolvedBed || complaint.bedId),
       assignedTo: assignedUser
         ? {
             id: assignedUser._id ? assignedUser._id.toString() : assignedUser.id,
@@ -117,6 +172,8 @@ export class ComplaintService {
             fullName: tenant.profileSnapshot?.fullName || 'Resident',
             email: tenant.profileSnapshot?.email || '',
             phone: tenant.profileSnapshot?.phone,
+            roomNumber: resolvedRoom?.roomNumber || tenant.roomNumber,
+            bedCode: resolvedBed?.bedCode || tenant.bedCode,
           }
         : undefined,
       events: events ? events.map(this.sanitizeComplaintEvent) : undefined,
@@ -143,52 +200,161 @@ export class ComplaintService {
     userContext: UserAuthorizationContext,
     dto: CreateComplaintDto
   ): Promise<SanitizedComplaint> {
-    if (!Types.ObjectId.isValid(dto.propertyId)) {
-      throw new Error('Invalid Property ID format.');
-    }
-
-    const propObjId = new Types.ObjectId(dto.propertyId);
-
-    // Verify property existence
-    const property = await PropertyModel.findOne({
-      _id: propObjId,
-      isDeleted: { $ne: true },
-    }).lean();
-
-    if (!property) {
-      throw new Error('Property not found.');
-    }
-
+    const internalUserObjId = new Types.ObjectId(userContext.internalUserId);
+    let propObjId: Types.ObjectId;
+    let property: any;
     let tenantObjId: Types.ObjectId;
+    let resolvedTenantDoc: any;
+    let resolvedRoomId: Types.ObjectId | undefined;
+    let resolvedBedId: Types.ObjectId | undefined;
+    let resolvedRoom: any;
+    let resolvedBed: any;
 
-    // Resolve tenant based on role
+    // Resolve tenant & property context based on caller role
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      const myTenant = await TenantModel.findOne({
-        userId: new Types.ObjectId(userContext.internalUserId),
-        propertyId: propObjId,
+      let studentTenants = await TenantModel.find({
+        userId: internalUserObjId,
+        status: { $in: ['active', 'pending'] },
+        isDeleted: { $ne: true },
+      })
+        .sort({ status: 1, createdAt: -1 })
+        .lean();
+
+      // Reconcile pending email-linked tenancy if user has not visited My Stay yet
+      if (studentTenants.length === 0) {
+        try {
+          const userDoc = await UserModel.findById(internalUserObjId).lean();
+          if (userDoc?.email) {
+            await TenantService.reconcileUserTenancies(userDoc);
+            studentTenants = await TenantModel.find({
+              userId: internalUserObjId,
+              status: { $in: ['active', 'pending'] },
+              isDeleted: { $ne: true },
+            })
+              .sort({ status: 1, createdAt: -1 })
+              .lean();
+          }
+        } catch {
+          // Ignore reconciliation fallback errors and proceed with standard check
+        }
+      }
+
+      if (studentTenants.length === 0) {
+        throw new ComplaintValidationError(
+          'No active hostel stay or tenancy record found for your account. Please contact your hostel manager to link your stay.',
+          'NO_ACTIVE_STAY',
+          400
+        );
+      }
+
+      if (dto.propertyId) {
+        if (!Types.ObjectId.isValid(dto.propertyId)) {
+          throw new ComplaintValidationError('Invalid Property ID format.', 'VALIDATION_ERROR', 400);
+        }
+        const requestedPropId = new Types.ObjectId(dto.propertyId);
+        const matchingTenant = studentTenants.find((t: any) =>
+          t.propertyId?.toString() === requestedPropId.toString()
+        );
+        if (!matchingTenant) {
+          throw new ComplaintValidationError(
+            'You do not have an active tenancy record at this property.',
+            'INELIGIBLE_TENANT',
+            400
+          );
+        }
+        resolvedTenantDoc = matchingTenant;
+        propObjId = requestedPropId;
+        tenantObjId = matchingTenant._id;
+      } else {
+        // Deduplicate stays by propertyId (preferring active/newest)
+        const staysByProperty = new Map<string, any>();
+        for (const t of studentTenants) {
+          const pid = t.propertyId?.toString();
+          if (pid && !staysByProperty.has(pid)) {
+            staysByProperty.set(pid, t);
+          }
+        }
+
+        if (staysByProperty.size > 1) {
+          throw new ComplaintValidationError(
+            'Multiple active hostel stays found. Please select which property this issue relates to.',
+            'AMBIGUOUS_PROPERTY_CONTEXT',
+            400,
+            Array.from(staysByProperty.keys()).map((pid) => ({ field: 'propertyId', propertyId: pid }))
+          );
+        }
+
+        resolvedTenantDoc = studentTenants[0];
+        propObjId = resolvedTenantDoc.propertyId;
+        tenantObjId = resolvedTenantDoc._id;
+      }
+
+      property = await PropertyModel.findOne({
+        _id: propObjId,
         isDeleted: { $ne: true },
       }).lean();
 
-      if (!myTenant) {
-        throw new Error('You do not have an active tenancy record at this property.');
+      if (!property) {
+        throw new ComplaintValidationError('Associated property record was not found.', 'PROPERTY_NOT_FOUND', 404);
       }
-      tenantObjId = myTenant._id;
+
+      // Resolve room/bed automatically from active allocation
+      const activeAlloc = await AllocationModel.findOne({
+        tenantId: tenantObjId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      }).lean();
+
+      if (activeAlloc?.bedId) {
+        resolvedBedId = activeAlloc.bedId;
+        resolvedBed = await BedModel.findById(activeAlloc.bedId).select('_id bedCode roomId').lean();
+        if (resolvedBed?.roomId) {
+          resolvedRoomId = resolvedBed.roomId;
+          resolvedRoom = await RoomModel.findById(resolvedRoomId).select('_id roomNumber').lean();
+        }
+      }
     } else {
       // Owner, PM, Warden, Admin creating on behalf of tenant
+      if (!dto.propertyId || !Types.ObjectId.isValid(dto.propertyId)) {
+        throw new ComplaintValidationError(
+          'Property ID is required when logging a complaint as staff.',
+          'PROPERTY_REQUIRED',
+          400
+        );
+      }
+
+      propObjId = new Types.ObjectId(dto.propertyId);
+
+      property = await PropertyModel.findOne({
+        _id: propObjId,
+        isDeleted: { $ne: true },
+      }).lean();
+
+      if (!property) {
+        throw new ComplaintValidationError('Property not found.', 'PROPERTY_NOT_FOUND', 404);
+      }
+
       if (!dto.tenantId || !Types.ObjectId.isValid(dto.tenantId)) {
-        throw new Error('Tenant ID is required when logging a complaint on behalf of a resident.');
+        throw new ComplaintValidationError(
+          'Tenant ID is required when logging a complaint on behalf of a resident.',
+          'TENANT_REQUIRED',
+          400
+        );
       }
       tenantObjId = new Types.ObjectId(dto.tenantId);
 
-      // Verify tenant belongs to property
-      const tenant = await TenantModel.findOne({
+      resolvedTenantDoc = await TenantModel.findOne({
         _id: tenantObjId,
         propertyId: propObjId,
         isDeleted: { $ne: true },
       }).lean();
 
-      if (!tenant) {
-        throw new Error('Tenant does not exist or does not belong to this property.');
+      if (!resolvedTenantDoc) {
+        throw new ComplaintValidationError(
+          'Tenant does not exist or does not belong to this property.',
+          'INVALID_RELATIONSHIP',
+          400
+        );
       }
 
       // Scope check for staff/owner
@@ -207,23 +373,65 @@ export class ComplaintService {
           throw new UnauthorizedComplaintActionError('Property is not within your assigned property scope.');
         }
       }
+
+      resolvedRoomId = dto.roomId ? new Types.ObjectId(dto.roomId) : undefined;
+      resolvedBedId = dto.bedId ? new Types.ObjectId(dto.bedId) : undefined;
+
+      if (!resolvedBedId || !resolvedRoomId) {
+        const activeAlloc = await AllocationModel.findOne({
+          tenantId: tenantObjId,
+          status: 'active',
+          isDeleted: { $ne: true },
+        }).lean();
+
+        if (activeAlloc?.bedId) {
+          resolvedBedId = resolvedBedId || activeAlloc.bedId;
+          resolvedBed = await BedModel.findById(resolvedBedId).select('_id bedCode roomId').lean();
+          if (resolvedBed?.roomId) {
+            resolvedRoomId = resolvedRoomId || resolvedBed.roomId;
+            resolvedRoom = await RoomModel.findById(resolvedRoomId).select('_id roomNumber').lean();
+          }
+        }
+      }
+    }
+
+    const normalizedTitle = dto.title.trim();
+    const normalizedDescription = dto.description.trim();
+    const category = dto.category || 'other';
+    const priority = dto.priority || 'medium';
+
+    // Guard against accidental duplicate submissions within 60 seconds
+    const recentDuplicate = await ComplaintModel.findOne({
+      createdBy: internalUserObjId,
+      propertyId: propObjId,
+      title: normalizedTitle,
+      description: normalizedDescription,
+      category,
+      priority,
+      status: { $in: ['open', 'assigned', 'in_progress'] },
+      isDeleted: { $ne: true },
+      createdAt: { $gte: new Date(Date.now() - 60_000) },
+    }).lean();
+
+    if (recentDuplicate) {
+      throw new DuplicateComplaintError();
     }
 
     const complaintNumber = this.generateComplaintNumber();
 
     const complaint = await ComplaintModel.create({
       complaintNumber,
-      title: dto.title,
-      description: dto.description,
-      category: dto.category || 'other',
-      priority: dto.priority || 'medium',
+      title: normalizedTitle,
+      description: normalizedDescription,
+      category,
+      priority,
       status: 'open',
       propertyId: propObjId,
       tenantId: tenantObjId,
-      roomId: dto.roomId ? new Types.ObjectId(dto.roomId) : undefined,
-      bedId: dto.bedId ? new Types.ObjectId(dto.bedId) : undefined,
+      roomId: resolvedRoomId,
+      bedId: resolvedBedId,
       attachments: dto.attachments || [],
-      createdBy: new Types.ObjectId(userContext.internalUserId),
+      createdBy: internalUserObjId,
       isDeleted: false,
     });
 
@@ -233,16 +441,61 @@ export class ComplaintService {
       fromStatus: undefined,
       toStatus: 'open',
       eventType: 'created',
-      actorId: new Types.ObjectId(userContext.internalUserId),
+      actorId: internalUserObjId,
       actorRole: userContext.activeRole,
       note: 'Complaint created.',
       occurredAt: new Date(),
     });
 
+    // Notify property owner and assigned wardens/property managers (non-blocking)
+    const notifiedUserIds = new Set<string>([userContext.internalUserId]);
+    if (property.ownerId && !notifiedUserIds.has(property.ownerId.toString())) {
+      notifiedUserIds.add(property.ownerId.toString());
+      void NotificationService.notifyUser(
+        property.ownerId,
+        'complaint',
+        `New Complaint ${complaintNumber}`,
+        `${normalizedTitle} (${priority} priority) reported at ${property.name}.`,
+        'complaint',
+        complaint._id
+      );
+    }
+
+    try {
+      const assignedStaff = await UserRoleAssignmentModel.find({
+        isActive: true,
+        scopeType: 'assigned_property',
+        scopeIds: propObjId.toString(),
+      })
+        .select('userId')
+        .lean();
+
+      for (const staff of assignedStaff) {
+        const staffUid = staff.userId?.toString();
+        if (staffUid && !notifiedUserIds.has(staffUid)) {
+          notifiedUserIds.add(staffUid);
+          void NotificationService.notifyUser(
+            staffUid,
+            'complaint',
+            `New Complaint ${complaintNumber}`,
+            `${normalizedTitle} (${priority} priority) reported at ${property.name}.`,
+            'complaint',
+            complaint._id
+          );
+        }
+      }
+    } catch {
+      // Notification fan-out should never fail complaint creation
+    }
+
     return this.sanitizeComplaint(
       complaint.toObject() as IComplaint,
       [event.toObject() as IComplaintEvent],
-      property
+      property,
+      resolvedTenantDoc,
+      undefined,
+      resolvedRoom,
+      resolvedBed
     );
   }
 
@@ -382,6 +635,8 @@ export class ComplaintService {
         .populate('propertyId', 'name slug city')
         .populate('tenantId', 'profileSnapshot')
         .populate('assignedTo', 'email')
+        .populate('roomId', 'roomNumber')
+        .populate('bedId', 'bedCode')
         .lean(),
       ComplaintModel.countDocuments(filter),
     ]);
@@ -392,7 +647,9 @@ export class ComplaintService {
         undefined,
         doc.propertyId,
         doc.tenantId,
-        doc.assignedTo
+        doc.assignedTo,
+        doc.roomId,
+        doc.bedId
       )
     );
 
@@ -424,7 +681,9 @@ export class ComplaintService {
     })
       .populate('propertyId', 'name slug city ownerId')
       .populate('tenantId', 'userId profileSnapshot status')
-      .populate('assignedTo', 'email');
+      .populate('assignedTo', 'email')
+      .populate('roomId', 'roomNumber')
+      .populate('bedId', 'bedCode');
 
     if (!complaint) {
       throw new ComplaintNotFoundError('Complaint record not found.');
@@ -494,7 +753,9 @@ export class ComplaintService {
     })
       .populate('propertyId', 'name slug city ownerId')
       .populate('tenantId', 'userId profileSnapshot status')
-      .populate('assignedTo', 'email');
+      .populate('assignedTo', 'email')
+      .populate('roomId', 'roomNumber')
+      .populate('bedId', 'bedCode');
 
     if (!complaint) {
       throw new ComplaintNotFoundError('Complaint record not found.');
@@ -636,6 +897,30 @@ export class ComplaintService {
     const events = await ComplaintEventModel.find({ complaintId: complaint._id })
       .sort({ occurredAt: 1 })
       .lean();
+
+    // Notify student or owner on status transition (non-blocking)
+    if (fromStatus !== toStatus) {
+      const residentUserId = tenant?.userId?.toString() || complaint.createdBy?.toString();
+      if (!isStudentTenant && residentUserId && residentUserId !== userContext.internalUserId) {
+        void NotificationService.notifyUser(
+          residentUserId,
+          'complaint',
+          `Complaint ${complaint.complaintNumber} Updated`,
+          `Status changed to ${toStatus.replace('_', ' ')}${complaint.resolutionNotes ? `: ${complaint.resolutionNotes}` : '.'}`,
+          'complaint',
+          complaint._id
+        );
+      } else if (isStudentTenant && toStatus === 'open' && property?.ownerId) {
+        void NotificationService.notifyUser(
+          property.ownerId,
+          'complaint',
+          `Complaint ${complaint.complaintNumber} Reopened`,
+          `${complaint.title} was reopened by the resident.`,
+          'complaint',
+          complaint._id
+        );
+      }
+    }
 
     return this.sanitizeComplaint(
       complaint.toObject() as IComplaint,

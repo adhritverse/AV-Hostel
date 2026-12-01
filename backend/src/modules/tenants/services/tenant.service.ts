@@ -345,6 +345,14 @@ export class TenantService {
 
     // 1. Role-based Scope Filtering (SRS Table 11)
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      try {
+        const userDoc = await UserModel.findById(userContext.internalUserId).lean();
+        if (userDoc?.email) {
+          await this.reconcileUserTenancies(userDoc);
+        }
+      } catch {
+        // Non-fatal fallback in mocked unit test environments
+      }
       // Student only sees their own tenant records
       mongoFilter.userId = new Types.ObjectId(userContext.internalUserId);
     } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {

@@ -4,8 +4,9 @@ import React, { useState, useEffect, useCallback, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Navbar } from '../../components/navigation/Navbar';
+import { useHydratedReducedMotion } from '../../hooks/useHydratedReducedMotion';
 import { Footer } from '../../components/landing/Footer';
 import { marketplaceApi } from '../../lib/marketplace-api';
 import {
@@ -20,7 +21,7 @@ import { CitySelect } from '../../components/common/CitySelect';
 export default function MarketplacePage() {
   const router = useRouter();
   const { isSignedIn, getToken } = useAuth();
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydratedReducedMotion();
   const [, startTransition] = useTransition();
 
   const [properties, setProperties] = useState<MarketplacePropertyCard[]>([]);

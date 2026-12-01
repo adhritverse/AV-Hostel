@@ -99,7 +99,7 @@ export interface SanitizedComplaint {
 }
 
 export interface CreateComplaintPayload {
-  propertyId: string;
+  propertyId?: string;
   tenantId?: string;
   roomId?: string;
   bedId?: string;
