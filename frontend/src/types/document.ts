@@ -38,6 +38,12 @@ export interface AttachTenantDocumentPayload {
   originalFilename?: string;
   format?: string;
   sizeBytes?: number;
+  mimeType?: 'application/pdf' | 'image/jpeg';
+}
+
+export interface VerifyTenantDocumentPayload {
+  status: 'verified' | 'rejected';
+  rejectionReason?: string;
 }
 
 export interface UploadSignatureRequestPayload {
@@ -52,7 +58,10 @@ export interface UploadSignatureResponse {
   apiKey: string;
   cloudName: string;
   folder: string;
-  uploadUrl: string;
+  uploadUrl?: string;
+  resourceType?: 'image' | 'raw' | 'video' | 'auto';
+  accessMode?: 'public' | 'authenticated';
+  allowedFormats?: string;
   publicId?: string;
 }
 

@@ -3,12 +3,15 @@ import {
   DocumentService,
   DocumentNotFoundError,
   UnauthorizedDocumentAccessError,
+  InvalidDocumentPayloadError,
+  DuplicateDocumentError,
 } from '../services/document.service';
 import {
   AttachTenantDocumentDto,
   UploadSignatureRequestDto,
   DocumentIdParamDto,
   AssetAccessParamDto,
+  VerifyTenantDocumentDto,
 } from '../validation/document.validation';
 import { sendSuccess, sendError } from '../../../shared/response';
 
@@ -43,6 +46,21 @@ export class DocumentController {
     } catch (error) {
       if (error instanceof DocumentNotFoundError) {
         sendError(res, 'TENANT_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof UnauthorizedDocumentAccessError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof InvalidDocumentPayloadError) {
+        sendError(res, 'INVALID_DOCUMENT_PAYLOAD', error.message, 400);
+        return;
+      }
+
+      if (error instanceof DuplicateDocumentError) {
+        sendError(res, 'DUPLICATE_DOCUMENT', error.message, 409);
         return;
       }
 
@@ -85,6 +103,21 @@ export class DocumentController {
         return;
       }
 
+      if (error instanceof UnauthorizedDocumentAccessError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof InvalidDocumentPayloadError) {
+        sendError(res, 'INVALID_DOCUMENT_PAYLOAD', error.message, 400);
+        return;
+      }
+
+      if (error instanceof DuplicateDocumentError) {
+        sendError(res, 'DUPLICATE_DOCUMENT', error.message, 409);
+        return;
+      }
+
       next(error);
     }
   }
@@ -112,6 +145,21 @@ export class DocumentController {
     } catch (error) {
       if (error instanceof DocumentNotFoundError) {
         sendError(res, 'TENANT_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof UnauthorizedDocumentAccessError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof InvalidDocumentPayloadError) {
+        sendError(res, 'INVALID_DOCUMENT_PAYLOAD', error.message, 400);
+        return;
+      }
+
+      if (error instanceof DuplicateDocumentError) {
+        sendError(res, 'DUPLICATE_DOCUMENT', error.message, 409);
         return;
       }
 
@@ -178,6 +226,60 @@ export class DocumentController {
         res,
         {
           message: 'Document reference removed successfully.',
+        },
+        200
+      );
+    } catch (error) {
+      if (error instanceof DocumentNotFoundError) {
+        sendError(res, 'DOCUMENT_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof UnauthorizedDocumentAccessError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      next(error);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/tenants/:id/documents/:docId/verify
+   * Approve or reject a submitted tenant document (Owner / Warden / Super Admin).
+   */
+  public static async verifyTenantDocument(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const userContext = req.userContext;
+      if (!userContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication context required.', 401);
+        return;
+      }
+
+      const params = (req.validated?.params || req.params) as DocumentIdParamDto;
+      const tenantId = Array.isArray(params.id) ? params.id[0] : params.id;
+      const docId = Array.isArray(params.docId) ? params.docId[0] : params.docId;
+      const dto = (req.validated?.body || req.body) as VerifyTenantDocumentDto;
+
+      const document = await DocumentService.verifyTenantDocument(
+        tenantId,
+        docId,
+        dto,
+        userContext
+      );
+
+      sendSuccess(
+        res,
+        {
+          message:
+            dto.status === 'verified'
+              ? 'Document verified successfully.'
+              : 'Document rejected with feedback.',
+          document,
         },
         200
       );

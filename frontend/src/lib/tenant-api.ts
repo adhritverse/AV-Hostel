@@ -17,6 +17,7 @@ import {
 import {
   SanitizedTenantDocument,
   AttachTenantDocumentPayload,
+  VerifyTenantDocumentPayload,
   DocumentAccessResponse,
   UploadSignatureResponse,
 } from '../types/document';
@@ -162,11 +163,15 @@ export const tenantApi = {
     tenantId: string,
     activeRole?: string
   ): Promise<UploadSignatureResponse> {
-    return apiFetch<UploadSignatureResponse>(`/api/v1/tenants/${tenantId}/documents/upload-auth`, {
-      method: 'POST',
-      token,
-      activeRole,
-    });
+    const res = await apiFetch<{ uploadAuth?: UploadSignatureResponse } | UploadSignatureResponse>(
+      `/api/v1/tenants/${tenantId}/documents/upload-auth`,
+      {
+        method: 'POST',
+        token,
+        activeRole,
+      }
+    );
+    return (res as { uploadAuth?: UploadSignatureResponse })?.uploadAuth || (res as UploadSignatureResponse);
   },
 
   /**
@@ -221,6 +226,28 @@ export const tenantApi = {
       token,
       activeRole,
     });
+  },
+
+  /**
+   * PATCH /api/v1/tenants/:id/documents/:docId/verify
+   * Approve or reject a submitted tenant document (Owner / Warden / Super Admin).
+   */
+  async verifyTenantDocument(
+    token: string,
+    tenantId: string,
+    docId: string,
+    payload: VerifyTenantDocumentPayload,
+    activeRole?: string
+  ): Promise<{ message: string; document: SanitizedTenantDocument }> {
+    return apiFetch<{ message: string; document: SanitizedTenantDocument }>(
+      `/api/v1/tenants/${tenantId}/documents/${docId}/verify`,
+      {
+        method: 'PATCH',
+        token,
+        activeRole,
+        body: JSON.stringify(payload),
+      }
+    );
   },
 
   /**

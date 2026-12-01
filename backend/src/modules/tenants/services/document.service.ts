@@ -6,7 +6,10 @@ import {
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { AgreementModel } from '../../../database/models/tenants/Agreement';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
+import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
 import {
   generateUploadSignature,
   getProtectedAssetUrl,
@@ -19,6 +22,9 @@ import {
 import {
   AttachTenantDocumentDto,
   UploadSignatureRequestDto,
+  VerifyTenantDocumentDto,
+  ALLOWED_TENANT_DOCUMENT_FORMATS,
+  MAX_TENANT_DOCUMENT_BYTES,
 } from '../validation/document.validation';
 
 export class DocumentNotFoundError extends Error {
@@ -32,6 +38,20 @@ export class UnauthorizedDocumentAccessError extends Error {
   constructor(message = 'Access denied: insufficient permission or scope to access this document.') {
     super(message);
     this.name = 'UnauthorizedDocumentAccessError';
+  }
+}
+
+export class InvalidDocumentPayloadError extends Error {
+  constructor(message = 'Invalid document upload metadata.') {
+    super(message);
+    this.name = 'InvalidDocumentPayloadError';
+  }
+}
+
+export class DuplicateDocumentError extends Error {
+  constructor(message = 'A pending or verified document of this type already exists.') {
+    super(message);
+    this.name = 'DuplicateDocumentError';
   }
 }
 
@@ -99,7 +119,7 @@ export class DocumentService {
       }
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      if (!assignedCities.includes(property.city)) {
+      if (!isCityInAssignedScope(property.city, assignedCities, userContext.activeRoleAssignment.scopeType)) {
         throw new DocumentNotFoundError();
       }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
@@ -131,7 +151,7 @@ export class DocumentService {
       folder,
       resourceType: 'image',
       accessMode: 'authenticated',
-      allowedFormats: ['pdf', 'jpg', 'jpeg', 'png'],
+      allowedFormats: [...ALLOWED_TENANT_DOCUMENT_FORMATS],
     });
   }
 
@@ -145,13 +165,60 @@ export class DocumentService {
   ): Promise<SanitizedTenantDocument> {
     const { tenant } = await this.verifyTenantScope(tenantId, userContext);
 
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT && dto.documentType === 'agreement') {
+      throw new UnauthorizedDocumentAccessError('Students cannot upload agreement documents directly.');
+    }
+
+    const expectedPrefix = `properties/${tenant.propertyId.toString()}/tenants/${tenant._id.toString()}/documents/`;
+    const publicId = dto.cloudinaryPublicId.trim();
+    if (
+      publicId.startsWith('http://') ||
+      publicId.startsWith('https://') ||
+      publicId.includes('..') ||
+      !publicId.startsWith(expectedPrefix) ||
+      publicId.length <= expectedPrefix.length
+    ) {
+      throw new InvalidDocumentPayloadError(
+        'Invalid Cloudinary asset reference: document must be uploaded through the authorized tenant folder.'
+      );
+    }
+
+    const normalizedFormat = dto.format ? dto.format.trim().toLowerCase() : undefined;
+    if (
+      normalizedFormat &&
+      !ALLOWED_TENANT_DOCUMENT_FORMATS.includes(
+        normalizedFormat as (typeof ALLOWED_TENANT_DOCUMENT_FORMATS)[number]
+      )
+    ) {
+      throw new InvalidDocumentPayloadError('Only PDF, JPG, and JPEG document formats are supported.');
+    }
+
+    if (dto.sizeBytes !== undefined && (dto.sizeBytes <= 0 || dto.sizeBytes > MAX_TENANT_DOCUMENT_BYTES)) {
+      throw new InvalidDocumentPayloadError(
+        `Document size must be between 1 byte and ${Math.round(MAX_TENANT_DOCUMENT_BYTES / (1024 * 1024))} MB.`
+      );
+    }
+
+    const existingActiveDoc = await TenantDocumentModel.findOne({
+      tenantId: tenant._id,
+      documentType: dto.documentType,
+      verificationStatus: { $in: ['pending', 'verified'] },
+      isDeleted: { $ne: true },
+    }).lean();
+
+    if (existingActiveDoc) {
+      throw new DuplicateDocumentError(
+        `A ${existingActiveDoc.verificationStatus} ${dto.documentType.replace(/_/g, ' ')} document already exists.`
+      );
+    }
+
     const doc = new TenantDocumentModel({
       tenantId: tenant._id,
       propertyId: tenant.propertyId,
       documentType: dto.documentType,
-      cloudinaryPublicId: dto.cloudinaryPublicId,
-      originalFilename: dto.originalFilename,
-      format: dto.format,
+      cloudinaryPublicId: publicId,
+      originalFilename: dto.originalFilename?.trim(),
+      format: normalizedFormat,
       sizeBytes: dto.sizeBytes,
       accessMode: 'authenticated',
       verificationStatus: 'pending',
@@ -209,6 +276,7 @@ export class DocumentService {
 
     const accessUrl = getProtectedAssetUrl(doc.cloudinaryPublicId, {
       expiresInSeconds: 300,
+      format: doc.format,
     });
 
     return {
@@ -216,6 +284,92 @@ export class DocumentService {
       expiresInSeconds: 300,
       publicId: doc.cloudinaryPublicId,
     };
+  }
+
+  /**
+   * Verify or reject a submitted tenant document (Owner / Warden / Super Admin).
+   */
+  public static async verifyTenantDocument(
+    tenantId: string,
+    docId: string,
+    dto: VerifyTenantDocumentDto,
+    userContext: UserAuthorizationContext
+  ): Promise<SanitizedTenantDocument> {
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      throw new UnauthorizedDocumentAccessError('Students cannot verify or reject documents.');
+    }
+
+    const { tenant, property } = await this.verifyTenantScope(tenantId, userContext);
+
+    if (!Types.ObjectId.isValid(docId)) {
+      throw new DocumentNotFoundError();
+    }
+
+    const doc = await TenantDocumentModel.findOne({
+      _id: new Types.ObjectId(docId),
+      tenantId: tenant._id,
+      isDeleted: { $ne: true },
+    });
+
+    if (!doc) {
+      throw new DocumentNotFoundError();
+    }
+
+    const previousStatus = doc.verificationStatus;
+    const previousReason = doc.rejectionReason;
+
+    doc.verificationStatus = dto.status;
+    doc.rejectionReason = dto.status === 'rejected' ? dto.rejectionReason?.trim() : undefined;
+    doc.verifiedBy = new Types.ObjectId(userContext.internalUserId);
+    doc.verifiedAt = new Date();
+
+    await doc.save();
+
+    try {
+      await AuditLogModel.create({
+        actorId: new Types.ObjectId(userContext.internalUserId),
+        activeRole: userContext.activeRole,
+        action: dto.status === 'verified' ? 'tenant.document_verified' : 'tenant.document_rejected',
+        entityType: 'tenant_document',
+        entityId: doc._id.toString(),
+        scope: userContext.activeRoleAssignment.scopeType,
+        reason:
+          dto.status === 'rejected'
+            ? doc.rejectionReason
+            : `Approved ${doc.documentType.replace(/_/g, ' ')} document.`,
+        before: {
+          verificationStatus: previousStatus,
+          rejectionReason: previousReason,
+        },
+        after: {
+          verificationStatus: doc.verificationStatus,
+          rejectionReason: doc.rejectionReason,
+          tenantId: tenant._id.toString(),
+          propertyId: property._id.toString(),
+        },
+        occurredAt: new Date(),
+      });
+    } catch {
+      // Non-fatal audit logging failure
+    }
+
+    if (tenant.userId) {
+      const label = doc.documentType.replace(/_/g, ' ');
+      const message =
+        dto.status === 'verified'
+          ? `Your ${label} document has been verified and approved.`
+          : `Your ${label} document was rejected: ${doc.rejectionReason}. Please upload a valid replacement.`;
+      void NotificationService.notifyUser(
+        tenant.userId,
+        'system',
+        dto.status === 'verified' ? 'Document Approved' : 'Document Rejected',
+        message,
+        'tenant_document',
+        doc._id
+      );
+    }
+
+    return this.sanitizeDocument(doc);
   }
 
   /**
@@ -317,7 +471,14 @@ export class DocumentService {
         if (property) {
           if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER && property.ownerId.toString() === userContext.internalUserId) {
             isAuthorized = true;
-          } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER && userContext.activeRoleAssignment.scopeIds?.includes(property.city)) {
+          } else if (
+            userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER &&
+            isCityInAssignedScope(
+              property.city,
+              userContext.activeRoleAssignment.scopeIds || [],
+              userContext.activeRoleAssignment.scopeType
+            )
+          ) {
             isAuthorized = true;
           } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN && userContext.activeRoleAssignment.scopeIds?.includes(property._id.toString())) {
             isAuthorized = true;
@@ -336,7 +497,14 @@ export class DocumentService {
         if (property) {
           if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER && property.ownerId.toString() === userContext.internalUserId) {
             isAuthorized = true;
-          } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER && userContext.activeRoleAssignment.scopeIds?.includes(property.city)) {
+          } else if (
+            userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER &&
+            isCityInAssignedScope(
+              property.city,
+              userContext.activeRoleAssignment.scopeIds || [],
+              userContext.activeRoleAssignment.scopeType
+            )
+          ) {
             isAuthorized = true;
           } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN && userContext.activeRoleAssignment.scopeIds?.includes(property._id.toString())) {
             isAuthorized = true;
@@ -351,6 +519,7 @@ export class DocumentService {
 
     const accessUrl = getProtectedAssetUrl(assetId, {
       expiresInSeconds: 300,
+      format: tenantDoc?.format,
     });
 
     return {

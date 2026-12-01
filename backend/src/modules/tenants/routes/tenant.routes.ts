@@ -14,6 +14,7 @@ import {
 import {
   attachTenantDocumentSchema,
   documentIdParamSchema,
+  verifyTenantDocumentSchema,
 } from '../validation/document.validation';
 
 export const tenantRouter = Router();
@@ -81,6 +82,14 @@ tenantRouter.get(
   '/:id/documents/:docId/access',
   validate({ params: documentIdParamSchema }),
   DocumentController.getTenantDocumentAccess
+);
+
+// Verify or reject a submitted tenant document (Owner / Warden / Super Admin)
+tenantRouter.patch(
+  '/:id/documents/:docId/verify',
+  requirePermission(SYSTEM_PERMISSIONS.TENANT_ALLOCATION_MANAGE),
+  validate({ params: documentIdParamSchema, body: verifyTenantDocumentSchema }),
+  DocumentController.verifyTenantDocument
 );
 
 // Soft-delete a tenant document reference

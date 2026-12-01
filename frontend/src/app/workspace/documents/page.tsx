@@ -8,15 +8,26 @@ import { SanitizedTenant } from '../../../types/tenant';
 import {
   SanitizedTenantDocument,
   TenantDocumentType,
-  AttachTenantDocumentPayload,
 } from '../../../types/document';
 import { Card } from '../../../design-system/Card';
 import { Button } from '../../../design-system/Button';
 import { formatDate } from '../../../lib/format';
+import { formatDocumentFileSize } from '../../../lib/document-upload';
+import { DocumentUploadModal } from '../../../components/documents/DocumentUploadModal';
+
+function getVerificationStatusBadge(status: SanitizedTenantDocument['verificationStatus']) {
+  if (status === 'verified') {
+    return { label: 'Approved', className: 'bg-emerald-100 text-emerald-800' };
+  }
+  if (status === 'rejected') {
+    return { label: 'Rejected', className: 'bg-rose-100 text-rose-800' };
+  }
+  return { label: 'Pending Verification', className: 'bg-amber-100 text-amber-800' };
+}
 
 export default function TenantDocumentsWorkspacePage() {
   const { getToken } = useAuth();
-  const { activeRoleKey } = useWorkspace();
+  const { activeRoleKey, isLoading: isWorkspaceLoading } = useWorkspace();
 
   const [tenant, setTenant] = useState<SanitizedTenant | null>(null);
   const [documents, setDocuments] = useState<SanitizedTenantDocument[]>([]);
@@ -27,12 +38,10 @@ export default function TenantDocumentsWorkspacePage() {
   // Upload Modal
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [docType, setDocType] = useState<TenantDocumentType>('id_proof');
-  const [docPublicId, setDocPublicId] = useState('');
-  const [docFileName, setDocFileName] = useState('');
-  const [isUploading, setIsUploading] = useState(false);
 
   // Load tenant & documents
   const loadDocuments = useCallback(async () => {
+    if (isWorkspaceLoading) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -55,9 +64,10 @@ export default function TenantDocumentsWorkspacePage() {
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, activeRoleKey]);
+  }, [getToken, activeRoleKey, isWorkspaceLoading]);
 
   useEffect(() => {
+    if (isWorkspaceLoading) return;
     let ignore = false;
     queueMicrotask(() => {
       if (!ignore) {
@@ -67,42 +77,7 @@ export default function TenantDocumentsWorkspacePage() {
     return () => {
       ignore = true;
     };
-  }, [loadDocuments]);
-
-  // Handle Attach Document
-  const handleAttachDocument = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tenant) return;
-    if (!docPublicId.trim()) {
-      setError('Please provide a document reference or asset key.');
-      return;
-    }
-
-    setIsUploading(true);
-    setError(null);
-    try {
-      const token = await getToken();
-      if (!token) throw new Error('Authentication required.');
-
-      const payload: AttachTenantDocumentPayload = {
-        documentType: docType,
-        cloudinaryPublicId: docPublicId.trim(),
-        originalFilename: docFileName.trim() || `${docType}_document.pdf`,
-        format: 'pdf',
-      };
-
-      await tenantApi.attachTenantDocument(token, tenant.id, payload, activeRoleKey || undefined);
-      setSuccessMessage('Document uploaded and submitted for verification.');
-      setShowUploadModal(false);
-      setDocPublicId('');
-      setDocFileName('');
-      loadDocuments();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to attach document.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  }, [loadDocuments, isWorkspaceLoading]);
 
   // Handle View Document Access
   const handleViewDocument = async (docId: string) => {
@@ -262,21 +237,38 @@ export default function TenantDocumentsWorkspacePage() {
                         )}
                       </div>
                       <p className="text-[11px] text-[#64748B]">{item.desc}</p>
+                      {uploaded?.verificationStatus === 'rejected' && uploaded.rejectionReason && (
+                        <p className="text-[11px] text-rose-700 font-medium">
+                          Rejection reason: {uploaded.rejectionReason}
+                        </p>
+                      )}
                     </div>
 
-                    <div>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
                       {uploaded ? (
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            uploaded.verificationStatus === 'verified'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : uploaded.verificationStatus === 'rejected'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {uploaded.verificationStatus.toUpperCase()}
-                        </span>
+                        <>
+                          {(() => {
+                            const badge = getVerificationStatusBadge(uploaded.verificationStatus);
+                            return (
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}
+                              >
+                                {badge.label}
+                              </span>
+                            );
+                          })()}
+                          {uploaded.verificationStatus === 'rejected' && (
+                            <button
+                              onClick={() => {
+                                setDocType(item.type);
+                                setShowUploadModal(true);
+                              }}
+                              className="text-[11px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
+                            >
+                              Resubmit →
+                            </button>
+                          )}
+                        </>
                       ) : (
                         <button
                           onClick={() => {
@@ -307,50 +299,73 @@ export default function TenantDocumentsWorkspacePage() {
               </p>
             ) : (
               <div className="divide-y divide-[#EFF6FF]">
-                {documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#102A43] capitalize">
-                          {doc.documentType.replace('_', ' ')}
-                        </span>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            doc.verificationStatus === 'verified'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : doc.verificationStatus === 'rejected'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {doc.verificationStatus.toUpperCase()}
-                        </span>
+                {documents.map((doc) => {
+                  const badge = getVerificationStatusBadge(doc.verificationStatus);
+                  return (
+                    <div
+                      key={doc.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-[#102A43] capitalize">
+                            {doc.documentType.replace(/_/g, ' ')}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#64748B]">
+                          File:{' '}
+                          <span className="font-medium text-[#102A43]">
+                            {doc.originalFilename || `${doc.documentType.replace(/_/g, '_')}.${doc.format || 'pdf'}`}
+                          </span>
+                          {doc.format ? ` (${doc.format.toUpperCase()})` : ''}
+                          {doc.sizeBytes ? ` • ${formatDocumentFileSize(doc.sizeBytes)}` : ''}
+                          {' • Uploaded '}
+                          {formatDate(doc.createdAt)}
+                        </p>
+                        {doc.verificationStatus === 'rejected' && doc.rejectionReason && (
+                          <p className="text-[11px] text-rose-700 font-medium">
+                            Reviewer feedback: {doc.rejectionReason}
+                          </p>
+                        )}
                       </div>
-                      <p className="text-[11px] text-[#64748B]">
-                        File: <span className="font-mono">{doc.originalFilename || doc.cloudinaryPublicId}</span> • Uploaded {formatDate(doc.createdAt)}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleViewDocument(doc.id)}
-                        className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#E2E8F0] px-3 py-1.5 rounded-lg transition"
-                      >
-                        View / Access ↗
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleViewDocument(doc.id)}
+                          className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#E2E8F0] px-3 py-1.5 rounded-lg transition"
+                        >
+                          Preview / Download ↗
+                        </button>
 
-                      <button
-                        onClick={() => handleDeleteDocument(doc.id)}
-                        className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2 py-1.5 rounded-lg transition"
-                      >
-                        Delete
-                      </button>
+                        {doc.verificationStatus === 'rejected' && (
+                          <button
+                            onClick={() => {
+                              setDocType(doc.documentType);
+                              setShowUploadModal(true);
+                            }}
+                            className="text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] px-2.5 py-1.5 rounded-lg transition"
+                          >
+                            Resubmit
+                          </button>
+                        )}
+
+                        {doc.verificationStatus !== 'verified' && (
+                          <button
+                            onClick={() => handleDeleteDocument(doc.id)}
+                            className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2 py-1.5 rounded-lg transition"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -358,85 +373,18 @@ export default function TenantDocumentsWorkspacePage() {
       )}
 
       {/* Upload Document Modal */}
-      {showUploadModal && tenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <h2 className="text-base font-bold text-[#102A43]">Upload Resident Document</h2>
-              <button
-                onClick={() => setShowUploadModal(false)}
-                className="text-[#64748B] hover:text-[#102A43] font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAttachDocument} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
-                  Document Type *
-                </label>
-                <select
-                  value={docType}
-                  onChange={(e) => setDocType(e.target.value as TenantDocumentType)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
-                >
-                  <option value="id_proof">Government ID Proof (Aadhaar / Passport)</option>
-                  <option value="college_id">College / Student ID Card</option>
-                  <option value="admission_letter">College Admission Letter</option>
-                  <option value="police_verification">Police Verification Form</option>
-                  <option value="other">Other Document</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
-                  Cloudinary Public ID / Asset Key *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={docPublicId}
-                  onChange={(e) => setDocPublicId(e.target.value)}
-                  placeholder="e.g. docs/my_college_id"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#172B4D] uppercase tracking-wider mb-1">
-                  File Display Name
-                </label>
-                <input
-                  type="text"
-                  value={docFileName}
-                  onChange={(e) => setDocFileName(e.target.value)}
-                  placeholder="e.g. University_ID_Card.pdf"
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43] focus:outline-none focus:border-[#2563EB]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowUploadModal(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  disabled={isUploading}
-                >
-                  {isUploading ? 'Uploading...' : 'Upload & Submit'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {tenant && (
+        <DocumentUploadModal
+          isOpen={showUploadModal}
+          onClose={() => setShowUploadModal(false)}
+          tenantId={tenant.id}
+          initialDocType={docType}
+          activeRole={activeRoleKey}
+          onSuccess={() => {
+            setSuccessMessage('Document uploaded and submitted for verification.');
+            void loadDocuments();
+          }}
+        />
       )}
     </div>
   );
