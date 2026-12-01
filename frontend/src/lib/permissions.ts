@@ -16,6 +16,8 @@ export const SYSTEM_PERMISSIONS = {
   // Owner & Property
   OWNER_PROFILE_CREATE: 'owner.profile.create',
   OWNER_PROFILE_VIEW: 'owner.profile.view',
+  OWNER_ONBOARDING_VIEW: 'owner.onboarding.view',
+  OWNER_ONBOARDING_MANAGE: 'owner.onboarding.manage',
   PROPERTY_CREATE: 'property.listing.create',
   PROPERTY_EDIT: 'property.listing.edit',
   PROPERTY_VIEW: 'property.listing.view',
@@ -71,7 +73,9 @@ export const SYSTEM_PERMISSIONS = {
   MOVEOUT_MANAGE: 'operations.moveout.manage',
   MOVEOUT_VIEW: 'operations.moveout.view',
 
-  // Support & Audit
+  // Support, Staff Delegation & Audit
+  STAFF_ASSIGNMENTS_VIEW: 'staff.assignment.view',
+  STAFF_ASSIGNMENTS_MANAGE: 'staff.assignment.manage',
   SUPPORT_TICKET_MANAGE: 'support.ticket.manage',
   AUDIT_LOG_VIEW: 'audit.log.view',
 } as const;
@@ -88,6 +92,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     SYSTEM_PERMISSIONS.PROPERTY_VIEW,
     SYSTEM_PERMISSIONS.PROPERTY_VERIFY,
     SYSTEM_PERMISSIONS.OWNER_PROFILE_VIEW,
+    SYSTEM_PERMISSIONS.OWNER_ONBOARDING_VIEW,
+    SYSTEM_PERMISSIONS.OWNER_ONBOARDING_MANAGE,
     SYSTEM_PERMISSIONS.MARKETPLACE_SEARCH,
     SYSTEM_PERMISSIONS.SUPPORT_TICKET_MANAGE,
     SYSTEM_PERMISSIONS.AUDIT_LOG_VIEW,
@@ -127,6 +133,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     SYSTEM_PERMISSIONS.ATTENDANCE_VIEW,
     SYSTEM_PERMISSIONS.MOVEOUT_VIEW,
     SYSTEM_PERMISSIONS.MOVEOUT_MANAGE,
+    SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_VIEW,
+    SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_MANAGE,
     SYSTEM_PERMISSIONS.AUDIT_LOG_VIEW,
   ],
   [ROLE_KEYS.PROPERTY_MANAGER_WARDEN]: [

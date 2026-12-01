@@ -92,6 +92,12 @@ export const SUPER_ADMIN_NAVIGATION: RoleNavItem[] = [
 export const PLATFORM_MANAGER_NAVIGATION: RoleNavItem[] = [
   { id: 'overview', label: 'City Operations', href: '/workspace', iconName: 'overview' },
   {
+    id: 'hostel-owners',
+    label: 'Hostel Owners',
+    href: '/workspace/owners',
+    iconName: 'users',
+  },
+  {
     id: 'verifications-group',
     label: 'Verifications & KYC',
     href: '/workspace/verifications',
@@ -129,6 +135,12 @@ export const HOSTEL_OWNER_NAVIGATION: RoleNavItem[] = [
       { id: 'enquiries', label: 'Enquiries', href: '/workspace/enquiries' },
       { id: 'visits', label: 'Visits', href: '/workspace/visits' },
     ],
+  },
+  {
+    id: 'wardens-staff',
+    label: 'Wardens & Staff',
+    href: '/workspace/staff',
+    iconName: 'platform-managers',
   },
   {
     id: 'residents-group',

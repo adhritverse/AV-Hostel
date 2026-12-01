@@ -1,0 +1,146 @@
+import { apiFetch } from './api-client';
+import { ROLE_KEYS } from '../types/auth';
+import {
+  AssignHostelOwnerPayload,
+  AssignWardenPayload,
+  DelegationCandidate,
+  DelegatedOwnerSummary,
+  DelegatedWardenSummary,
+  ListCityOwnersResponse,
+  ListOwnerWardensResponse,
+  UpdateWardenPropertiesPayload,
+} from '../types/delegation';
+
+export const delegationApi = {
+  // ── Platform Manager -> Hostel Owner Delegation ──────────────────────────────────────────
+  async searchOwnerCandidates(
+    token: string,
+    search?: string,
+    limit = 20,
+    activeRole: string = ROLE_KEYS.PLATFORM_MANAGER
+  ): Promise<DelegationCandidate[]> {
+    const params = new URLSearchParams();
+    if (search?.trim()) params.set('search', search.trim());
+    params.set('limit', String(limit));
+    return apiFetch<DelegationCandidate[]>(
+      `/api/v1/delegation/owners/candidates?${params.toString()}`,
+      { method: 'GET', token, activeRole }
+    );
+  },
+
+  async listCityOwners(
+    token: string,
+    options: { search?: string; city?: string; page?: number; limit?: number } = {},
+    activeRole: string = ROLE_KEYS.PLATFORM_MANAGER
+  ): Promise<ListCityOwnersResponse> {
+    const params = new URLSearchParams();
+    if (options.search?.trim()) params.set('search', options.search.trim());
+    if (options.city?.trim()) params.set('city', options.city.trim());
+    if (options.page) params.set('page', String(options.page));
+    if (options.limit) params.set('limit', String(options.limit));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<ListCityOwnersResponse>(`/api/v1/delegation/owners${qs}`, {
+      method: 'GET',
+      token,
+      activeRole,
+    });
+  },
+
+  async assignHostelOwner(
+    token: string,
+    payload: AssignHostelOwnerPayload,
+    activeRole: string = ROLE_KEYS.PLATFORM_MANAGER
+  ): Promise<{ message: string; owner: DelegatedOwnerSummary }> {
+    return apiFetch<{ message: string; owner: DelegatedOwnerSummary }>(
+      '/api/v1/delegation/owners',
+      {
+        method: 'POST',
+        token,
+        activeRole,
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  // ── Hostel Owner -> Hostel Warden Delegation ─────────────────────────────────────────────
+  async searchWardenCandidates(
+    token: string,
+    search?: string,
+    limit = 20,
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<DelegationCandidate[]> {
+    const params = new URLSearchParams();
+    if (search?.trim()) params.set('search', search.trim());
+    params.set('limit', String(limit));
+    return apiFetch<DelegationCandidate[]>(
+      `/api/v1/delegation/wardens/candidates?${params.toString()}`,
+      { method: 'GET', token, activeRole }
+    );
+  },
+
+  async listOwnerWardens(
+    token: string,
+    options: { search?: string; propertyId?: string; page?: number; limit?: number } = {},
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<ListOwnerWardensResponse> {
+    const params = new URLSearchParams();
+    if (options.search?.trim()) params.set('search', options.search.trim());
+    if (options.propertyId?.trim()) params.set('propertyId', options.propertyId.trim());
+    if (options.page) params.set('page', String(options.page));
+    if (options.limit) params.set('limit', String(options.limit));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<ListOwnerWardensResponse>(`/api/v1/delegation/wardens${qs}`, {
+      method: 'GET',
+      token,
+      activeRole,
+    });
+  },
+
+  async assignWarden(
+    token: string,
+    payload: AssignWardenPayload,
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<{ message: string; warden: DelegatedWardenSummary }> {
+    return apiFetch<{ message: string; warden: DelegatedWardenSummary }>(
+      '/api/v1/delegation/wardens',
+      {
+        method: 'POST',
+        token,
+        activeRole,
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async updateWardenProperties(
+    token: string,
+    userId: string,
+    payload: UpdateWardenPropertiesPayload,
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<{ message: string; warden: DelegatedWardenSummary }> {
+    return apiFetch<{ message: string; warden: DelegatedWardenSummary }>(
+      `/api/v1/delegation/wardens/${encodeURIComponent(userId)}`,
+      {
+        method: 'PATCH',
+        token,
+        activeRole,
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async removeWarden(
+    token: string,
+    userId: string,
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<{ message: string; userId: string; revertedRoleKey: string }> {
+    return apiFetch<{ message: string; userId: string; revertedRoleKey: string }>(
+      `/api/v1/delegation/wardens/${encodeURIComponent(userId)}`,
+      {
+        method: 'DELETE',
+        token,
+        activeRole,
+      }
+    );
+  },
+};

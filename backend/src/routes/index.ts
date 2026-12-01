@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { meRouter } from '../modules/users/routes/me.routes';
 import { sessionRouter } from '../modules/sessions/routes/session.routes';
 import { adminRouter } from '../modules/admin/routes/admin.routes';
+import { delegationRouter } from '../modules/delegation/routes/delegation.routes';
 import { ownerRouter } from '../modules/owners/routes/owner.routes';
 import { propertyRouter } from '../modules/properties/routes/property.routes';
 import { operationsRouter } from '../modules/operations/routes/operations.routes';
@@ -46,6 +47,9 @@ apiRouter.use('/sessions', sessionRouter);
 
 // Super Admin user & platform manager administration routes (SRS §6.2, §7.3)
 apiRouter.use('/admin', adminRouter);
+
+// Scoped Role Delegation routes: PM -> Hostel Owner & Owner -> Hostel Warden
+apiRouter.use('/delegation', delegationRouter);
 
 // Operations routes: verification review and decisions (SRS §4.3, §7.3)
 apiRouter.use('/operations', operationsRouter);

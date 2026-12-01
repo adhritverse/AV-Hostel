@@ -189,7 +189,7 @@ export function OwnerDashboardSection() {
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
           Portfolio Workflows
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
             <div>
               <span className="block text-xs font-semibold text-slate-700">Inventory & Beds</span>
@@ -197,6 +197,16 @@ export function OwnerDashboardSection() {
             </div>
             <Button href="/workspace/properties" variant="secondary" size="sm" arrowIcon>
               Manage
+            </Button>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] flex items-center justify-between">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700">Wardens & Staff</span>
+              <span className="text-xl font-extrabold text-slate-900 mt-0.5 block">Delegation</span>
+            </div>
+            <Button href="/workspace/staff" variant="secondary" size="sm" arrowIcon>
+              Assign
             </Button>
           </div>
 

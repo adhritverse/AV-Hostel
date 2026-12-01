@@ -138,6 +138,9 @@ export function PlatformManagerDashboardSection() {
           <Button variant="secondary" size="sm" onClick={fetchDashboard}>
             Refresh
           </Button>
+          <Button href="/workspace/owners" variant="secondary" size="sm">
+            Hostel Owners
+          </Button>
           <Button href="/workspace/verifications" variant="primary" size="sm" arrowIcon>
             Review Queue
           </Button>
