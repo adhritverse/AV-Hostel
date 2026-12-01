@@ -164,24 +164,88 @@ export const bookingConfirmSchema = z
 
 export type BookingConfirmDto = z.infer<typeof bookingConfirmSchema>;
 
-export const bookingQuerySchema = z
-  .object({
-    propertyId: z.string().regex(OBJECT_ID_REGEX).optional(),
-    bedId: z.string().regex(OBJECT_ID_REGEX).optional(),
-    status: z
-      .enum([
-        'requested',
-        'accepted',
-        'rejected',
-        'confirmed',
-        'cancelled',
-        'checked_in',
-        'completed',
-      ])
-      .optional(),
-    page: z.coerce.number().int().positive().default(1),
-    limit: z.coerce.number().int().positive().max(100).default(20),
+const queryDateSchema = z
+  .string()
+  .trim()
+  .transform((val, ctx) => {
+    const normalized = normalizeDateString(val);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid date format. Expected YYYY-MM-DD, DD-MM-YYYY, or ISO 8601.',
+      });
+      return z.NEVER;
+    }
+    return normalized;
   })
-  .strict();
+  .optional();
+
+const emptyToUndefined = (val: unknown) => {
+  if (typeof val === 'string' && val.trim() === '') return undefined;
+  return val;
+};
+
+export const bookingQuerySchema = z
+  .preprocess(
+    (val) => {
+      if (typeof val !== 'object' || val === null) return val;
+      const cleaned: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        const nextVal = emptyToUndefined(v);
+        if (nextVal !== undefined) cleaned[k] = nextVal;
+      }
+      return cleaned;
+    },
+    z
+      .object({
+        propertyId: z.string().regex(OBJECT_ID_REGEX, 'Invalid propertyId format.').optional(),
+        bedId: z.string().regex(OBJECT_ID_REGEX, 'Invalid bedId format.').optional(),
+        status: z
+          .enum([
+            'requested',
+            'accepted',
+            'rejected',
+            'confirmed',
+            'cancelled',
+            'checked_in',
+            'completed',
+          ])
+          .optional(),
+        statusGroup: z.enum(['cancelled_rejected']).optional(),
+        checkInStatus: z
+          .enum(['upcoming', 'checked_in', 'checked_out', 'pending_checkin'])
+          .optional(),
+        search: z.string().trim().max(120, 'Search query cannot exceed 120 characters.').optional(),
+        roomType: z.string().trim().min(1).max(50).optional(),
+        requestedFrom: queryDateSchema,
+        requestedTo: queryDateSchema,
+        checkInFrom: queryDateSchema,
+        checkInTo: queryDateSchema,
+        checkOutFrom: queryDateSchema,
+        checkOutTo: queryDateSchema,
+        sortBy: z
+          .enum(['newest', 'oldest', 'checkin_asc', 'checkin_desc', 'rent_desc', 'rent_asc'])
+          .default('newest'),
+        page: z.coerce.number().int().positive().default(1),
+        limit: z.coerce.number().int().positive().max(100).default(20),
+      })
+      .strict()
+  )
+  .superRefine((data, ctx) => {
+    const pairs: Array<[string | undefined, string | undefined, string, string]> = [
+      [data.requestedFrom, data.requestedTo, 'requestedTo', 'Request end date must be on or after start date.'],
+      [data.checkInFrom, data.checkInTo, 'checkInTo', 'Check-in end date must be on or after start date.'],
+      [data.checkOutFrom, data.checkOutTo, 'checkOutTo', 'Check-out end date must be on or after start date.'],
+    ];
+    for (const [from, to, path, message] of pairs) {
+      if (from && to && new Date(from).getTime() > new Date(to).getTime()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message,
+          path: [path],
+        });
+      }
+    }
+  });
 
 export type BookingQueryDto = z.infer<typeof bookingQuerySchema>;

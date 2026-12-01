@@ -105,6 +105,8 @@ export class BookingController {
 
       sendSuccess(res, result.bookings, 200, {
         pagination: result.pagination,
+        ...(result.statusCounts ? { statusCounts: result.statusCounts } : {}),
+        ...(result.filterOptions ? { filterOptions: result.filterOptions } : {}),
       });
     } catch (error) {
       next(error);

@@ -1,5 +1,19 @@
 import { BookingStatus } from '../../../database/models/bookings/Booking';
 
+export type BookingCheckInStatus =
+  | 'upcoming'
+  | 'checked_in'
+  | 'checked_out'
+  | 'pending_checkin';
+
+export type BookingSortBy =
+  | 'newest'
+  | 'oldest'
+  | 'checkin_asc'
+  | 'checkin_desc'
+  | 'rent_desc'
+  | 'rent_asc';
+
 export interface SanitizedBookingProperty {
   id: string;
   name: string;
@@ -46,6 +60,7 @@ export interface SanitizedBooking {
   requestedStart: Date;
   requestedEnd: Date;
   status: BookingStatus;
+  checkInStatus?: BookingCheckInStatus | null;
   decisionBy?: string;
   decidedAt?: Date;
   rejectionReason?: string;
@@ -71,7 +86,31 @@ export interface BookingPaginationInfo {
   totalPages: number;
 }
 
+export interface BookingStatusCounts {
+  all: number;
+  requested: number;
+  accepted: number;
+  confirmed: number;
+  checked_in: number;
+  completed: number;
+  cancelled: number;
+  rejected: number;
+}
+
+export interface BookingFilterPropertyOption {
+  id: string;
+  name: string;
+  city: string;
+}
+
+export interface BookingFilterOptions {
+  properties: BookingFilterPropertyOption[];
+  roomTypes: string[];
+}
+
 export interface BookingListResult {
   bookings: SanitizedBooking[];
   pagination: BookingPaginationInfo;
+  statusCounts?: BookingStatusCounts;
+  filterOptions?: BookingFilterOptions;
 }

@@ -9,12 +9,16 @@ import { VisitModel } from '../../../database/models/enquiries/Visit';
 import { UserModel } from '../../../database/models/users/User';
 import { NotificationService } from '../../notifications/services/notification.service';
 import { withTransaction } from '../../../database/transaction';
+import { buildCitiesRegex, escapeRegex } from '../../../shared/city-scope.utils';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
-  SanitizedBooking,
-  SanitizedBookingEvent,
+  BookingCheckInStatus,
+  BookingFilterOptions,
   BookingListResult,
   BookingPaginationInfo,
+  BookingStatusCounts,
+  SanitizedBooking,
+  SanitizedBookingEvent,
 } from '../types/booking.types';
 import {
   CreateBookingDto,
@@ -82,8 +86,13 @@ export class BookingService {
     property?: any,
     bed?: any,
     student?: any,
-    timeline?: SanitizedBookingEvent[]
+    timeline?: SanitizedBookingEvent[],
+    checkInStatus?: BookingCheckInStatus | null
   ): SanitizedBooking {
+    const derivedCheckInStatus =
+      checkInStatus !== undefined
+        ? checkInStatus
+        : BookingService.deriveCheckInStatus(booking.status, booking.requestedStart);
     return {
       id: booking._id.toString(),
       studentId: booking.studentId.toString(),
@@ -93,6 +102,7 @@ export class BookingService {
       requestedStart: booking.requestedStart,
       requestedEnd: booking.requestedEnd,
       status: booking.status,
+      checkInStatus: derivedCheckInStatus,
       decisionBy: booking.decisionBy?.toString(),
       decidedAt: booking.decidedAt,
       rejectionReason: booking.rejectionReason,
@@ -382,7 +392,231 @@ export class BookingService {
   }
 
   /**
-   * List bookings visible within caller's authorized scope (SRS Table 11, Table 22).
+   * Derive physical check-in / occupancy status from booking lifecycle & tenant allocation signals.
+   */
+  private static deriveCheckInStatus(
+    status: BookingStatus,
+    requestedStart?: Date | string,
+    occupancy?: {
+      hasActiveAllocation?: boolean;
+      hasCompletedAllocation?: boolean;
+      hasMovedOutTenant?: boolean;
+    }
+  ): BookingCheckInStatus | null {
+    if (status === 'cancelled' || status === 'rejected') {
+      return null;
+    }
+    if (
+      status === 'completed' ||
+      occupancy?.hasMovedOutTenant ||
+      (occupancy?.hasCompletedAllocation && !occupancy?.hasActiveAllocation)
+    ) {
+      return 'checked_out';
+    }
+    if (status === 'checked_in' || occupancy?.hasActiveAllocation) {
+      return 'checked_in';
+    }
+    const startOfTodayUtc = new Date();
+    startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+    if (status === 'confirmed' && requestedStart && new Date(requestedStart) >= startOfTodayUtc) {
+      return 'upcoming';
+    }
+    return 'pending_checkin';
+  }
+
+  /**
+   * Build inclusive UTC date-range query expression for YYYY-MM-DD / ISO inputs.
+   */
+  private static buildDateRangeFilter(fromStr?: string, toStr?: string): Record<string, Date> | null {
+    if (!fromStr && !toStr) return null;
+    const range: Record<string, Date> = {};
+    if (fromStr) {
+      range.$gte = new Date(fromStr);
+    }
+    if (toStr) {
+      const end = new Date(toStr);
+      if (toStr.endsWith('T00:00:00.000Z')) {
+        end.setUTCHours(23, 59, 59, 999);
+      }
+      range.$lte = end;
+    }
+    return range;
+  }
+
+  /**
+   * Resolve caller's base MongoDB scope filter for bookings & authorized property IDs.
+   */
+  private static async resolveScopedBookingFilter(
+    userContext: UserAuthorizationContext
+  ): Promise<{
+    hasAccess: boolean;
+    baseFilter: Record<string, any>;
+    scopedPropertyIds?: Types.ObjectId[];
+    isStudentCaller: boolean;
+  }> {
+    const baseFilter: Record<string, any> = { isDeleted: { $ne: true } };
+
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      baseFilter.studentId = new Types.ObjectId(userContext.internalUserId);
+      return { hasAccess: true, baseFilter, isStudentCaller: true };
+    }
+
+    if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
+      const owned = await PropertyModel.find({
+        ownerId: new Types.ObjectId(userContext.internalUserId),
+        isDeleted: { $ne: true },
+      })
+        .select('_id')
+        .lean();
+      const ids = owned.map((p) => p._id);
+      if (ids.length === 0) {
+        return { hasAccess: false, baseFilter, scopedPropertyIds: [], isStudentCaller: false };
+      }
+      baseFilter.propertyId = { $in: ids };
+      return { hasAccess: true, baseFilter, scopedPropertyIds: ids, isStudentCaller: false };
+    }
+
+    if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
+      const scopeType = userContext.activeRoleAssignment?.scopeType;
+      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      if (scopeIds.length === 0) {
+        return { hasAccess: false, baseFilter, scopedPropertyIds: [], isStudentCaller: false };
+      }
+      if (scopeType === 'assigned_property') {
+        const assignedPropIds = scopeIds
+          .filter((id) => Types.ObjectId.isValid(id))
+          .map((id) => new Types.ObjectId(id));
+        if (assignedPropIds.length === 0) {
+          return { hasAccess: false, baseFilter, scopedPropertyIds: [], isStudentCaller: false };
+        }
+        baseFilter.propertyId = { $in: assignedPropIds };
+        return {
+          hasAccess: true,
+          baseFilter,
+          scopedPropertyIds: assignedPropIds,
+          isStudentCaller: false,
+        };
+      }
+      const cityRegex = buildCitiesRegex(scopeIds);
+      const cityProperties = await PropertyModel.find({
+        city: cityRegex ? cityRegex : { $in: scopeIds },
+        isDeleted: { $ne: true },
+      })
+        .select('_id')
+        .lean();
+      const cityPropIds = cityProperties.map((p) => p._id);
+      if (cityPropIds.length === 0) {
+        return { hasAccess: false, baseFilter, scopedPropertyIds: [], isStudentCaller: false };
+      }
+      baseFilter.propertyId = { $in: cityPropIds };
+      return { hasAccess: true, baseFilter, scopedPropertyIds: cityPropIds, isStudentCaller: false };
+    }
+
+    if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
+      const assignedPropIds = (userContext.activeRoleAssignment.scopeIds || [])
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      if (assignedPropIds.length === 0) {
+        return { hasAccess: false, baseFilter, scopedPropertyIds: [], isStudentCaller: false };
+      }
+      baseFilter.propertyId = { $in: assignedPropIds };
+      return {
+        hasAccess: true,
+        baseFilter,
+        scopedPropertyIds: assignedPropIds,
+        isStudentCaller: false,
+      };
+    }
+
+    if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
+      return { hasAccess: true, baseFilter, isStudentCaller: false };
+    }
+
+    return { hasAccess: false, baseFilter, isStudentCaller: false };
+  }
+
+  /**
+   * Build empty statusCounts summary object.
+   */
+  private static createEmptyStatusCounts(): BookingStatusCounts {
+    return {
+      all: 0,
+      requested: 0,
+      accepted: 0,
+      confirmed: 0,
+      checked_in: 0,
+      completed: 0,
+      cancelled: 0,
+      rejected: 0,
+    };
+  }
+
+  /**
+   * Fetch scoped metadata (status counts, filterable properties, and room types) in parallel.
+   */
+  private static async loadScopedBookingMeta(
+    baseFilter: Record<string, any>,
+    scopedPropertyIds: Types.ObjectId[] | undefined,
+    isStudentCaller: boolean
+  ): Promise<{ statusCounts: BookingStatusCounts; filterOptions: BookingFilterOptions }> {
+    const propertyQueryFilter: Record<string, any> = { isDeleted: { $ne: true } };
+    let effectivePropIds = scopedPropertyIds;
+
+    if (isStudentCaller) {
+      effectivePropIds = (await BookingModel.distinct('propertyId', baseFilter)) as Types.ObjectId[];
+      propertyQueryFilter._id = { $in: effectivePropIds };
+    } else if (scopedPropertyIds) {
+      propertyQueryFilter._id = { $in: scopedPropertyIds };
+    }
+
+    const roomFilter: Record<string, any> = { isDeleted: { $ne: true } };
+    if (effectivePropIds) {
+      roomFilter.propertyId = { $in: effectivePropIds };
+    }
+
+    const [statusAgg, properties, rawRoomTypes] = await Promise.all([
+      BookingModel.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      PropertyModel.find(propertyQueryFilter)
+        .select('_id name city')
+        .sort({ name: 1 })
+        .lean(),
+      RoomModel.distinct('sharingType', roomFilter),
+    ]);
+
+    const statusCounts = this.createEmptyStatusCounts();
+    for (const row of statusAgg) {
+      const key = row._id as BookingStatus;
+      if (key in statusCounts) {
+        (statusCounts as unknown as Record<string, number>)[key] = row.count;
+      }
+      statusCounts.all += row.count;
+    }
+
+    const roomTypeSet = new Set<string>();
+    for (const rt of rawRoomTypes) {
+      if (typeof rt === 'string' && rt.trim()) {
+        roomTypeSet.add(rt.trim().toLowerCase());
+      }
+    }
+
+    return {
+      statusCounts,
+      filterOptions: {
+        properties: properties.map((p) => ({
+          id: p._id.toString(),
+          name: p.name,
+          city: p.city,
+        })),
+        roomTypes: Array.from(roomTypeSet).sort(),
+      },
+    };
+  }
+
+  /**
+   * List bookings visible within caller's authorized scope with full MongoDB filtering, sorting, and pagination (SRS Table 11, Table 22).
    */
   public static async listBookings(
     userContext: UserAuthorizationContext,
@@ -392,79 +626,31 @@ export class BookingService {
     const limit = query.limit || 20;
     const skip = (page - 1) * limit;
 
-    const mongoFilter: Record<string, any> = {
-      isDeleted: { $ne: true },
-    };
-
-    // 1. Role-based Scope Filtering (SRS Table 11)
-    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      // Student only sees their own bookings
-      mongoFilter.studentId = new Types.ObjectId(userContext.internalUserId);
-    } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
-      // Owner only sees bookings for properties they own
-      const ownedProperties = await PropertyModel.find({
-        ownerId: new Types.ObjectId(userContext.internalUserId),
-        isDeleted: { $ne: true },
-      })
-        .select('_id')
-        .lean();
-
-      const ownedIds = ownedProperties.map((p) => p._id);
-      if (ownedIds.length === 0) {
-        return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-      }
-      mongoFilter.propertyId = { $in: ownedIds };
-    } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      // Platform Manager only sees bookings for properties in assigned scope (city or property)
-      const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
-      if (scopeIds.length === 0) {
-        return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-      }
-
-      if (scopeType === 'assigned_property') {
-        const assignedPropIds = scopeIds
-          .filter((id) => Types.ObjectId.isValid(id))
-          .map((id) => new Types.ObjectId(id));
-        if (assignedPropIds.length === 0) {
-          return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-        }
-        mongoFilter.propertyId = { $in: assignedPropIds };
-      } else {
-        const cityProperties = await PropertyModel.find({
-          city: { $in: scopeIds },
-          isDeleted: { $ne: true },
-        })
-          .select('_id')
-          .lean();
-
-        const cityPropIds = cityProperties.map((p) => p._id);
-        if (cityPropIds.length === 0) {
-          return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-        }
-        mongoFilter.propertyId = { $in: cityPropIds };
-      }
-    } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
-      // Property Manager / Warden only sees bookings for assigned properties
-      const assignedPropIds = userContext.activeRoleAssignment.scopeIds || [];
-      if (assignedPropIds.length === 0) {
-        return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-      }
-      mongoFilter.propertyId = { $in: assignedPropIds.map((id) => new Types.ObjectId(id)) };
-    } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
-      // Global monitor per Table 11
-    } else {
-      return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+    const scope = await this.resolveScopedBookingFilter(userContext);
+    if (!scope.hasAccess) {
+      return {
+        bookings: [],
+        pagination: { page, limit, total: 0, totalPages: 0 },
+        statusCounts: this.createEmptyStatusCounts(),
+        filterOptions: { properties: [], roomTypes: [] },
+      };
     }
 
-    // 2. Query filters
+    const { baseFilter, scopedPropertyIds, isStudentCaller } = scope;
+    const metaPromise = this.loadScopedBookingMeta(baseFilter, scopedPropertyIds, isStudentCaller);
+
+    const mongoFilter: Record<string, any> = { ...baseFilter };
+
+    // Property scope enforcement against user-supplied propertyId parameter
     if (query.propertyId) {
       const requestedPropId = new Types.ObjectId(query.propertyId);
-      if (mongoFilter.propertyId && typeof mongoFilter.propertyId === 'object' && '$in' in mongoFilter.propertyId) {
-        const allowedIds = (mongoFilter.propertyId as { $in: Types.ObjectId[] }).$in;
-        if (!allowedIds.some((id) => id.equals(requestedPropId))) {
-          return { bookings: [], pagination: { page, limit, total: 0, totalPages: 0 } };
-        }
+      if (scopedPropertyIds && !scopedPropertyIds.some((id) => id.equals(requestedPropId))) {
+        const meta = await metaPromise;
+        return {
+          bookings: [],
+          pagination: { page, limit, total: 0, totalPages: 0 },
+          ...meta,
+        };
       }
       mongoFilter.propertyId = requestedPropId;
     }
@@ -475,69 +661,227 @@ export class BookingService {
 
     if (query.status) {
       mongoFilter.status = query.status;
+    } else if (query.statusGroup === 'cancelled_rejected') {
+      mongoFilter.status = { $in: ['cancelled', 'rejected'] };
     }
 
-    // 3. Paginated retrieval
-    const [total, rawBookings] = await Promise.all([
-      BookingModel.countDocuments(mongoFilter),
-      BookingModel.find(mongoFilter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-    ]);
+    const createdRange = this.buildDateRangeFilter(query.requestedFrom, query.requestedTo);
+    if (createdRange) mongoFilter.createdAt = createdRange;
 
-    if (rawBookings.length === 0) {
-      return {
-        bookings: [],
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages: Math.ceil(total / limit),
+    const checkInRange = this.buildDateRangeFilter(query.checkInFrom, query.checkInTo);
+    if (checkInRange) mongoFilter.requestedStart = checkInRange;
+
+    const checkOutRange = this.buildDateRangeFilter(query.checkOutFrom, query.checkOutTo);
+    if (checkOutRange) mongoFilter.requestedEnd = checkOutRange;
+
+    const startOfTodayUtc = new Date();
+    startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+
+    const pipeline: any[] = [
+      { $match: mongoFilter },
+      { $lookup: { from: 'beds', localField: 'bedId', foreignField: '_id', as: 'bedDoc' } },
+      { $unwind: { path: '$bedDoc', preserveNullAndEmptyArrays: true } },
+      { $lookup: { from: 'rooms', localField: 'bedDoc.roomId', foreignField: '_id', as: 'roomDoc' } },
+      { $unwind: { path: '$roomDoc', preserveNullAndEmptyArrays: true } },
+      { $lookup: { from: 'properties', localField: 'propertyId', foreignField: '_id', as: 'propertyDoc' } },
+      { $unwind: { path: '$propertyDoc', preserveNullAndEmptyArrays: true } },
+      { $lookup: { from: 'users', localField: 'studentId', foreignField: '_id', as: 'studentDoc' } },
+      { $unwind: { path: '$studentDoc', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'tenants',
+          let: { bId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $and: [{ $eq: ['$bookingId', '$$bId'] }, { $ne: ['$isDeleted', true] }] } } },
+            { $project: { _id: 1, status: 1 } },
+          ],
+          as: 'tenantDocs',
         },
+      },
+      {
+        $lookup: {
+          from: 'allocations',
+          let: { tIds: '$tenantDocs._id' },
+          pipeline: [
+            { $match: { $expr: { $and: [{ $in: ['$tenantId', '$$tIds'] }, { $ne: ['$isDeleted', true] }] } } },
+            { $project: { status: 1 } },
+          ],
+          as: 'allocationDocs',
+        },
+      },
+      {
+        $addFields: {
+          hasActiveAllocation: {
+            $gt: [
+              {
+                $size: {
+                  $filter: { input: '$allocationDocs', as: 'a', cond: { $eq: ['$$a.status', 'active'] } },
+                },
+              },
+              0,
+            ],
+          },
+          hasCompletedAllocation: {
+            $gt: [
+              {
+                $size: {
+                  $filter: { input: '$allocationDocs', as: 'a', cond: { $eq: ['$$a.status', 'completed'] } },
+                },
+              },
+              0,
+            ],
+          },
+          hasMovedOutTenant: {
+            $gt: [
+              {
+                $size: {
+                  $filter: { input: '$tenantDocs', as: 't', cond: { $eq: ['$$t.status', 'moved_out'] } },
+                },
+              },
+              0,
+            ],
+          },
+        },
+      },
+      {
+        $addFields: {
+          derivedCheckInStatus: {
+            $switch: {
+              branches: [
+                {
+                  case: { $in: ['$status', ['cancelled', 'rejected']] },
+                  then: 'not_applicable',
+                },
+                {
+                  case: {
+                    $or: [
+                      { $eq: ['$status', 'completed'] },
+                      '$hasMovedOutTenant',
+                      { $and: ['$hasCompletedAllocation', { $not: '$hasActiveAllocation' }] },
+                    ],
+                  },
+                  then: 'checked_out',
+                },
+                {
+                  case: { $or: [{ $eq: ['$status', 'checked_in'] }, '$hasActiveAllocation'] },
+                  then: 'checked_in',
+                },
+                {
+                  case: {
+                    $and: [
+                      { $eq: ['$status', 'confirmed'] },
+                      { $gte: ['$requestedStart', startOfTodayUtc] },
+                    ],
+                  },
+                  then: 'upcoming',
+                },
+              ],
+              default: 'pending_checkin',
+            },
+          },
+          bookingIdStr: { $toString: '$_id' },
+          hasStart: { $cond: [{ $ne: ['$requestedStart', null] }, 0, 1] },
+          hasRent: { $cond: [{ $isNumber: '$bedDoc.rentAmountMinor' }, 0, 1] },
+        },
+      },
+    ];
+
+    const postJoinMatch: Record<string, any> = {};
+    if (query.roomType) {
+      postJoinMatch['roomDoc.sharingType'] = {
+        $regex: new RegExp(`^${escapeRegex(query.roomType)}$`, 'i'),
       };
     }
 
-    // 4. Batch populate safe relationships
-    const propertyIds = Array.from(new Set(rawBookings.map((b) => b.propertyId.toString())));
-    const bedIds = Array.from(new Set(rawBookings.map((b) => b.bedId.toString())));
-    const studentIds = Array.from(new Set(rawBookings.map((b) => b.studentId.toString())));
+    if (query.checkInStatus) {
+      if (query.checkInStatus === 'pending_checkin') {
+        postJoinMatch.derivedCheckInStatus = { $in: ['pending_checkin', 'upcoming'] };
+      } else {
+        postJoinMatch.derivedCheckInStatus = query.checkInStatus;
+      }
+    }
 
-    const [properties, beds, students] = await Promise.all([
-      PropertyModel.find({ _id: { $in: propertyIds } }).select('_id name slug city locality address').lean(),
-      BedModel.find({ _id: { $in: bedIds } }).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
-      UserModel.find({ _id: { $in: studentIds } }).select('_id displayName email phone').lean(),
+    if (query.search) {
+      const searchRx = new RegExp(escapeRegex(query.search), 'i');
+      const searchClauses: Record<string, any>[] = [
+        { bookingIdStr: searchRx },
+        { 'propertyDoc.name': searchRx },
+        { 'propertyDoc.city': searchRx },
+        { 'propertyDoc.locality': searchRx },
+        { 'bedDoc.bedCode': searchRx },
+        { 'roomDoc.roomNumber': searchRx },
+      ];
+      if (!isStudentCaller) {
+        searchClauses.push(
+          { 'studentDoc.displayName': searchRx },
+          { 'studentDoc.email': searchRx },
+          { 'studentDoc.phone': searchRx }
+        );
+      }
+      postJoinMatch.$or = searchClauses;
+    }
+
+    if (Object.keys(postJoinMatch).length > 0) {
+      pipeline.push({ $match: postJoinMatch });
+    }
+
+    const sortStage: Record<string, 1 | -1> = (() => {
+      switch (query.sortBy) {
+        case 'oldest':
+          return { createdAt: 1, _id: 1 } as Record<string, 1 | -1>;
+        case 'checkin_asc':
+          return { hasStart: 1, requestedStart: 1, createdAt: -1 } as Record<string, 1 | -1>;
+        case 'checkin_desc':
+          return { hasStart: 1, requestedStart: -1, createdAt: -1 } as Record<string, 1 | -1>;
+        case 'rent_desc':
+          return { hasRent: 1, 'bedDoc.rentAmountMinor': -1, createdAt: -1 } as Record<string, 1 | -1>;
+        case 'rent_asc':
+          return { hasRent: 1, 'bedDoc.rentAmountMinor': 1, createdAt: -1 } as Record<string, 1 | -1>;
+        case 'newest':
+        default:
+          return { createdAt: -1, _id: -1 } as Record<string, 1 | -1>;
+      }
+    })();
+
+    pipeline.push({ $sort: sortStage });
+    pipeline.push({
+      $facet: {
+        totalCount: [{ $count: 'count' }],
+        items: [{ $skip: skip }, { $limit: limit }],
+      },
+    });
+
+    const [aggRes, meta] = await Promise.all([
+      BookingModel.aggregate(pipeline),
+      metaPromise,
     ]);
 
-    const roomIds = Array.from(new Set(beds.map((b) => (b.roomId ? b.roomId.toString() : '')).filter(Boolean)));
-    const rooms = await RoomModel.find({ _id: { $in: roomIds } }).select('_id roomNumber sharingType capacity').lean();
-    const roomMap = new Map(rooms.map((r) => [r._id.toString(), r]));
+    const facetResult = aggRes[0] || { totalCount: [], items: [] };
+    const total = facetResult.totalCount[0]?.count ?? 0;
+    const rawItems = facetResult.items || [];
 
-    const propMap = new Map(properties.map((p) => [p._id.toString(), p]));
-    const bedMap = new Map(
-      beds.map((b) => {
-        const rm = b.roomId ? roomMap.get(b.roomId.toString()) : undefined;
-        return [
-          b._id.toString(),
-          {
-            ...b,
-            roomNumber: rm?.roomNumber,
-            sharingType: rm?.sharingType,
-          },
-        ];
-      })
-    );
-    const studentMap = new Map(students.map((s) => [s._id.toString(), s]));
+    const sanitized: SanitizedBooking[] = rawItems.map((row: any) => {
+      const bed = row.bedDoc
+        ? {
+            ...row.bedDoc,
+            roomNumber: row.roomDoc?.roomNumber,
+            sharingType: row.roomDoc?.sharingType,
+          }
+        : undefined;
+      const stu = isStudentCaller ? undefined : row.studentDoc;
+      const resolvedCheckInStatus: BookingCheckInStatus | null =
+        row.derivedCheckInStatus === 'not_applicable'
+          ? null
+          : (row.derivedCheckInStatus as BookingCheckInStatus);
 
-    const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
-
-    const sanitized: SanitizedBooking[] = rawBookings.map((b) => {
-      const prop = propMap.get(b.propertyId.toString());
-      const bed = bedMap.get(b.bedId.toString());
-      const stu = isStudentCaller ? undefined : studentMap.get(b.studentId.toString());
-
-      return this.sanitizeBooking(b as unknown as IBooking, prop, bed, stu);
+      return this.sanitizeBooking(
+        row as unknown as IBooking,
+        row.propertyDoc,
+        bed,
+        stu,
+        undefined,
+        resolvedCheckInStatus
+      );
     });
 
     return {
@@ -548,6 +892,7 @@ export class BookingService {
         total,
         totalPages: Math.ceil(total / limit),
       },
+      ...meta,
     };
   }
 

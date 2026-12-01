@@ -12,6 +12,20 @@ export type BookingStatus =
   | 'checked_in'
   | 'completed';
 
+export type BookingCheckInStatus =
+  | 'upcoming'
+  | 'checked_in'
+  | 'checked_out'
+  | 'pending_checkin';
+
+export type BookingSortBy =
+  | 'newest'
+  | 'oldest'
+  | 'checkin_asc'
+  | 'checkin_desc'
+  | 'rent_desc'
+  | 'rent_asc';
+
 export interface SanitizedBookingProperty {
   id: string;
   name: string;
@@ -58,6 +72,7 @@ export interface SanitizedBooking {
   requestedStart: string | Date;
   requestedEnd: string | Date;
   status: BookingStatus;
+  checkInStatus?: BookingCheckInStatus | null;
   decisionBy?: string;
   decidedAt?: string | Date;
   rejectionReason?: string;
@@ -83,9 +98,33 @@ export interface BookingPaginationInfo {
   totalPages: number;
 }
 
+export interface BookingStatusCounts {
+  all: number;
+  requested: number;
+  accepted: number;
+  confirmed: number;
+  checked_in: number;
+  completed: number;
+  cancelled: number;
+  rejected: number;
+}
+
+export interface BookingFilterPropertyOption {
+  id: string;
+  name: string;
+  city: string;
+}
+
+export interface BookingFilterOptions {
+  properties: BookingFilterPropertyOption[];
+  roomTypes: string[];
+}
+
 export interface BookingListResponse {
   bookings: SanitizedBooking[];
   pagination: BookingPaginationInfo;
+  statusCounts?: BookingStatusCounts;
+  filterOptions?: BookingFilterOptions;
 }
 
 export interface CreateBookingPayload {
@@ -119,6 +158,17 @@ export interface BookingQueryOptions {
   propertyId?: string;
   bedId?: string;
   status?: BookingStatus;
+  statusGroup?: 'cancelled_rejected';
+  checkInStatus?: BookingCheckInStatus;
+  search?: string;
+  roomType?: string;
+  requestedFrom?: string;
+  requestedTo?: string;
+  checkInFrom?: string;
+  checkInTo?: string;
+  checkOutFrom?: string;
+  checkOutTo?: string;
+  sortBy?: BookingSortBy;
   page?: number;
   limit?: number;
 }

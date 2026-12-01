@@ -13,6 +13,8 @@ import {
   BookingQueryOptions,
   BookingListResponse,
   BookingPaginationInfo,
+  BookingStatusCounts,
+  BookingFilterOptions,
 } from '../types/booking';
 import { ROLE_KEYS } from '../types/auth';
 
@@ -53,6 +55,17 @@ export const bookingApi = {
     if (query?.propertyId) params.set('propertyId', query.propertyId);
     if (query?.bedId) params.set('bedId', query.bedId);
     if (query?.status) params.set('status', query.status);
+    if (query?.statusGroup) params.set('statusGroup', query.statusGroup);
+    if (query?.checkInStatus) params.set('checkInStatus', query.checkInStatus);
+    if (query?.search?.trim()) params.set('search', query.search.trim());
+    if (query?.roomType?.trim()) params.set('roomType', query.roomType.trim());
+    if (query?.requestedFrom) params.set('requestedFrom', query.requestedFrom);
+    if (query?.requestedTo) params.set('requestedTo', query.requestedTo);
+    if (query?.checkInFrom) params.set('checkInFrom', query.checkInFrom);
+    if (query?.checkInTo) params.set('checkInTo', query.checkInTo);
+    if (query?.checkOutFrom) params.set('checkOutFrom', query.checkOutFrom);
+    if (query?.checkOutTo) params.set('checkOutTo', query.checkOutTo);
+    if (query?.sortBy) params.set('sortBy', query.sortBy);
     if (query?.page) params.set('page', String(query.page));
     if (query?.limit) params.set('limit', String(query.limit));
 
@@ -64,6 +77,7 @@ export const bookingApi = {
     });
 
     const dataRecord = env.data as unknown as Record<string, unknown> | undefined;
+    const metaRecord = env.meta as Record<string, unknown> | undefined;
     const bookings = Array.isArray(env.data)
       ? env.data
       : Array.isArray(dataRecord?.bookings)
@@ -77,7 +91,14 @@ export const bookingApi = {
       totalPages: Math.ceil(bookings.length / (query?.limit || 20)) || 1,
     }) as BookingPaginationInfo;
 
-    return { bookings, pagination };
+    const statusCounts = (metaRecord?.statusCounts || dataRecord?.statusCounts) as
+      | BookingStatusCounts
+      | undefined;
+    const filterOptions = (metaRecord?.filterOptions || dataRecord?.filterOptions) as
+      | BookingFilterOptions
+      | undefined;
+
+    return { bookings, pagination, statusCounts, filterOptions };
   },
 
   /**
