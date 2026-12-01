@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { useWorkspace } from '../../../../../hooks/useWorkspace';
 import { usePermissions } from '../../../../../hooks/usePermissions';
+import { canRoleEditPropertySetup, formatInventoryLoadError } from '../../../../../lib/inventory-loader';
 import { propertyApi } from '../../../../../lib/property-api';
 import {
   Property,
@@ -40,7 +42,10 @@ export default function EditPropertyPage() {
     : (params.propertyId as string);
 
   const { getToken } = useAuth();
-  const { isOwner } = usePermissions();
+  const { isLoading: isWorkspaceLoading } = useWorkspace();
+  const { activeRole } = usePermissions();
+  const canEditSetup = canRoleEditPropertySetup(activeRole);
+  const effectiveRole = activeRole || undefined;
 
   const [property, setProperty] = useState<Property | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,7 +88,7 @@ export default function EditPropertyPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
 
-      const p = await propertyApi.getProperty(token, propertyId);
+      const p = await propertyApi.getProperty(token, propertyId, effectiveRole);
       setProperty(p);
       setName(p.name || '');
       setAddress(p.address || '');
@@ -95,17 +100,18 @@ export default function EditPropertyPage() {
       setRules(p.rules || []);
       setSelectedAmenities(p.amenities || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load property.');
+      setError(formatInventoryLoadError(err));
     } finally {
       setIsLoading(false);
     }
-  }, [propertyId, getToken]);
+  }, [propertyId, getToken, effectiveRole]);
 
   useEffect(() => {
+    if (isWorkspaceLoading) return;
     let ignore = false;
     queueMicrotask(() => {
       if (ignore) return;
-      if (isOwner && propertyId) {
+      if (canEditSetup && propertyId) {
         void loadProperty();
       } else {
         setIsLoading(false);
@@ -114,7 +120,7 @@ export default function EditPropertyPage() {
     return () => {
       ignore = true;
     };
-  }, [isOwner, propertyId, loadProperty]);
+  }, [isWorkspaceLoading, canEditSetup, propertyId, loadProperty]);
 
   const toggleAmenity = (amenity: string) => {
     setSelectedAmenities((prev) =>
@@ -157,17 +163,22 @@ export default function EditPropertyPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
 
-      const res = await propertyApi.updateProperty(token, propertyId, {
-        name: name.trim(),
-        address: address.trim(),
-        locality: locality.trim(),
-        city: city.trim(),
-        propertyType,
-        genderCategory,
-        description: description.trim() || undefined,
-        rules,
-        amenities: selectedAmenities,
-      });
+      const res = await propertyApi.updateProperty(
+        token,
+        propertyId,
+        {
+          name: name.trim(),
+          address: address.trim(),
+          locality: locality.trim(),
+          city: city.trim(),
+          propertyType,
+          genderCategory,
+          description: description.trim() || undefined,
+          rules,
+          amenities: selectedAmenities,
+        },
+        effectiveRole
+      );
 
       setProperty(res.property);
       setSuccessMessage('Property setup updated successfully. Redirecting to Bed Inventory...');

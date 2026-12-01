@@ -12,6 +12,7 @@ import {
 } from '../../../database/models/inventory';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
+import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
 import {
   SanitizedBuilding,
   SanitizedFloor,
@@ -131,8 +132,16 @@ export class InventoryService {
         throw new InventoryNotFoundError('Property not found.');
       }
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      const assignedCities = userContext.activeRoleAssignment.scopeIds || [];
-      if (!assignedCities.includes(property.city)) {
+      const scopeType = userContext.activeRoleAssignment.scopeType;
+      const scopeIds = userContext.activeRoleAssignment.scopeIds || [];
+      if (scopeIds.length === 0) {
+        throw new InventoryNotFoundError('Property not found.');
+      }
+      if (scopeType === 'assigned_property') {
+        if (!scopeIds.includes(property._id.toString())) {
+          throw new InventoryNotFoundError('Property not found.');
+        }
+      } else if (!isCityInAssignedScope(property.city, scopeIds, scopeType)) {
         throw new InventoryNotFoundError('Property not found.');
       }
     } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {

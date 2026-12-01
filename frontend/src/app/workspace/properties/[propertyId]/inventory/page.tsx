@@ -3,9 +3,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { useWorkspace } from '../../../../../hooks/useWorkspace';
 import { usePermissions } from '../../../../../hooks/usePermissions';
-import { propertyApi } from '../../../../../lib/property-api';
 import { inventoryApi } from '../../../../../lib/inventory-api';
+import {
+  canRoleEditPropertySetup,
+  canRoleManagePropertyInventory,
+  canRoleViewPropertyInventory,
+  fetchPropertyAndBuildings,
+  formatInventoryLoadError,
+} from '../../../../../lib/inventory-loader';
 import { formatMinorUnitsToInr, inrToMinorUnits } from '../../../../../lib/format';
 import {
   Property,
@@ -26,10 +33,17 @@ export default function InventoryBuilderPage() {
     : (params.propertyId as string);
 
   const { getToken } = useAuth();
-  const { isOwner } = usePermissions();
+  const { isLoading: isWorkspaceLoading } = useWorkspace();
+  const { activeRole } = usePermissions();
+
+  const canViewInventory = canRoleViewPropertyInventory(activeRole);
+  const canManageInventory = canRoleManagePropertyInventory(activeRole);
+  const canEditSetup = canRoleEditPropertySetup(activeRole);
+  const effectiveRole = activeRole || undefined;
 
   const [property, setProperty] = useState<Property | null>(null);
   const [isLoadingProperty, setIsLoadingProperty] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -72,36 +86,34 @@ export default function InventoryBuilderPage() {
   const [editBedRent, setEditBedRent] = useState<string>('');
   const [editBedDeposit, setEditBedDeposit] = useState<string>('');
 
-  // 1. Load Property Details
-  useEffect(() => {
-    async function fetchProperty() {
-      if (!propertyId) return;
-      setIsLoadingProperty(true);
-      try {
-        const token = await getToken();
-        if (!token) throw new Error('Authentication required.');
-        const p = await propertyApi.getProperty(token, propertyId);
-        setProperty(p);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load property.');
-      } finally {
-        setIsLoadingProperty(false);
-      }
+  // 1 & 2. Load Property Details + Root Buildings Hierarchy
+  const loadPropertyAndBuildings = useCallback(async () => {
+    if (!propertyId) {
+      setLoadError('Invalid or missing property ID.');
+      setIsLoadingProperty(false);
+      return;
     }
-    if (isOwner && propertyId) {
-      queueMicrotask(() => {
-        void fetchProperty();
-      });
-    }
-  }, [isOwner, propertyId, getToken]);
 
-  // 2. Load Buildings
-  const loadBuildings = useCallback(async () => {
-    if (!propertyId) return;
+    setIsLoadingProperty(true);
+    setLoadError(null);
+    setError(null);
+
     try {
       const token = await getToken();
-      if (!token) return;
-      const bList = await inventoryApi.listBuildings(token, propertyId);
+      if (!token) {
+        throw new Error('Authentication session required (401). Please sign in again.');
+      }
+      if (!activeRole) {
+        throw new Error('Active workspace role is not selected.');
+      }
+
+      const { property: loadedProp, buildings: bList } = await fetchPropertyAndBuildings({
+        token,
+        propertyId,
+        activeRole,
+      });
+
+      setProperty(loadedProp);
       setBuildings(bList);
       if (bList.length > 0) {
         setSelectedBuildingId((prev) =>
@@ -111,21 +123,53 @@ export default function InventoryBuilderPage() {
         setSelectedBuildingId(null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load buildings.');
+      setProperty(null);
+      setBuildings([]);
+      setSelectedBuildingId(null);
+      setLoadError(formatInventoryLoadError(err));
+    } finally {
+      setIsLoadingProperty(false);
     }
-  }, [propertyId, getToken]);
+  }, [propertyId, getToken, activeRole]);
+
+  const loadBuildings = useCallback(async () => {
+    if (!propertyId || !canViewInventory) return;
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const bList = await inventoryApi.listBuildings(token, propertyId, effectiveRole);
+      setBuildings(bList);
+      if (bList.length > 0) {
+        setSelectedBuildingId((prev) =>
+          prev && bList.some((b) => b.id === prev) ? prev : bList[0].id
+        );
+      } else {
+        setSelectedBuildingId(null);
+      }
+    } catch (err) {
+      setError(formatInventoryLoadError(err));
+    }
+  }, [propertyId, getToken, canViewInventory, effectiveRole]);
 
   useEffect(() => {
-    if (isOwner && propertyId) {
-      queueMicrotask(() => {
-        void loadBuildings();
-      });
+    if (isWorkspaceLoading) return;
+    if (!propertyId) {
+      setLoadError('Invalid or missing property ID.');
+      setIsLoadingProperty(false);
+      return;
     }
-  }, [isOwner, propertyId, loadBuildings]);
+    if (!canViewInventory) {
+      setIsLoadingProperty(false);
+      return;
+    }
+    queueMicrotask(() => {
+      void loadPropertyAndBuildings();
+    });
+  }, [isWorkspaceLoading, propertyId, canViewInventory, loadPropertyAndBuildings]);
 
   // 3. Load Floors when Building changes
   const loadFloors = useCallback(async () => {
-    if (!propertyId || !selectedBuildingId) {
+    if (!propertyId || !selectedBuildingId || !canViewInventory) {
       setFloors([]);
       setSelectedFloorId(null);
       return;
@@ -133,7 +177,12 @@ export default function InventoryBuilderPage() {
     try {
       const token = await getToken();
       if (!token) return;
-      const fList = await inventoryApi.listFloors(token, propertyId, selectedBuildingId);
+      const fList = await inventoryApi.listFloors(
+        token,
+        propertyId,
+        selectedBuildingId,
+        effectiveRole
+      );
       setFloors(fList);
       if (fList.length > 0) {
         setSelectedFloorId((prev) =>
@@ -143,9 +192,9 @@ export default function InventoryBuilderPage() {
         setSelectedFloorId(null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load floors.');
+      setError(formatInventoryLoadError(err));
     }
-  }, [propertyId, selectedBuildingId, getToken]);
+  }, [propertyId, selectedBuildingId, getToken, canViewInventory, effectiveRole]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -155,7 +204,7 @@ export default function InventoryBuilderPage() {
 
   // 4. Load Rooms when Floor changes
   const loadRooms = useCallback(async () => {
-    if (!propertyId || !selectedFloorId) {
+    if (!propertyId || !selectedFloorId || !canViewInventory) {
       setRooms([]);
       setSelectedRoomId(null);
       return;
@@ -163,9 +212,12 @@ export default function InventoryBuilderPage() {
     try {
       const token = await getToken();
       if (!token) return;
-      const rList = await inventoryApi.listRooms(token, propertyId, {
-        floorId: selectedFloorId,
-      });
+      const rList = await inventoryApi.listRooms(
+        token,
+        propertyId,
+        { floorId: selectedFloorId },
+        effectiveRole
+      );
       setRooms(rList);
       if (rList.length > 0) {
         setSelectedRoomId((prev) =>
@@ -175,9 +227,9 @@ export default function InventoryBuilderPage() {
         setSelectedRoomId(null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load rooms.');
+      setError(formatInventoryLoadError(err));
     }
-  }, [propertyId, selectedFloorId, getToken]);
+  }, [propertyId, selectedFloorId, getToken, canViewInventory, effectiveRole]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -187,7 +239,7 @@ export default function InventoryBuilderPage() {
 
   // 5. Load Beds when Room changes
   const loadBeds = useCallback(async () => {
-    if (!propertyId || !selectedRoomId) {
+    if (!propertyId || !selectedRoomId || !canViewInventory) {
       setBeds([]);
       return;
     }
@@ -195,16 +247,19 @@ export default function InventoryBuilderPage() {
     try {
       const token = await getToken();
       if (!token) return;
-      const bList = await inventoryApi.listBeds(token, propertyId, {
-        roomId: selectedRoomId,
-      });
+      const bList = await inventoryApi.listBeds(
+        token,
+        propertyId,
+        { roomId: selectedRoomId },
+        effectiveRole
+      );
       setBeds(bList);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load beds.');
+      setError(formatInventoryLoadError(err));
     } finally {
       setIsLoadingInventory(false);
     }
-  }, [propertyId, selectedRoomId, getToken]);
+  }, [propertyId, selectedRoomId, getToken, canViewInventory, effectiveRole]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -220,10 +275,15 @@ export default function InventoryBuilderPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
-      const res = await inventoryApi.createBuilding(token, propertyId, {
-        name: newBuildingName.trim(),
-        code: newBuildingCode.trim() || undefined,
-      });
+      const res = await inventoryApi.createBuilding(
+        token,
+        propertyId,
+        {
+          name: newBuildingName.trim(),
+          code: newBuildingCode.trim() || undefined,
+        },
+        effectiveRole
+      );
 
       setSuccessMessage('Building added successfully.');
       setShowAddBuilding(false);
@@ -244,11 +304,16 @@ export default function InventoryBuilderPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
-      const res = await inventoryApi.createFloor(token, propertyId, {
-        buildingId: selectedBuildingId,
-        name: newFloorName.trim(),
-        level: Number(newFloorLevel),
-      });
+      const res = await inventoryApi.createFloor(
+        token,
+        propertyId,
+        {
+          buildingId: selectedBuildingId,
+          name: newFloorName.trim(),
+          level: Number(newFloorLevel),
+        },
+        effectiveRole
+      );
 
       setSuccessMessage('Floor added successfully.');
       setShowAddFloor(false);
@@ -269,13 +334,18 @@ export default function InventoryBuilderPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
-      const res = await inventoryApi.createRoom(token, propertyId, {
-        buildingId: selectedBuildingId,
-        floorId: selectedFloorId,
-        roomNumber: newRoomNumber.trim(),
-        capacity: Number(newRoomCapacity),
-        sharingType: newRoomSharing.trim() || undefined,
-      });
+      const res = await inventoryApi.createRoom(
+        token,
+        propertyId,
+        {
+          buildingId: selectedBuildingId,
+          floorId: selectedFloorId,
+          roomNumber: newRoomNumber.trim(),
+          capacity: Number(newRoomCapacity),
+          sharingType: newRoomSharing.trim() || undefined,
+        },
+        effectiveRole
+      );
 
       setSuccessMessage('Room added successfully.');
       setShowAddRoom(false);
@@ -295,13 +365,18 @@ export default function InventoryBuilderPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
-      await inventoryApi.createBed(token, propertyId, {
-        roomId: selectedRoomId,
-        bedCode: newBedCode.trim(),
-        status: newBedStatus,
-        rentAmountMinor: inrToMinorUnits(newBedRent),
-        depositAmountMinor: inrToMinorUnits(newBedDeposit),
-      });
+      await inventoryApi.createBed(
+        token,
+        propertyId,
+        {
+          roomId: selectedRoomId,
+          bedCode: newBedCode.trim(),
+          status: newBedStatus,
+          rentAmountMinor: inrToMinorUnits(newBedRent),
+          depositAmountMinor: inrToMinorUnits(newBedDeposit),
+        },
+        effectiveRole
+      );
 
       setSuccessMessage('Bed added to room inventory.');
       setShowAddBed(false);
@@ -320,11 +395,17 @@ export default function InventoryBuilderPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
 
-      await inventoryApi.updateBed(token, propertyId, editingBed.id, {
-        status: editBedStatus,
-        rentAmountMinor: inrToMinorUnits(editBedRent),
-        depositAmountMinor: inrToMinorUnits(editBedDeposit),
-      });
+      await inventoryApi.updateBed(
+        token,
+        propertyId,
+        editingBed.id,
+        {
+          status: editBedStatus,
+          rentAmountMinor: inrToMinorUnits(editBedRent),
+          depositAmountMinor: inrToMinorUnits(editBedDeposit),
+        },
+        effectiveRole
+      );
 
       setSuccessMessage('Bed status and pricing updated.');
       setEditingBed(null);
@@ -340,7 +421,7 @@ export default function InventoryBuilderPage() {
     try {
       const token = await getToken();
       if (!token) throw new Error('Authentication required.');
-      await inventoryApi.deleteBed(token, propertyId, bedId);
+      await inventoryApi.deleteBed(token, propertyId, bedId, effectiveRole);
       setSuccessMessage('Bed removed from room inventory.');
       await loadBeds();
     } catch (err) {
@@ -405,6 +486,9 @@ export default function InventoryBuilderPage() {
               <Badge variant="lime" dot>
                 Inventory Builder
               </Badge>
+              {!canManageInventory && canViewInventory && (
+                <Badge variant="neutral">Read-Only Oversight</Badge>
+              )}
               <span className="text-xs text-[#64748B] font-mono">
                 Hierarchy: Building → Floor → Room → Bed
               </span>
@@ -413,18 +497,22 @@ export default function InventoryBuilderPage() {
               {property?.name || 'Property'} — Inventory
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[#172B4D]">
-              Configure buildings, floors, rooms, bed codes, and rent pricing for this property.
+              {canManageInventory
+                ? 'Configure buildings, floors, rooms, bed codes, and rent pricing for this property.'
+                : 'Inspect buildings, floors, rooms, bed availability, and pricing for this property.'}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              href={`/workspace/properties/${propertyId}/edit`}
-              variant="secondary"
-              size="sm"
-            >
-              Property Setup
-            </Button>
+            {canEditSetup && propertyId && (
+              <Button
+                href={`/workspace/properties/${propertyId}/edit`}
+                variant="secondary"
+                size="sm"
+              >
+                Property Setup
+              </Button>
+            )}
             <Button href="/workspace/properties" variant="secondary" size="sm">
               ← Property List
             </Button>
@@ -460,8 +548,64 @@ export default function InventoryBuilderPage() {
           <div className="p-12 text-center text-xs text-[#64748B]">
             Loading property and inventory hierarchy...
           </div>
+        ) : !canViewInventory ? (
+          <Card variant="base" padding="lg" rounded="card" className="border-rose-200 bg-rose-50/40 text-center space-y-3">
+            <h2 className="text-base font-bold text-rose-900">Access Restricted</h2>
+            <p className="text-xs text-rose-700 max-w-md mx-auto">
+              You do not have permission to view property inventory under your current active role.
+            </p>
+            <div>
+              <Button href="/workspace/properties" variant="secondary" size="sm">
+                ← Back to Properties
+              </Button>
+            </div>
+          </Card>
+        ) : loadError || !property ? (
+          <Card variant="base" padding="lg" rounded="card" className="border-rose-200 bg-rose-50/40 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-rose-900">Unable to Load Property Inventory</h2>
+              <p className="text-xs text-rose-800">
+                {loadError || 'Property details could not be retrieved.'}
+              </p>
+              {propertyId && (
+                <p className="text-[11px] font-mono text-rose-700/80">Property ID: {propertyId}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void loadPropertyAndBuildings()}
+              >
+                Retry
+              </Button>
+              <Button href="/workspace/properties" variant="secondary" size="sm">
+                ← Property List
+              </Button>
+            </div>
+          </Card>
         ) : (
           <div className="space-y-6">
+            {/* Property Summary Strip */}
+            <div className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="font-bold text-[#102A43] text-sm">{property.name}</span>
+                <span className="text-[#64748B] ml-2">
+                  {property.locality ? `${property.locality}, ` : ''}
+                  {property.city}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={property.verificationStatus === 'verified' ? 'lime' : 'neutral'}>
+                  {property.verificationStatus}
+                </Badge>
+                <Badge variant={property.status === 'active' ? 'forest' : 'neutral'}>
+                  {property.status}
+                </Badge>
+              </div>
+            </div>
+
             {/* TIER 1: BUILDINGS */}
             <Card variant="base" padding="md" rounded="card" className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
@@ -473,13 +617,15 @@ export default function InventoryBuilderPage() {
                     Buildings / Blocks ({buildings.length})
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddBuilding(true)}
-                  className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
-                >
-                  + Add Building
-                </button>
+                {canManageInventory && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddBuilding(true)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
+                  >
+                    + Add Building
+                  </button>
+                )}
               </div>
 
               {showAddBuilding && (
@@ -519,8 +665,36 @@ export default function InventoryBuilderPage() {
               )}
 
               {buildings.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[#64748B]">
-                  No buildings created yet. Click &quot;+ Add Building&quot; to begin building your inventory.
+                <div className="p-6 text-center space-y-3 bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1]">
+                  <p className="text-sm font-semibold text-[#102A43]">
+                    No inventory has been configured for this property yet.
+                  </p>
+                  <p className="text-xs text-[#64748B] max-w-md mx-auto">
+                    {canManageInventory
+                      ? 'Click "+ Add Building" to create your first building, or review Property Setup details.'
+                      : 'This property has no buildings, floors, rooms, or beds configured yet.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    {canEditSetup && (
+                      <Button
+                        href={`/workspace/properties/${propertyId}/edit`}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        Go to Property Setup
+                      </Button>
+                    )}
+                    {canManageInventory && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setShowAddBuilding(true)}
+                      >
+                        + Add First Building
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -562,13 +736,15 @@ export default function InventoryBuilderPage() {
                       Floors ({floors.length})
                     </h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddFloor(true)}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
-                  >
-                    + Add Floor
-                  </button>
+                  {canManageInventory && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddFloor(true)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
+                    >
+                      + Add Floor
+                    </button>
+                  )}
                 </div>
 
                 {showAddFloor && (
@@ -652,13 +828,15 @@ export default function InventoryBuilderPage() {
                         Rooms ({rooms.length})
                       </h2>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddRoom(true)}
-                      className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
-                    >
-                      + Room
-                    </button>
+                    {canManageInventory && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAddRoom(true)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors"
+                      >
+                        + Room
+                      </button>
+                    )}
                   </div>
 
                   {showAddRoom && (
@@ -778,7 +956,7 @@ export default function InventoryBuilderPage() {
                       </h2>
                     </div>
 
-                    {selectedRoomId && (
+                    {selectedRoomId && canManageInventory && (
                       <button
                         type="button"
                         onClick={() => setShowAddBed(true)}
@@ -1004,28 +1182,30 @@ export default function InventoryBuilderPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#E2E8F0]/60">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingBed(b);
-                                setEditBedStatus(b.status);
-                                setEditBedRent(String(b.rentAmountMinor / 100));
-                                setEditBedDeposit(String(b.depositAmountMinor / 100));
-                              }}
-                              className="text-[11px] text-[#2563EB] hover:underline font-semibold"
-                            >
-                              Edit
-                            </button>
-                            <span className="text-gray-300">•</span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteBed(b.id)}
-                              className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                          {canManageInventory && (
+                            <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#E2E8F0]/60">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBed(b);
+                                  setEditBedStatus(b.status);
+                                  setEditBedRent(String(b.rentAmountMinor / 100));
+                                  setEditBedDeposit(String(b.depositAmountMinor / 100));
+                                }}
+                                className="text-[11px] text-[#2563EB] hover:underline font-semibold"
+                              >
+                                Edit
+                              </button>
+                              <span className="text-gray-300">•</span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBed(b.id)}
+                                className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
