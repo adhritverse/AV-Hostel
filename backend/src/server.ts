@@ -1,6 +1,7 @@
 import { app } from './app';
 import { config } from './config';
 import { connectDatabase, disconnectDatabase } from './database';
+import { CloudinaryLifecycleService } from './services/cloudinary-lifecycle.service';
 
 async function startServer(): Promise<void> {
   // Connect to database before accepting normal application traffic
@@ -11,6 +12,8 @@ async function startServer(): Promise<void> {
     console.error(`[${config.appName}] [FATAL] Database initialization failed during startup: ${errorMsg}`);
     process.exit(1);
   }
+
+  CloudinaryLifecycleService.startCleanupWorker();
 
   const server = app.listen(config.port, () => {
     console.log(`[${config.appName}] Server started in ${config.nodeEnv} mode on port ${config.port}`);
@@ -49,6 +52,7 @@ async function startServer(): Promise<void> {
         });
       });
 
+      CloudinaryLifecycleService.stopCleanupWorker();
       await disconnectDatabase();
       console.log(`[${config.appName}] Graceful shutdown completed.`);
       process.exit(0);

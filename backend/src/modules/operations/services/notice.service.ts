@@ -6,6 +6,7 @@ import {
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 import {
   SanitizedNotice,
   NoticeListResponse,
@@ -342,5 +343,22 @@ export class NoticeService {
     notice.deletedAt = new Date();
     notice.deletedBy = new Types.ObjectId(userContext.internalUserId);
     await notice.save();
+
+    if (notice.attachments && notice.attachments.length > 0) {
+      const assets = notice.attachments
+        .filter((a) => Boolean(a.assetId))
+        .map((a) => ({
+          publicId: a.assetId as string,
+          resourceType: 'image' as const,
+          deliveryType: 'public' as const,
+          entityType: 'notice',
+          entityId: notice._id.toString(),
+          reason: 'notice_deleted',
+          requestedBy: userContext.internalUserId,
+        }));
+      if (assets.length > 0) {
+        await CloudinaryLifecycleService.enqueueAssetCleanup(assets);
+      }
+    }
   }
 }

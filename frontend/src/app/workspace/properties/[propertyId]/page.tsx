@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { usePermissions } from '@/hooks/usePermissions';
 import { propertyApi } from '@/lib/property-api';
@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/format';
 
 export default function PropertyDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const { getToken } = useAuth();
   const { isOwner, isSuperAdmin, activeRole } = usePermissions();
 
@@ -23,6 +24,8 @@ export default function PropertyDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -88,6 +91,25 @@ export default function PropertyDetailPage() {
       setError(err instanceof Error ? err.message : 'Failed to publish property.');
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  const handleDeleteProperty = async () => {
+    if (!propertyId) return;
+    setIsDeleting(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required.');
+      await propertyApi.deleteProperty(token, propertyId, activeRole || undefined);
+      setShowDeleteModal(false);
+      router.push('/workspace/properties');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete property.');
+      setShowDeleteModal(false);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -168,9 +190,18 @@ export default function PropertyDetailPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {(isOwner || isSuperAdmin) && (
-              <Button href={`/workspace/properties/${property.id}/edit`} variant="secondary" size="sm">
-                Edit Details & Media
-              </Button>
+              <>
+                <Button href={`/workspace/properties/${property.id}/edit`} variant="secondary" size="sm">
+                  Edit Details & Media
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(true)}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer"
+                >
+                  Delete Property
+                </button>
+              </>
             )}
             <Button href={`/workspace/properties/${property.id}/inventory`} variant="secondary" size="sm">
               Manage Inventory
@@ -381,6 +412,48 @@ export default function PropertyDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Delete Property Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Delete Property</h2>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteModal(false)}
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-[#172B4D] leading-relaxed">
+              Are you sure you want to delete <span className="font-bold text-[#102A43]">{property.name}</span>?
+              This will archive its building/floor/room/bed inventory and permanently remove its exclusively owned Cloudinary media. Properties with active bookings or active residents cannot be deleted.
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteModal(false)}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleDeleteProperty()}
+                className="text-xs font-semibold px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

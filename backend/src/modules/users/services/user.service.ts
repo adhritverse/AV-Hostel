@@ -14,6 +14,7 @@ import {
 import { UpdateProfileDto } from '../validation/me.validation';
 import { SanitizedUser, WorkspaceSummary } from '../types';
 import { TenantService } from '../../tenants/services/tenant.service';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 
 export class IdentityConflictError extends Error {
   public readonly code = 'IDENTITY_CONFLICT';
@@ -257,6 +258,8 @@ export class UserService {
       throw new UserAccountInactiveError(user.status);
     }
 
+    const previousAvatarAssetId = user.avatarAssetId;
+
     if (updateData.displayName !== undefined) {
       user.displayName = updateData.displayName.trim();
     }
@@ -270,6 +273,25 @@ export class UserService {
     }
 
     await user.save();
+
+    if (
+      updateData.avatarAssetId !== undefined &&
+      previousAvatarAssetId &&
+      previousAvatarAssetId !== user.avatarAssetId
+    ) {
+      await CloudinaryLifecycleService.enqueueAssetCleanup([
+        {
+          publicId: previousAvatarAssetId,
+          resourceType: 'image',
+          deliveryType: 'public',
+          entityType: 'user_avatar',
+          entityId: user._id.toString(),
+          reason: 'avatar_replaced',
+          requestedBy: user._id.toString(),
+        },
+      ]);
+    }
+
     return sanitizeUser(user);
   }
 

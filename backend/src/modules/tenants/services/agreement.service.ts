@@ -9,6 +9,7 @@ import {
   getProtectedAssetUrl,
   UploadSignatureResult,
 } from '../../../services/cloudinary.service';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 import {
   SanitizedAgreement,
   AgreementListResult,
@@ -673,12 +674,27 @@ export class AgreementService {
       throw new UnauthorizedAgreementAccessError('Insufficient role to attach agreement document.');
     }
 
+    const previousAssetId = agreement.documentAssetId;
     agreement.documentAssetId = dto.documentAssetId;
     if (agreement.status === 'draft') {
       agreement.status = 'active';
       agreement.signedAt = new Date();
     }
     await agreement.save();
+
+    if (previousAssetId && previousAssetId !== dto.documentAssetId) {
+      await CloudinaryLifecycleService.enqueueAssetCleanup([
+        {
+          publicId: previousAssetId,
+          resourceType: 'image',
+          deliveryType: 'authenticated',
+          entityType: 'agreement',
+          entityId: agreement._id.toString(),
+          reason: 'agreement_document_replaced',
+          requestedBy: userContext.internalUserId,
+        },
+      ]);
+    }
 
     const [prop, tenant] = await Promise.all([
       PropertyModel.findById(agreement.propertyId).select('_id name slug city locality address').lean(),

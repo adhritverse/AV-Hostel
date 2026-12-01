@@ -15,6 +15,7 @@ import {
   getProtectedAssetUrl,
   UploadSignatureResult,
 } from '../../../services/cloudinary.service';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 import {
   SanitizedTenantDocument,
   DocumentAccessResult,
@@ -228,6 +229,38 @@ export class DocumentService {
 
     await doc.save();
 
+    // If replacing previously rejected document(s) of the same type, clean up superseded assets AFTER save succeeds
+    const supersededRejectedDocs = await TenantDocumentModel.find({
+      tenantId: tenant._id,
+      documentType: dto.documentType,
+      verificationStatus: 'rejected',
+      isDeleted: { $ne: true },
+      _id: { $ne: doc._id },
+    });
+
+    if (supersededRejectedDocs.length > 0) {
+      const oldAssets = supersededRejectedDocs
+        .filter((oldDoc) => oldDoc.cloudinaryPublicId !== doc.cloudinaryPublicId)
+        .map((oldDoc) => ({
+          publicId: oldDoc.cloudinaryPublicId,
+          resourceType: 'image' as const,
+          deliveryType: 'authenticated' as const,
+          entityType: 'tenant_document',
+          entityId: oldDoc._id.toString(),
+          reason: 'tenant_document_replaced',
+          requestedBy: userContext.internalUserId,
+        }));
+
+      await TenantDocumentModel.updateMany(
+        { _id: { $in: supersededRejectedDocs.map((d) => d._id) } },
+        { $set: { isDeleted: true } }
+      );
+
+      if (oldAssets.length > 0) {
+        await CloudinaryLifecycleService.enqueueAssetCleanup(oldAssets);
+      }
+    }
+
     return this.sanitizeDocument(doc);
   }
 
@@ -407,6 +440,18 @@ export class DocumentService {
 
     doc.isDeleted = true;
     await doc.save();
+
+    await CloudinaryLifecycleService.enqueueAssetCleanup([
+      {
+        publicId: doc.cloudinaryPublicId,
+        resourceType: 'image',
+        deliveryType: 'authenticated',
+        entityType: 'tenant_document',
+        entityId: doc._id.toString(),
+        reason: 'tenant_document_deleted',
+        requestedBy: userContext.internalUserId,
+      },
+    ]);
   }
 
   /**

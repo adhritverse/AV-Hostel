@@ -79,6 +79,14 @@ propertyRouter.patch(
   PropertyController.updateProperty
 );
 
+// Property Delete: Enforces ownership/Super Admin and cleans up exclusively owned Cloudinary assets
+propertyRouter.delete(
+  '/:propertyId',
+  requireRole([ROLE_KEYS.HOSTEL_OWNER, ROLE_KEYS.SUPER_ADMIN]),
+  validate({ params: propertyIdParamSchema }),
+  PropertyController.deleteProperty
+);
+
 // Property Media Upload Authorization: Server-signed Cloudinary parameters (SRS §7.7)
 propertyRouter.post(
   '/:propertyId/media/upload-auth',

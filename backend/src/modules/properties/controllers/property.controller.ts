@@ -6,6 +6,7 @@ import {
   InvalidPropertyWorkflowStateError,
   MediaNotFoundError,
   InvalidAssetReferenceError,
+  PropertyHasActiveDependenciesError,
 } from '../services/property.service';
 import { sendSuccess, sendError } from '../../../shared/response';
 import {
@@ -339,6 +340,51 @@ export class PropertyController {
 
       if (error instanceof InvalidPropertyWorkflowStateError) {
         sendError(res, 'INVALID_WORKFLOW_STATE', error.message, 400);
+        return;
+      }
+
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/properties/:propertyId
+   * Permanently archive/delete a property and enqueue eligible Cloudinary asset cleanup.
+   */
+  public static async deleteProperty(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const userContext = req.userContext;
+      if (!userContext) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication and authorization context required.', 401);
+        return;
+      }
+
+      const propertyId = Array.isArray(req.params.propertyId)
+        ? req.params.propertyId[0]
+        : req.params.propertyId;
+
+      const result = await PropertyService.deleteProperty(propertyId, userContext);
+
+      sendSuccess(
+        res,
+        {
+          message: 'Property deleted successfully.',
+          ...result,
+        },
+        200
+      );
+    } catch (error) {
+      if (error instanceof PropertyNotFoundError) {
+        sendError(res, 'PROPERTY_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof PropertyHasActiveDependenciesError) {
+        sendError(res, 'PROPERTY_HAS_ACTIVE_DEPENDENCIES', error.message, 409);
         return;
       }
 

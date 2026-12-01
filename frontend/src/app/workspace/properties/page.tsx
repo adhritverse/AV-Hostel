@@ -13,10 +13,12 @@ export default function PropertiesListPage() {
   const { getToken } = useAuth();
   const { isOwner, isPlatformManager, isSuperAdmin, activeRole } = usePermissions();
   const canViewProperties = isOwner || isPlatformManager || isSuperAdmin;
+  const canDeleteProperties = isOwner || isSuperAdmin;
 
   const [properties, setProperties] = useState<Property[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -86,6 +88,27 @@ export default function PropertiesListPage() {
       await loadProperties();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to publish property.');
+    } finally {
+      setActionInProgressId(null);
+    }
+  };
+
+  const handleDeleteProperty = async () => {
+    if (!deleteTarget) return;
+    setActionInProgressId(deleteTarget.id);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication session required.');
+
+      await propertyApi.deleteProperty(token, deleteTarget.id, activeRole || undefined);
+      setSuccessMessage(`Property "${deleteTarget.name}" deleted successfully.`);
+      setDeleteTarget(null);
+      await loadProperties();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete property.');
+      setDeleteTarget(null);
     } finally {
       setActionInProgressId(null);
     }
@@ -420,20 +443,34 @@ export default function PropertiesListPage() {
                               {isActionBusy ? 'Publishing...' : 'Publish to Marketplace'}
                             </button>
                           )}
+
+                          {canDeleteProperties && (
+                            <button
+                              onClick={() => setDeleteTarget(prop)}
+                              disabled={isActionBusy}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-full text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </div>
 
-                      {/* Verification Decision Alert (if changes requested or rejected) */}
+                      {/* Verification Decision Alert */}
                       {prop.verificationDecision && prop.verificationDecision.reason && (
                         <div
                           className={`p-3.5 rounded-xl text-xs flex items-start gap-2.5 ${
-                            prop.verificationDecision.decision === 'request_changes'
+                            prop.verificationDecision.decision === 'approve'
+                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+                              : prop.verificationDecision.decision === 'request_changes'
                               ? 'bg-amber-50 border border-amber-200 text-amber-900'
                               : 'bg-rose-50 border border-rose-200 text-rose-900'
                           }`}
                         >
                           <span className="font-bold shrink-0">
-                            {prop.verificationDecision.decision === 'request_changes'
+                            {prop.verificationDecision.decision === 'approve'
+                              ? '✅ Approval Note:'
+                              : prop.verificationDecision.decision === 'request_changes'
                               ? '⚠️ Reviewer Feedback:'
                               : '⛔ Rejection Reason:'}
                           </span>
@@ -448,6 +485,48 @@ export default function PropertiesListPage() {
           </>
         )}
       </div>
+
+      {/* Delete Property Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-bold text-[#102A43]">Delete Property</h2>
+              <button
+                type="button"
+                disabled={actionInProgressId === deleteTarget.id}
+                onClick={() => setDeleteTarget(null)}
+                className="text-[#64748B] hover:text-[#102A43] font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-[#172B4D] leading-relaxed">
+              Are you sure you want to delete <span className="font-bold text-[#102A43]">{deleteTarget.name}</span>?
+              This will archive its building/floor/room/bed inventory and permanently remove its exclusively owned Cloudinary media. Properties with active bookings or active residents cannot be deleted.
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={actionInProgressId === deleteTarget.id}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                disabled={actionInProgressId === deleteTarget.id}
+                onClick={() => void handleDeleteProperty()}
+                className="text-xs font-semibold px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {actionInProgressId === deleteTarget.id ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -19,6 +19,8 @@ import { BookingModel } from '../../../database/models/bookings/Booking';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PaymentEventModel, InvoiceModel } from '../../../database/models/finance';
 import { PropertyModel } from '../../../database/models/properties/Property';
+import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 import { SessionService } from '../../sessions/services/session.service';
 
 export class UserNotFoundError extends Error {
@@ -606,12 +608,33 @@ export class AdminUserService {
     const user = await UserModel.findById(targetUserId);
     if (!user) throw new UserNotFoundError();
 
+    const previousAvatarAssetId = user.avatarAssetId;
     if (dto.displayName !== undefined) user.displayName = dto.displayName.trim();
     if (dto.phone !== undefined) user.phone = dto.phone.trim();
-    if (dto.avatarAssetId !== undefined) user.avatarAssetId = dto.avatarAssetId.trim();
+    if (dto.avatarAssetId !== undefined) {
+      user.avatarAssetId = dto.avatarAssetId ? dto.avatarAssetId.trim() : undefined;
+    }
     if (dto.status !== undefined) user.status = dto.status;
 
     await user.save();
+
+    if (
+      dto.avatarAssetId !== undefined &&
+      previousAvatarAssetId &&
+      previousAvatarAssetId !== user.avatarAssetId
+    ) {
+      await CloudinaryLifecycleService.enqueueAssetCleanup([
+        {
+          publicId: previousAvatarAssetId,
+          resourceType: 'image',
+          deliveryType: 'public',
+          entityType: 'user_avatar',
+          entityId: user._id.toString(),
+          reason: 'avatar_replaced',
+          requestedBy: adminContext.internalUserId,
+        },
+      ]);
+    }
 
     // If roleKey is provided, atomically update role assignment
     if (dto.roleKey !== undefined) {
@@ -675,10 +698,10 @@ export class AdminUserService {
     const [bookingsCount, tenantsCount, paymentsCount, invoicesCount, propertiesCount] =
       await Promise.all([
         BookingModel.countDocuments({ studentUserId: user._id }).catch(() => 0),
-        TenantModel.countDocuments({ userId: user._id }).catch(() => 0),
+        TenantModel.countDocuments({ userId: user._id, isDeleted: { $ne: true } }).catch(() => 0),
         PaymentEventModel.countDocuments({ performedByUserId: user._id }).catch(() => 0),
         InvoiceModel.countDocuments({ studentUserId: user._id }).catch(() => 0),
-        PropertyModel.countDocuments({ ownerUserId: user._id }).catch(() => 0),
+        PropertyModel.countDocuments({ ownerId: user._id, isDeleted: { $ne: true } }).catch(() => 0),
       ]);
 
     const linkedRecordsCount =
@@ -699,9 +722,43 @@ export class AdminUserService {
         linkedRecordsCount,
       };
     } else {
+      const ownerProfile = await OwnerProfileModel.findOne({ userId: user._id }).lean();
+      const assetsToCleanup = [];
+
+      if (user.avatarAssetId) {
+        assetsToCleanup.push({
+          publicId: user.avatarAssetId,
+          resourceType: 'image' as const,
+          deliveryType: 'public' as const,
+          entityType: 'user',
+          entityId: user._id.toString(),
+          reason: 'user_account_deleted',
+          requestedBy: adminContext.internalUserId,
+        });
+      }
+
+      if (ownerProfile?.documentRefs?.length) {
+        for (const docRef of ownerProfile.documentRefs) {
+          assetsToCleanup.push({
+            publicId: docRef.assetId,
+            resourceType: 'image' as const,
+            deliveryType: 'authenticated' as const,
+            entityType: 'owner_profile',
+            entityId: ownerProfile._id.toString(),
+            reason: 'owner_account_deleted',
+            requestedBy: adminContext.internalUserId,
+          });
+        }
+      }
+
       // Clean delete if no linked financial/operational dependencies
+      await OwnerProfileModel.deleteOne({ userId: user._id });
       await UserRoleAssignmentModel.deleteMany({ userId: user._id });
       await UserModel.deleteOne({ _id: user._id });
+
+      if (assetsToCleanup.length > 0) {
+        await CloudinaryLifecycleService.enqueueAssetCleanup(assetsToCleanup);
+      }
 
       // Attempt remote Clerk deletion if configured
       if (config.clerkSecretKey && user.clerkUserId && !user.clerkUserId.startsWith('admin_created_')) {

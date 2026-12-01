@@ -164,6 +164,27 @@ export const propertyApi = {
   },
 
   /**
+   * DELETE /api/v1/properties/:propertyId
+   * Permanently archive/delete a property (Owner or Super Admin) and enqueue media cleanup.
+   */
+  async deleteProperty(
+    token: string,
+    propertyId: string,
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<{ message: string; id: string; cleanupQueuedCount: number; skippedSharedCount: number }> {
+    return apiFetch<{
+      message: string;
+      id: string;
+      cleanupQueuedCount: number;
+      skippedSharedCount: number;
+    }>(`/api/v1/properties/${propertyId}`, {
+      method: 'DELETE',
+      token,
+      activeRole,
+    });
+  },
+
+  /**
    * DELETE /api/v1/properties/:propertyId/media/:mediaId
    * Remove media reference from owned property.
    */

@@ -469,17 +469,25 @@ export default function EditPropertyPage() {
         {property?.verificationDecision && property.verificationDecision.reason && (
           <div
             className={`p-4 rounded-2xl text-xs flex items-start gap-3 ${
-              property.verificationDecision.decision === 'request_changes'
+              property.verificationDecision.decision === 'approve'
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : property.verificationDecision.decision === 'request_changes'
                 ? 'bg-amber-50 border border-amber-200 text-amber-900'
                 : 'bg-rose-50 border border-rose-200 text-rose-900'
             }`}
           >
             <span className="font-bold text-sm shrink-0">
-              {property.verificationDecision.decision === 'request_changes' ? '⚠️' : '⛔'}
+              {property.verificationDecision.decision === 'approve'
+                ? '✅'
+                : property.verificationDecision.decision === 'request_changes'
+                ? '⚠️'
+                : '⛔'}
             </span>
             <div>
               <strong className="font-bold block text-sm">
-                {property.verificationDecision.decision === 'request_changes'
+                {property.verificationDecision.decision === 'approve'
+                  ? 'Verification Approved'
+                  : property.verificationDecision.decision === 'request_changes'
                   ? 'Verification Changes Requested'
                   : 'Verification Rejected'}
               </strong>

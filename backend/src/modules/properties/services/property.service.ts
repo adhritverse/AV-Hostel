@@ -17,6 +17,13 @@ import {
   generateUploadSignature,
   UploadSignatureResult,
 } from '../../../services/cloudinary.service';
+import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
+import { BuildingModel } from '../../../database/models/inventory/Building';
+import { FloorModel } from '../../../database/models/inventory/Floor';
+import { RoomModel } from '../../../database/models/inventory/Room';
+import { BedModel } from '../../../database/models/inventory/Bed';
+import { BookingModel } from '../../../database/models/bookings/Booking';
+import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { CityModel, ICity } from '../../../database/models/cities/City';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
 
@@ -45,6 +52,13 @@ export class MediaNotFoundError extends Error {
   constructor(message = 'Property media reference not found.') {
     super(message);
     this.name = 'MediaNotFoundError';
+  }
+}
+
+export class PropertyHasActiveDependenciesError extends Error {
+  constructor(message = 'Cannot delete property while active bookings or tenants exist.') {
+    super(message);
+    this.name = 'PropertyHasActiveDependenciesError';
   }
 }
 
@@ -641,17 +655,121 @@ export class PropertyService {
       throw new PropertyNotFoundError();
     }
 
-    const initialLength = property.media.length;
-    property.media = property.media.filter(
-      (m) => m._id && m._id.toString() !== mediaId
+    const removedMedia = property.media.find(
+      (m) => m._id && m._id.toString() === mediaId
     );
-
-    if (property.media.length === initialLength) {
+    if (!removedMedia) {
       throw new MediaNotFoundError();
     }
 
+    property.media = property.media.filter(
+      (m) => !m._id || m._id.toString() !== mediaId
+    );
+
     await property.save();
+
+    await CloudinaryLifecycleService.enqueueAssetCleanup([
+      {
+        publicId: removedMedia.assetId,
+        resourceType: 'image',
+        deliveryType: removedMedia.category === 'document' ? 'authenticated' : 'public',
+        entityType: 'property_media',
+        entityId: property._id.toString(),
+        reason: 'property_media_removed',
+        requestedBy: userContext.internalUserId,
+      },
+    ]);
+
     return sanitizeProperty(property);
+  }
+
+  /**
+   * Delete a property, archive its inventory, and enqueue exclusive Cloudinary asset cleanup.
+   * Does NOT delete owner profile/KYC assets or shared assets.
+   */
+  public static async deleteProperty(
+    propertyId: string,
+    userContext: UserAuthorizationContext
+  ): Promise<{ id: string; cleanupQueuedCount: number; skippedSharedCount: number }> {
+    if (!Types.ObjectId.isValid(propertyId)) {
+      throw new PropertyNotFoundError();
+    }
+
+    const property = await PropertyModel.findOne({
+      _id: new Types.ObjectId(propertyId),
+      isDeleted: { $ne: true },
+    });
+
+    if (!property) {
+      throw new PropertyNotFoundError();
+    }
+
+    if (
+      userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER &&
+      property.ownerId.toString() !== userContext.internalUserId
+    ) {
+      throw new PropertyNotFoundError();
+    }
+
+    if (
+      userContext.activeRole !== ROLE_KEYS.HOSTEL_OWNER &&
+      userContext.activeRole !== ROLE_KEYS.SUPER_ADMIN
+    ) {
+      throw new UnauthorizedPropertyAccessError(
+        'Only the property owner or a Super Admin can delete a property.'
+      );
+    }
+
+    const [activeBookings, activeTenants] = await Promise.all([
+      BookingModel.countDocuments({
+        propertyId: property._id,
+        status: { $in: ['requested', 'accepted', 'confirmed'] },
+      }),
+      TenantModel.countDocuments({
+        propertyId: property._id,
+        status: { $in: ['pending', 'active'] },
+        isDeleted: { $ne: true },
+      }),
+    ]);
+
+    if (activeBookings > 0 || activeTenants > 0) {
+      throw new PropertyHasActiveDependenciesError(
+        `Cannot delete property with ${activeBookings} active booking(s) and ${activeTenants} active tenant(s).`
+      );
+    }
+
+    const mediaToCleanup = (property.media || []).map((m) => ({
+      publicId: m.assetId,
+      resourceType: 'image' as const,
+      deliveryType: (m.category === 'document' ? 'authenticated' : 'public') as
+        | 'authenticated'
+        | 'public',
+      entityType: 'property',
+      entityId: property._id.toString(),
+      reason: 'property_deleted',
+      requestedBy: userContext.internalUserId,
+    }));
+
+    property.isDeleted = true;
+    property.status = 'archived';
+    await property.save();
+
+    await Promise.all([
+      BuildingModel.updateMany({ propertyId: property._id }, { $set: { isDeleted: true } }),
+      FloorModel.updateMany({ propertyId: property._id }, { $set: { isDeleted: true } }),
+      RoomModel.updateMany({ propertyId: property._id }, { $set: { isDeleted: true } }),
+      BedModel.updateMany({ propertyId: property._id }, { $set: { isDeleted: true } }),
+    ]);
+
+    const { queued, skippedShared } = await CloudinaryLifecycleService.enqueueAssetCleanup(
+      mediaToCleanup
+    );
+
+    return {
+      id: property._id.toString(),
+      cleanupQueuedCount: queued.length,
+      skippedSharedCount: skippedShared.length,
+    };
   }
 
   /**
