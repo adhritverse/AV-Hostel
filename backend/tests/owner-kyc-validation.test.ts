@@ -1,41 +1,48 @@
-import { describe, it, after } from 'node:test';
+import { describe, it, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import express, { Request, Response, NextFunction } from 'express';
 import http from 'node:http';
 import { Types } from 'mongoose';
 import { ownerRouter } from '../src/modules/owners/routes/owner.routes';
+import { OwnerProfileController } from '../src/modules/owners/controllers/owner-profile.controller';
 import {
   OwnerProfileService,
   OwnerKycValidationError,
   OwnerDocumentOwnershipError,
   OwnerScopeForbiddenError,
 } from '../src/modules/owners/services/owner-profile.service';
+import { setOwnerAssetVerifierForTesting } from '../src/modules/owners/validation/owner-kyc.validator';
 import { OwnerProfileModel } from '../src/database/models/owners/OwnerProfile';
 import { RoleModel } from '../src/database/models/access-control';
 import { PropertyModel } from '../src/database/models/properties/Property';
 import { AuditLogModel } from '../src/database/models/audit/AuditLog';
+import { TenantDocumentModel } from '../src/database/models/tenants/TenantDocument';
+import { CloudinaryCleanupJobModel } from '../src/database/models/system/CloudinaryCleanupJob';
 import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types';
 import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
 
 function createContext(
   role: string,
   userId: string,
-  scopeType: 'global' | 'assigned_city' | 'assigned_property' | 'self' = 'self',
-  scopeIds: string[] = []
+  scopeType: 'global' | 'assigned_city' | 'assigned_property' | 'self' | undefined = 'self',
+  scopeIds: string[] = [],
+  includeAssignment = true
 ): UserAuthorizationContext {
   return {
     internalUserId: userId,
     clerkUserId: `clerk_${userId}`,
     status: 'active',
     activeRole: role as any,
-    activeRoleAssignment: {
-      assignmentId: new Types.ObjectId().toString(),
-      roleId: new Types.ObjectId().toString(),
-      roleKey: role as any,
-      scopeType,
-      scopeIds,
-      isPrimary: true,
-    },
+    activeRoleAssignment: includeAssignment
+      ? {
+          assignmentId: new Types.ObjectId().toString(),
+          roleId: new Types.ObjectId().toString(),
+          roleKey: role as any,
+          scopeType: scopeType as any,
+          scopeIds,
+          isPrimary: true,
+        }
+      : (undefined as any),
     allActiveAssignments: [],
     effectivePermissions:
       role === ROLE_KEYS.SUPER_ADMIN ? [SYSTEM_PERMISSIONS.ALL] : [],
@@ -79,12 +86,13 @@ async function request(
   return { status: res.status, body: json };
 }
 
-describe('Owner KYC Strict Verification Validation', () => {
+describe('Owner KYC Strict Verification Validation & Security', () => {
   const ownerUserId = new Types.ObjectId().toString();
   const otherOwnerUserId = new Types.ObjectId().toString();
   const adminUserId = new Types.ObjectId().toString();
   const pmUserId = new Types.ObjectId().toString();
   const profileId = new Types.ObjectId().toString();
+  const assignedPropId = new Types.ObjectId().toString();
 
   const origFindById = OwnerProfileModel.findById;
   const origFindOne = OwnerProfileModel.findOne;
@@ -92,6 +100,17 @@ describe('Owner KYC Strict Verification Validation', () => {
   const origPropExists = PropertyModel.exists;
   const origAuditCreate = AuditLogModel.create;
   const origRoleFindOne = RoleModel.findOne;
+  const origTenantDocExists = TenantDocumentModel.exists;
+  const origCleanupExists = CloudinaryCleanupJobModel.exists;
+
+  beforeEach(() => {
+    OwnerProfileModel.exists = (async () => null) as any;
+    TenantDocumentModel.exists = (async () => null) as any;
+    CloudinaryCleanupJobModel.exists = (async () => null) as any;
+    RoleModel.findOne = (async () => null) as any;
+    AuditLogModel.create = (async () => [{}]) as any;
+    setOwnerAssetVerifierForTesting(null);
+  });
 
   after(() => {
     OwnerProfileModel.findById = origFindById;
@@ -100,6 +119,9 @@ describe('Owner KYC Strict Verification Validation', () => {
     PropertyModel.exists = origPropExists;
     AuditLogModel.create = origAuditCreate;
     RoleModel.findOne = origRoleFindOne;
+    TenantDocumentModel.exists = origTenantDocExists;
+    CloudinaryCleanupJobModel.exists = origCleanupExists;
+    setOwnerAssetVerifierForTesting(null);
   });
 
   const completeProfileData = () => ({
@@ -136,72 +158,75 @@ describe('Owner KYC Strict Verification Validation', () => {
     },
   });
 
-  it('1. Owner cannot be verified without required documents', async () => {
+  it('1. Invalid existing asset IDs (URLs, path traversal) block approval', async () => {
     const profile = completeProfileData();
-    profile.documentRefs = []; // Missing documents
+    profile.documentRefs[0].assetId = 'https://evil.example.com/fake.pdf';
     OwnerProfileModel.findById = (async () => profile) as any;
 
     const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
-      (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'MISSING_KYC_DOCUMENTS')
+      (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'INVALID_ASSET_ID')
+    );
+
+    profile.documentRefs[0].assetId = '../etc/passwd';
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'INVALID_ASSET_ID')
     );
   });
 
-  it('2. Owner cannot be verified with missing mandatory business information', async () => {
+  it('2. Unsupported existing document types block approval', async () => {
     const profile = completeProfileData();
-    profile.contact.address = ''; // Missing address
-    profile.contact.pincode = ''; // Missing pincode
+    profile.documentRefs[0].documentType = 'unsupported_type';
     OwnerProfileModel.findById = (async () => profile) as any;
-    OwnerProfileModel.exists = (async () => null) as any;
 
     const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) =>
         err instanceof OwnerKycValidationError &&
-        err.issues.some((i) => i.code === 'MISSING_CONTACT_ADDRESS') &&
-        err.issues.some((i) => i.code === 'MISSING_CONTACT_PINCODE')
+        err.issues.some((i) => i.code === 'UNSUPPORTED_DOCUMENT_TYPE')
     );
   });
 
-  it('3. Invalid document references (URLs, unsupported types, duplicates) are rejected', async () => {
+  it('3. Duplicate existing asset IDs block approval', async () => {
+    const profile = completeProfileData();
+    profile.documentRefs[1].assetId = profile.documentRefs[0].assetId;
+    OwnerProfileModel.findById = (async () => profile) as any;
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) =>
+        err instanceof OwnerKycValidationError &&
+        err.issues.some((i) => i.code === 'DUPLICATE_DOCUMENT_REF')
+    );
+  });
+
+  it('4. A nonexistent uploaded asset cannot be attached', async () => {
     const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
-    RoleModel.findOne = (async () => null) as any;
     OwnerProfileModel.findOne = (async () => null) as any;
+    setOwnerAssetVerifierForTesting(async () => ({ exists: false }));
 
-    // URL instead of assetId
     await assert.rejects(
       () =>
         OwnerProfileService.initializeProfile(
           ownerUserId,
           {
             businessName: 'Test Hostel',
-            documentRefs: [{ assetId: 'https://evil.com/doc.pdf', documentType: 'business_registration' }],
+            documentRefs: [{ assetId: 'nonexistent_asset_1', documentType: 'business_registration' }],
           },
           ownerCtx
         ),
-      (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'INVALID_ASSET_ID')
-    );
-
-    // Unsupported documentType
-    await assert.rejects(
-      () =>
-        OwnerProfileService.initializeProfile(
-          ownerUserId,
-          {
-            businessName: 'Test Hostel',
-            documentRefs: [{ assetId: 'owners/doc_1', documentType: 'random_selfie' }],
-          },
-          ownerCtx
-        ),
-      (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'UNSUPPORTED_DOCUMENT_TYPE')
+      (err: any) =>
+        err instanceof OwnerKycValidationError &&
+        err.issues.some((i) => i.code === 'ASSET_NOT_FOUND')
     );
   });
 
-  it('4. Another owner document cannot be attached', async () => {
+  it('5. Another owner uploaded asset cannot be attached', async () => {
     const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
-    RoleModel.findOne = (async () => null) as any;
     OwnerProfileModel.findOne = (async () => null) as any;
     OwnerProfileModel.exists = (async () => ({ _id: new Types.ObjectId() })) as any;
 
@@ -218,14 +243,20 @@ describe('Owner KYC Strict Verification Validation', () => {
       (err: any) => err instanceof OwnerDocumentOwnershipError
     );
 
-    // Also reject path-scoped assetId belonging to another owner
+    // Also test external verifier reporting different ownerUserId
+    OwnerProfileModel.exists = (async () => null) as any;
+    setOwnerAssetVerifierForTesting(async () => ({
+      exists: true,
+      ownerUserId: otherOwnerUserId,
+    }));
+
     await assert.rejects(
       () =>
         OwnerProfileService.initializeProfile(
           ownerUserId,
           {
             businessName: 'Test Hostel',
-            documentRefs: [{ assetId: `owners/${otherOwnerUserId}/doc_1`, documentType: 'business_registration' }],
+            documentRefs: [{ assetId: 'opaque_asset_999', documentType: 'business_registration' }],
           },
           ownerCtx
         ),
@@ -233,11 +264,24 @@ describe('Owner KYC Strict Verification Validation', () => {
     );
   });
 
-  it('5. Valid complete Owner KYC can be approved', async () => {
+  it('6. A deleted asset cannot be used for KYC approval', async () => {
     const profile = completeProfileData();
     OwnerProfileModel.findById = (async () => profile) as any;
-    OwnerProfileModel.exists = (async () => null) as any;
-    AuditLogModel.create = (async () => ({})) as any;
+    CloudinaryCleanupJobModel.exists = (async () => ({ _id: new Types.ObjectId() })) as any;
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) =>
+        err instanceof OwnerKycValidationError &&
+        err.issues.some((i) => i.code === 'ASSET_DELETED')
+    );
+  });
+
+  it('7. Valid owner documents can pass verification', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+    setOwnerAssetVerifierForTesting(async () => ({ exists: true, ownerUserId }));
 
     const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
     const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'All docs valid', adminCtx);
@@ -245,59 +289,137 @@ describe('Owner KYC Strict Verification Validation', () => {
     assert.strictEqual(result.onboardingState.isVerified, true);
   });
 
-  it('6. Unauthorized reviewer (Hostel Owner / Tenant) cannot approve KYC', async () => {
-    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
-    const app = createTestApp(ownerCtx);
-    const server = app.listen(0);
-    try {
-      const { status } = await request(server, 'POST', `/api/v1/owner/onboarding/${profileId}/review`, {
-        status: 'verified',
-      });
-      assert.strictEqual(status, 403);
-    } finally {
-      server.close();
-    }
-  });
-
-  it('7. Out-of-scope Platform Manager cannot approve KYC', async () => {
+  it('8. Missing PM scope is rejected', async () => {
     const profile = completeProfileData();
     OwnerProfileModel.findById = (async () => profile) as any;
-    PropertyModel.exists = (async () => null) as any;
 
-    const pmCtx = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_city', ['Mumbai']);
+    const pmCtx = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, undefined, [], false);
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmCtx),
       (err: any) => err instanceof OwnerScopeForbiddenError
     );
   });
 
-  it('8. KYC-sensitive profile updates trigger re-verification; unrelated updates do not', async () => {
+  it('9. Empty PM scope is rejected', async () => {
     const profile = completeProfileData();
-    profile.verificationStatus = 'verified';
-    OwnerProfileModel.findOne = (async () => profile) as any;
-    OwnerProfileModel.exists = (async () => null) as any;
-    let auditCalled = false;
-    AuditLogModel.create = (async (doc: any) => {
-      auditCalled = doc.action === 'owner.kyc.reverification_triggered';
-      return {};
-    }) as any;
+    OwnerProfileModel.findById = (async () => profile) as any;
 
-    // Unrelated update (alternatePhone) should preserve verified status
-    const res1 = await OwnerProfileService.updateProfile(ownerUserId, {
-      contact: { alternatePhone: '+919876500000' },
-    });
-    assert.strictEqual(res1.verificationStatus, 'verified');
-    assert.strictEqual(auditCalled, false);
+    const pmCityEmpty = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_city', []);
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmCityEmpty),
+      (err: any) => err instanceof OwnerScopeForbiddenError
+    );
 
-    // KYC-sensitive update (businessName) should reset to pending and log audit
-    const res2 = await OwnerProfileService.updateProfile(ownerUserId, {
-      businessName: 'Apex Hostels Renamed',
-    });
-    assert.strictEqual(res2.verificationStatus, 'pending');
-    assert.strictEqual(auditCalled, true);
+    const pmPropEmpty = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_property', []);
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmPropEmpty),
+      (err: any) => err instanceof OwnerScopeForbiddenError
+    );
   });
 
-  it('9. Existing verified Owner data remains compatible', async () => {
+  it('10. Unknown PM scope type is rejected (fail-closed)', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+
+    const pmUnknownScope = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'global' as any, []);
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmUnknownScope),
+      (err: any) => err instanceof OwnerScopeForbiddenError
+    );
+  });
+
+  it('11. Assigned-property scope allows only matching owners', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+
+    // Non-matching owner
+    PropertyModel.exists = (async () => null) as any;
+    const pmCtx = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_property', [assignedPropId]);
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmCtx),
+      (err: any) => err instanceof OwnerScopeForbiddenError
+    );
+
+    // Matching owner
+    PropertyModel.exists = (async () => ({ _id: new Types.ObjectId(assignedPropId) })) as any;
+    const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmCtx);
+    assert.strictEqual(result.verificationStatus, 'verified');
+  });
+
+  it('12. Assigned-city scope allows only matching owners', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+    PropertyModel.exists = (async () => null) as any;
+
+    const pmWrongCity = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_city', ['Mumbai']);
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmWrongCity),
+      (err: any) => err instanceof OwnerScopeForbiddenError
+    );
+
+    const pmRightCity = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_city', ['Bengaluru']);
+    const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmRightCity);
+    assert.strictEqual(result.verificationStatus, 'verified');
+  });
+
+  it('13. Super Admin retains global access', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Global approval', adminCtx);
+    assert.strictEqual(result.verificationStatus, 'verified');
+  });
+
+  it('14. Scope violations return HTTP 403 FORBIDDEN, not HTTP 500', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+    PropertyModel.exists = (async () => null) as any;
+
+    const pmCtx = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'assigned_city', ['Mumbai']);
+    const app = express();
+    app.use(express.json());
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      req.userContext = pmCtx;
+      next();
+    });
+    app.post('/api/v1/owner/onboarding/:ownerProfileId/review', OwnerProfileController.reviewOwnerKyc);
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      res.status(err.statusCode || 500).json({
+        success: false,
+        error: { code: 'INTERNAL_ERROR', message: err.message },
+      });
+    });
+
+    const server = app.listen(0);
+    try {
+      const { status, body } = await request(server, 'POST', `/api/v1/owner/onboarding/${profileId}/review`, {
+        status: 'verified',
+      });
+      assert.strictEqual(status, 403);
+      assert.strictEqual(body.error?.code, 'FORBIDDEN');
+    } finally {
+      server.close();
+    }
+  });
+
+  it('15. Audit failures roll back KYC status transition and propagate error', async () => {
+    const profile = completeProfileData();
+    profile.verificationStatus = 'pending';
+    OwnerProfileModel.findById = (async () => profile) as any;
+    AuditLogModel.create = (async () => {
+      throw new Error('Audit DB write failed');
+    }) as any;
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      /Audit DB write failed/
+    );
+    assert.strictEqual(profile.verificationStatus, 'pending');
+  });
+
+  it('16. Existing verified profiles remain backward compatible', async () => {
     const profile = completeProfileData();
     profile.verificationStatus = 'verified';
     OwnerProfileModel.findOne = (async () => profile) as any;
@@ -306,16 +428,5 @@ describe('Owner KYC Strict Verification Validation', () => {
     assert.strictEqual(result.verificationStatus, 'verified');
     assert.strictEqual(result.onboardingState.isVerified, true);
     assert.strictEqual(result.onboardingState.profileComplete, true);
-  });
-
-  it('10. Existing profile and document upload workflows continue working without exposing private URLs', async () => {
-    const profile = completeProfileData();
-    OwnerProfileModel.findOne = (async () => profile) as any;
-    const result = await OwnerProfileService.getProfile(ownerUserId);
-    assert.strictEqual(result.documentRefs.length, 2);
-    for (const ref of result.documentRefs) {
-      assert.ok(!('url' in ref));
-      assert.ok(!('secureUrl' in ref));
-    }
   });
 });

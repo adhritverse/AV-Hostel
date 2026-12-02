@@ -10,6 +10,7 @@ import { UserModel } from '../../../database/models/users/User';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { CityModel } from '../../../database/models/cities/City';
+import { withTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
@@ -298,30 +299,44 @@ export class OwnerProfileService {
     }
 
     // 4. Trigger re-verification if a verified profile had KYC-sensitive changes
-    if (previousStatus === 'verified' && kycSensitiveChanged) {
+    const reVerificationTriggered = previousStatus === 'verified' && kycSensitiveChanged;
+    if (reVerificationTriggered) {
       profile.verificationStatus = 'pending';
     }
 
-    await profile.save();
+    await withTransaction(async (session) => {
+      await profile.save(session ? { session } : undefined);
 
-    if (previousStatus === 'verified' && kycSensitiveChanged) {
-      try {
-        await AuditLogModel.create({
-          actorId: new Types.ObjectId(userId),
-          activeRole: ROLE_KEYS.HOSTEL_OWNER,
-          action: 'owner.kyc.reverification_triggered',
-          entityType: 'owner_profile',
-          entityId: profile._id.toString(),
-          scope: 'self',
-          reason: 'KYC-sensitive profile fields or documents updated',
-          before: { verificationStatus: previousStatus },
-          after: { verificationStatus: 'pending' },
-          occurredAt: new Date(),
-        });
-      } catch {
-        // Non-fatal if audit logging encounters transient database write issues
+      if (reVerificationTriggered) {
+        try {
+          await AuditLogModel.create(
+            [
+              {
+                actorId: new Types.ObjectId(userId),
+                activeRole: ROLE_KEYS.HOSTEL_OWNER,
+                action: 'owner.kyc.reverification_triggered',
+                entityType: 'owner_profile',
+                entityId: profile._id.toString(),
+                scope: 'self',
+                reason: 'KYC-sensitive profile fields or documents updated',
+                before: { verificationStatus: previousStatus },
+                after: { verificationStatus: 'pending' },
+                occurredAt: new Date(),
+              },
+            ],
+            session ? { session } : undefined
+          );
+        } catch (auditError) {
+          // On standalone MongoDB (session === null), roll back status change so we never
+          // persist an un-audited KYC state transition.
+          if (!session) {
+            profile.verificationStatus = previousStatus;
+            await profile.save();
+          }
+          throw auditError;
+        }
       }
-    }
+    });
 
     return sanitizeOwnerProfile(profile);
   }
@@ -517,19 +532,27 @@ export class OwnerProfileService {
       throw new OwnerProfileNotFoundError();
     }
 
-    // Scope check for Platform Manager
+    // Fail-closed scope check for Platform Manager
     if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
-      const scopeType = userContext.activeRoleAssignment?.scopeType;
-      const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
+      const assignment = userContext.activeRoleAssignment;
+      const scopeType = assignment?.scopeType;
+      const scopeIds = assignment?.scopeIds || [];
+
+      if (!assignment || !scopeType) {
+        throw new OwnerScopeForbiddenError('Access denied: Missing Platform Manager scope assignment.');
+      }
 
       if (scopeType === 'assigned_property') {
         if (scopeIds.length === 0) {
           throw new OwnerScopeForbiddenError('Access denied: No properties assigned to your scope.');
         }
-        // Property-scoped: owner must own at least one of the assigned properties
+        // Property-scoped: validate property IDs before querying
         const propertyObjectIds = scopeIds
           .filter((id) => Types.ObjectId.isValid(id))
           .map((id) => new Types.ObjectId(id));
+        if (propertyObjectIds.length === 0) {
+          throw new OwnerScopeForbiddenError('Access denied: No valid property IDs in your assigned scope.');
+        }
         const ownsAssignedProp = await PropertyModel.exists({
           _id: { $in: propertyObjectIds },
           ownerId: profile.userId,
@@ -555,6 +578,10 @@ export class OwnerProfileService {
         if (!isOwnerCityInScope && !ownsPropInCity) {
           throw new OwnerScopeForbiddenError('Access denied: Owner profile is outside your assigned city scope.');
         }
+      } else {
+        throw new OwnerScopeForbiddenError(
+          `Access denied: Unsupported Platform Manager scope type '${scopeType}' for KYC review.`
+        );
       }
     }
 
@@ -565,25 +592,38 @@ export class OwnerProfileService {
 
     const previousStatus = profile.verificationStatus;
     profile.verificationStatus = newStatus;
-    await profile.save();
 
-    // Record immutable audit log entry
-    try {
-      await AuditLogModel.create({
-        actorId: new Types.ObjectId(userContext.internalUserId),
-        activeRole: userContext.activeRole,
-        action: `owner.kyc.${newStatus}`,
-        entityType: 'owner_profile',
-        entityId: profile._id.toString(),
-        scope: userContext.activeRoleAssignment.scopeType,
-        reason: reason || `Owner KYC transitioned to ${newStatus}`,
-        before: { verificationStatus: previousStatus },
-        after: { verificationStatus: newStatus },
-        occurredAt: new Date(),
-      });
-    } catch {
-      // Non-fatal if audit logging encounters transient database write issues
-    }
+    await withTransaction(async (session) => {
+      await profile.save(session ? { session } : undefined);
+
+      try {
+        await AuditLogModel.create(
+          [
+            {
+              actorId: new Types.ObjectId(userContext.internalUserId),
+              activeRole: userContext.activeRole,
+              action: `owner.kyc.${newStatus}`,
+              entityType: 'owner_profile',
+              entityId: profile._id.toString(),
+              scope: userContext.activeRoleAssignment?.scopeType || 'global',
+              reason: reason || `Owner KYC transitioned to ${newStatus}`,
+              before: { verificationStatus: previousStatus },
+              after: { verificationStatus: newStatus },
+              occurredAt: new Date(),
+            },
+          ],
+          session ? { session } : undefined
+        );
+      } catch (auditError) {
+        // On standalone MongoDB (session === null), roll back status change so we never
+        // report a fully audited operation when its audit event was not persisted.
+        if (!session) {
+          profile.verificationStatus = previousStatus;
+          await profile.save();
+        }
+        throw auditError;
+      }
+    });
 
     return sanitizeOwnerProfile(profile);
   }

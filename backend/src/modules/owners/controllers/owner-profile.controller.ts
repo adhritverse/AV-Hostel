@@ -41,6 +41,10 @@ export class OwnerProfileController {
         sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
         return;
       }
+      if (error instanceof OwnerScopeForbiddenError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
       next(error);
     }
   }
@@ -98,6 +102,10 @@ export class OwnerProfileController {
         sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
         return;
       }
+      if (error instanceof OwnerScopeForbiddenError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
 
       next(error);
     }
@@ -139,6 +147,10 @@ export class OwnerProfileController {
       }
       if (error instanceof OwnerDocumentOwnershipError) {
         sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
+        return;
+      }
+      if (error instanceof OwnerScopeForbiddenError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
         return;
       }
       next(error);
@@ -251,6 +263,10 @@ export class OwnerProfileController {
       }
       if (error instanceof OwnerDocumentOwnershipError) {
         sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
+        return;
+      }
+      if (error instanceof OwnerScopeForbiddenError) {
+        sendError(res, 'FORBIDDEN', error.message, 403);
         return;
       }
       next(error);

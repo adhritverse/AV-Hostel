@@ -4,6 +4,8 @@ import {
   IDocumentRef,
   OwnerProfileModel,
 } from '../../../database/models/owners/OwnerProfile';
+import { TenantDocumentModel } from '../../../database/models/tenants/TenantDocument';
+import { CloudinaryCleanupJobModel } from '../../../database/models/system/CloudinaryCleanupJob';
 
 export const ALLOWED_OWNER_KYC_DOCUMENT_TYPES = [
   'business_registration',
@@ -64,6 +66,115 @@ export class OwnerDocumentOwnershipError extends Error {
   constructor(message = 'Document reference belongs to another owner or is improperly associated.') {
     super(message);
     this.name = 'OwnerDocumentOwnershipError';
+  }
+}
+
+export type AssetExistenceResult = {
+  exists: boolean;
+  deleted?: boolean;
+  ownerUserId?: string;
+};
+
+export type AssetVerifierFn = (
+  assetId: string,
+  ownerUserId: string
+) => Promise<AssetExistenceResult>;
+
+let customAssetVerifier: AssetVerifierFn | null = null;
+
+/**
+ * Allows deterministic testing of external asset existence/ownership checks.
+ */
+export function setOwnerAssetVerifierForTesting(verifier: AssetVerifierFn | null): void {
+  customAssetVerifier = verifier;
+}
+
+/**
+ * Verifies that all assetIds exist, are not deleted/queued for deletion,
+ * and are not owned by another owner or tenant.
+ */
+async function verifyAssetsExistenceAndOwnership(
+  ownerObjectId: Types.ObjectId,
+  assetIds: string[]
+): Promise<void> {
+  if (assetIds.length === 0) return;
+
+  // 1. Check cross-owner association in OwnerProfileModel
+  const conflictingOwner = await OwnerProfileModel.exists({
+    userId: { $ne: ownerObjectId },
+    'documentRefs.assetId': { $in: assetIds },
+  });
+  if (conflictingOwner) {
+    throw new OwnerDocumentOwnershipError(
+      'One or more document references are already associated with another owner profile.'
+    );
+  }
+
+  // 2. Check cross-entity association in TenantDocumentModel
+  const conflictingTenantDoc = await TenantDocumentModel.exists({
+    cloudinaryPublicId: { $in: assetIds },
+  });
+  if (conflictingTenantDoc) {
+    throw new OwnerDocumentOwnershipError(
+      'One or more document references are already associated with a tenant document.'
+    );
+  }
+
+  // 3. Check if any asset is deleted or queued for deletion in CloudinaryCleanupJobModel
+  const deletedOrPendingCleanup = await CloudinaryCleanupJobModel.exists({
+    publicId: { $in: assetIds },
+    status: { $in: ['pending', 'processing', 'completed'] },
+  });
+  if (deletedOrPendingCleanup) {
+    throw new OwnerKycValidationError(
+      'One or more document assets have been deleted or scheduled for deletion.',
+      [
+        {
+          field: 'documentRefs',
+          code: 'ASSET_DELETED',
+          message: 'Deleted or pending-deletion assets cannot be used for KYC.',
+        },
+      ],
+      400
+    );
+  }
+
+  // 4. Optional external asset verifier (e.g. Cloudinary metadata / test double)
+  if (customAssetVerifier) {
+    for (const assetId of assetIds) {
+      const result = await customAssetVerifier(assetId, ownerObjectId.toString());
+      if (result.deleted) {
+        throw new OwnerKycValidationError(
+          `Document asset '${assetId}' has been deleted.`,
+          [
+            {
+              field: 'documentRefs',
+              code: 'ASSET_DELETED',
+              message: `Document asset '${assetId}' has been deleted.`,
+            },
+          ],
+          400
+        );
+      }
+      if (!result.exists) {
+        throw new OwnerKycValidationError(
+          `Document asset '${assetId}' does not exist in storage.`,
+          [
+            {
+              field: 'documentRefs',
+              code: 'ASSET_NOT_FOUND',
+              message: `Document asset '${assetId}' does not exist or is inaccessible.`,
+            },
+          ],
+          400
+        );
+      }
+      if (result.ownerUserId && result.ownerUserId !== ownerObjectId.toString()) {
+        throw new OwnerDocumentOwnershipError(
+          `Document asset '${assetId}' belongs to another owner.`
+        );
+      }
+    }
   }
 }
 
@@ -141,20 +252,9 @@ export async function validateOwnerDocumentRefs(
     );
   }
 
-  // Check database for cross-owner document association
+  // Check database and external storage for cross-owner/tenant association, deletion, and existence
   const assetIdsToCheck = Array.from(seenIncomingAssetIds);
-  if (assetIdsToCheck.length > 0) {
-    const conflictingOwner = await OwnerProfileModel.exists({
-      userId: { $ne: ownerObjectId },
-      'documentRefs.assetId': { $in: assetIdsToCheck },
-    });
-
-    if (conflictingOwner) {
-      throw new OwnerDocumentOwnershipError(
-        'One or more document references are already associated with another owner profile.'
-      );
-    }
-  }
+  await verifyAssetsExistenceAndOwnership(ownerObjectId, assetIdsToCheck);
 }
 
 /**
@@ -224,7 +324,7 @@ export async function validateOwnerKycCompleteness(
     });
   }
 
-  // 2. Mandatory KYC document categories
+  // 2. Mandatory KYC document categories & strict validation of every existing document reference
   const refs = profile.documentRefs || [];
   if (refs.length === 0) {
     issues.push({
@@ -233,8 +333,45 @@ export async function validateOwnerKycCompleteness(
       message: 'At least one business registration/license document and one identity proof document are required.',
     });
   } else {
-    // Validate each existing ref format & type
-    await validateOwnerDocumentRefs(profile.userId, [], []);
+    const seenAssetIds = new Set<string>();
+    const validAssetIds: string[] = [];
+
+    for (let i = 0; i < refs.length; i++) {
+      const ref = refs[i];
+      const assetId = ref.assetId?.trim() || '';
+      const documentType = ref.documentType?.trim() || '';
+
+      if (
+        !assetId ||
+        assetId.includes('..') ||
+        /^https?:\/\//i.test(assetId) ||
+        !ASSET_ID_REGEX.test(assetId)
+      ) {
+        issues.push({
+          field: `documentRefs[${i}].assetId`,
+          code: 'INVALID_ASSET_ID',
+          message: 'Document assetId must be a valid Cloudinary public ID (not a URL or path traversal).',
+        });
+      } else if (seenAssetIds.has(assetId)) {
+        issues.push({
+          field: `documentRefs[${i}].assetId`,
+          code: 'DUPLICATE_DOCUMENT_REF',
+          message: `Duplicate document reference '${assetId}' is not allowed.`,
+        });
+      } else {
+        seenAssetIds.add(assetId);
+        validAssetIds.push(assetId);
+      }
+
+      if (!ALLOWED_OWNER_KYC_DOCUMENT_TYPES.includes(documentType as OwnerKycDocumentType)) {
+        issues.push({
+          field: `documentRefs[${i}].documentType`,
+          code: 'UNSUPPORTED_DOCUMENT_TYPE',
+          message: `Unsupported documentType '${documentType}'. Allowed types: ${ALLOWED_OWNER_KYC_DOCUMENT_TYPES.join(', ')}.`,
+        });
+      }
+    }
+
     const docTypes = new Set(refs.map((r) => r.documentType?.trim()));
 
     const hasBusinessDoc = Array.from(docTypes).some((t) =>
@@ -259,18 +396,8 @@ export async function validateOwnerKycCompleteness(
       });
     }
 
-    // Verify no cross-owner conflict for all attached documents
-    const assetIds = refs.map((r) => r.assetId?.trim()).filter(Boolean);
-    if (assetIds.length > 0) {
-      const conflictingOwner = await OwnerProfileModel.exists({
-        userId: { $ne: profile.userId },
-        'documentRefs.assetId': { $in: assetIds },
-      });
-      if (conflictingOwner) {
-        throw new OwnerDocumentOwnershipError(
-          'One or more attached documents belong to another owner.'
-        );
-      }
+    if (issues.length === 0 && validAssetIds.length > 0) {
+      await verifyAssetsExistenceAndOwnership(profile.userId, validAssetIds);
     }
   }
 
