@@ -952,19 +952,33 @@ export default function InventoryBuilderPage() {
                         4
                       </span>
                       <h2 className="text-sm font-bold text-[#102A43]">
-                        Beds Inventory in Selected Room ({beds.length})
+                        Beds Inventory in Selected Room ({beds.length}
+                        {(() => {
+                          const selectedRoom = rooms.find((r) => r.id === selectedRoomId);
+                          return selectedRoom ? ` / ${selectedRoom.capacity}` : '';
+                        })()})
                       </h2>
                     </div>
 
-                    {selectedRoomId && canManageInventory && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAddBed(true)}
-                        className="text-xs font-semibold px-3.5 py-2 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
-                      >
-                        + Add Bed
-                      </button>
-                    )}
+                    {selectedRoomId && canManageInventory && (() => {
+                      const selectedRoom = rooms.find((r) => r.id === selectedRoomId);
+                      const isBedLimitReached = Boolean(selectedRoom && beds.length >= selectedRoom.capacity);
+                      return (
+                        <button
+                          type="button"
+                          disabled={isBedLimitReached}
+                          onClick={() => setShowAddBed(true)}
+                          title={isBedLimitReached ? `Room capacity limit (${selectedRoom?.capacity} beds) reached` : undefined}
+                          className={`text-xs font-semibold px-3.5 py-2 rounded-full shadow-sm transition-colors ${
+                            isBedLimitReached
+                              ? 'bg-[#E2E8F0] text-[#64748B] cursor-not-allowed'
+                              : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] cursor-pointer'
+                          }`}
+                        >
+                          {isBedLimitReached ? 'Bed Limit Reached' : '+ Add Bed'}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {/* Add Bed Inline Form */}

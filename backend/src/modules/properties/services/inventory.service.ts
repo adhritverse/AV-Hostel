@@ -650,6 +650,17 @@ export class InventoryService {
       throw new HierarchyConflictError('Room does not belong to the specified property or does not exist.');
     }
 
+    const existingBedsCount = await BedModel.countDocuments({
+      roomId: room._id,
+      isDeleted: { $ne: true },
+    });
+
+    if (existingBedsCount >= room.capacity) {
+      throw new HierarchyConflictError(
+        `Room capacity limit reached (${room.capacity} ${room.capacity === 1 ? 'bed' : 'beds'}). Cannot add more beds to this room.`
+      );
+    }
+
     const bed = await BedModel.create({
       propertyId: new Types.ObjectId(propertyId),
       roomId: room._id,
