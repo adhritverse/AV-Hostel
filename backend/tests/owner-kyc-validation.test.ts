@@ -2,7 +2,8 @@ import { describe, it, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import express, { Request, Response, NextFunction } from 'express';
 import http from 'node:http';
-import { Types } from 'mongoose';
+import { Types, ClientSession } from 'mongoose';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import { ownerRouter } from '../src/modules/owners/routes/owner.routes';
 import { OwnerProfileController } from '../src/modules/owners/controllers/owner-profile.controller';
 import {
@@ -117,10 +118,13 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
   const origCleanupExists = CloudinaryCleanupJobModel.exists;
 
   beforeEach(() => {
+    setRequiredTransactionRunnerForTesting(async (op) => op({} as ClientSession));
     OwnerProfileModel.exists = (async () => null) as any;
     OwnerProfileModel.findOneAndUpdate = (async (_filter: any, update: any) => ({
       _id: new Types.ObjectId(),
+      userId: new Types.ObjectId(),
       verificationStatus: update?.$set?.verificationStatus || 'verified',
+      documentRefs: [],
     })) as any;
     TenantDocumentModel.exists = (async () => null) as any;
     CloudinaryCleanupJobModel.exists = (async () => null) as any;
@@ -130,6 +134,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
   });
 
   after(() => {
+    setRequiredTransactionRunnerForTesting(null);
     OwnerProfileModel.findById = origFindById;
     OwnerProfileModel.findOne = origFindOne;
     OwnerProfileModel.exists = origExists;

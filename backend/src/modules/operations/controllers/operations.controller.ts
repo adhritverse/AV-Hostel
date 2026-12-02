@@ -6,6 +6,7 @@ import {
   InvalidPropertyWorkflowStateError,
 } from '../services/operations.service';
 import { OwnerKycNotVerifiedError } from '../../properties/services/property.service';
+import { TransactionRequiredError } from '../../../database/transaction';
 import { sendSuccess, sendError } from '../../../shared/response';
 import {
   VerificationQueueQueryDto,
@@ -86,6 +87,11 @@ export class OperationsController {
         return;
       }
 
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
+
       if (error instanceof InvalidPropertyWorkflowStateError) {
         sendError(res, 'INVALID_WORKFLOW_STATE', error.message, 400);
         return;
@@ -143,6 +149,11 @@ export class OperationsController {
         sendError(res, 'OWNER_KYC_NOT_VERIFIED', error.message, 403, {
           kycStatus: error.kycStatus,
         });
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 

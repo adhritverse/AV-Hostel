@@ -1,5 +1,82 @@
 import mongoose, { ClientSession } from 'mongoose';
 
+export class TransactionRequiredError extends Error {
+  constructor(
+    message = 'This operation requires a MongoDB replica-set transaction and is currently unavailable.'
+  ) {
+    super(message);
+    this.name = 'TransactionRequiredError';
+  }
+}
+
+type RequiredTransactionRunner = <T>(
+  operation: (session: ClientSession) => Promise<T>
+) => Promise<T>;
+
+let testRequiredTransactionRunner: RequiredTransactionRunner | null = null;
+
+export function setRequiredTransactionRunnerForTesting(
+  runner: RequiredTransactionRunner | null
+): void {
+  testRequiredTransactionRunner = runner;
+}
+
+function isStandaloneTransactionUnsupportedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { message?: string; codeName?: string };
+  return Boolean(
+    candidate.message?.includes('Transaction numbers are only allowed on a replica set') ||
+      candidate.message?.includes('replica set') ||
+      candidate.codeName === 'CommandNotSupportedOnStandalone'
+  );
+}
+
+/**
+ * Executes an operation inside a mandatory MongoDB ClientSession transaction.
+ * Fails closed with TransactionRequiredError if transactions are unavailable.
+ */
+export async function withRequiredTransaction<T>(
+  operation: (session: ClientSession) => Promise<T>
+): Promise<T> {
+  if (testRequiredTransactionRunner) {
+    return testRequiredTransactionRunner(operation);
+  }
+
+  if (mongoose.connection.readyState !== 1) {
+    throw new TransactionRequiredError();
+  }
+
+  let session: ClientSession;
+  try {
+    session = await mongoose.startSession();
+  } catch {
+    throw new TransactionRequiredError();
+  }
+
+  try {
+    try {
+      session.startTransaction({
+        readConcern: { level: 'majority' },
+        writeConcern: { w: 'majority' },
+      });
+
+      const result = await operation(session);
+      await session.commitTransaction();
+      return result;
+    } catch (txnError: unknown) {
+      if (session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      if (isStandaloneTransactionUnsupportedError(txnError)) {
+        throw new TransactionRequiredError();
+      }
+      throw txnError;
+    }
+  } finally {
+    await session.endSession();
+  }
+}
+
 /**
  * Executes an operation inside a MongoDB ClientSession transaction when supported by the deployment.
  * If running on a standalone MongoDB instance (e.g. local dev / memory server without replica set),

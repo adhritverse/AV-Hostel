@@ -24,7 +24,7 @@ import {
   OwnerKycNotVerifiedError,
   sanitizeProperty,
 } from './property.service';
-import { withTransaction } from '../../../database/transaction';
+import { withRequiredTransaction } from '../../../database/transaction';
 
 export class PropertyNotReadyError extends Error {
   constructor(message = 'Property is not ready for publishing.') {
@@ -435,7 +435,7 @@ export class ListingService {
     }
 
     // Atomic status transition: draft -> active, with conditional CAS write on OwnerProfile to serialize against concurrent KYC revocation
-    const publishedProperty = await withTransaction(async (session) => {
+    const publishedProperty = await withRequiredTransaction(async (session) => {
       const lockedOwnerProfile = await OwnerProfileModel.findOneAndUpdate(
         {
           userId: property.ownerId,
@@ -446,11 +446,11 @@ export class ListingService {
         },
         {
           new: true,
-          session: session ?? undefined,
+          session,
         }
       );
       if (!lockedOwnerProfile) {
-        const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+        const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session);
         throw new OwnerKycNotVerifiedError(
           latestProfile ? latestProfile.verificationStatus : 'missing'
         );
@@ -469,14 +469,21 @@ export class ListingService {
             publishedAt: new Date(),
           },
         },
-        { new: true, session: session ?? undefined }
+        { new: true, session }
       );
     });
 
     if (!publishedProperty) {
-      // Concurrency check: check if concurrent call published it or revoked verification
+      // Concurrency check: check if concurrent call published it or revoked verification/KYC
       const recheck = await PropertyModel.findById(property._id);
       if (recheck && recheck.status === 'active') {
+        const currentOwnerProfile = await OwnerProfileModel.findOne({ userId: recheck.ownerId });
+        if (!currentOwnerProfile) {
+          throw new OwnerKycNotVerifiedError('missing');
+        }
+        if (currentOwnerProfile.verificationStatus !== 'verified') {
+          throw new OwnerKycNotVerifiedError(currentOwnerProfile.verificationStatus);
+        }
         return sanitizeProperty(recheck);
       }
       throw new InvalidPropertyWorkflowStateError(

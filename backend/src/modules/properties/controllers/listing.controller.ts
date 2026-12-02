@@ -11,6 +11,7 @@ import {
   OwnerKycNotVerifiedError,
 } from '../services/property.service';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { TransactionRequiredError } from '../../../database/transaction';
 
 export class ListingController {
   /**
@@ -133,6 +134,11 @@ export class ListingController {
         sendError(res, 'OWNER_KYC_NOT_VERIFIED', error.message, 403, {
           kycStatus: error.kycStatus,
         });
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 

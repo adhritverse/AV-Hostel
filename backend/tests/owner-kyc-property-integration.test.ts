@@ -1,6 +1,10 @@
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { Types } from 'mongoose';
+import { Types, ClientSession } from 'mongoose';
+import {
+  setRequiredTransactionRunnerForTesting,
+  TransactionRequiredError,
+} from '../src/database/transaction';
 import { PropertyModel } from '../src/database/models/properties/Property';
 import { OwnerProfileModel } from '../src/database/models/owners/OwnerProfile';
 import { AuditLogModel } from '../src/database/models/audit/AuditLog';
@@ -44,7 +48,12 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
     });
   }
 
+  beforeEach(() => {
+    setRequiredTransactionRunnerForTesting(async (op) => op({} as ClientSession));
+  });
+
   afterEach(() => {
+    setRequiredTransactionRunnerForTesting(null);
     while (restores.length > 0) {
       const restore = restores.pop();
       restore?.();
@@ -335,9 +344,10 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
 
       let currentKycStatus: 'verified' | 'pending' = 'verified';
-      stubMethod(OwnerProfileModel, 'findOne', (async () => ({
-        verificationStatus: currentKycStatus,
-      })) as never);
+      stubMethod(OwnerProfileModel, 'findOne', (() =>
+        Object.assign(Promise.resolve({ verificationStatus: currentKycStatus }), {
+          session: () => Promise.resolve({ verificationStatus: currentKycStatus }),
+        })) as never);
       stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async (filter: Record<string, unknown>) => {
         // Simulate concurrent revocation winning the CAS lock before publication
         currentKycStatus = 'pending';
@@ -459,6 +469,23 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       assert.equal(res.pagination.total, 1);
       assert.equal(res.properties.length, 1);
       assert.ok(capturedPipeline.some((stage) => '$lookup' in stage));
+    });
+
+    it('fails closed with TransactionRequiredError when transactions are unavailable', async () => {
+      setRequiredTransactionRunnerForTesting(null);
+      const prop = createMockProperty({ verificationStatus: 'submitted', status: 'draft' });
+      stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
+      stubMethod(OwnerProfileModel, 'findOne', (async () => ({ verificationStatus: 'verified' })) as never);
+
+      await assert.rejects(
+        () =>
+          VerificationOperationsService.makeVerificationDecision(
+            propertyId,
+            { decision: 'approve' },
+            createSuperAdminContext()
+          ),
+        (err: unknown) => err instanceof TransactionRequiredError
+      );
     });
   });
 });

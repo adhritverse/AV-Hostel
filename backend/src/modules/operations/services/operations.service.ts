@@ -8,7 +8,7 @@ import { sanitizeProperty, OwnerKycNotVerifiedError } from '../../properties/ser
 import { sanitizeOwnerProfile } from '../../owners/services/owner-profile.service';
 import { getProtectedAssetUrl, isCloudinaryConfigured } from '../../../services/cloudinary.service';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
-import { withTransaction } from '../../../database/transaction';
+import { withRequiredTransaction } from '../../../database/transaction';
 import {
   VerificationQueueQueryDto,
   VerificationDecisionDto,
@@ -533,7 +533,7 @@ export class VerificationOperationsService {
     });
 
     // Lifecycle status remains separate ('draft' remains 'draft')
-    await withTransaction(async (session) => {
+    await withRequiredTransaction(async (session) => {
       if (dto.decision === 'approve') {
         const lockedOwnerProfile = await OwnerProfileModel.findOneAndUpdate(
           {
@@ -545,46 +545,36 @@ export class VerificationOperationsService {
           },
           {
             new: true,
-            session: session ?? undefined,
+            session,
           }
         );
         if (!lockedOwnerProfile) {
-          const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+          const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session);
           throw new OwnerKycNotVerifiedError(
             latestProfile ? latestProfile.verificationStatus : 'missing'
           );
         }
       }
 
-      await property.save(session ? { session } : undefined);
+      await property.save({ session });
 
-      try {
-        await AuditLogModel.create(
-          [
-            {
-              actorId: decidedByObjId,
-              activeRole: userContext.activeRole,
-              action: `property.verification.${dto.decision}`,
-              entityType: 'property',
-              entityId: property._id.toString(),
-              scope: userContext.activeRoleAssignment.scopeType,
-              reason: decisionReason || `Property verification decision: ${dto.decision}`,
-              before: { verificationStatus: previousStatus },
-              after: { verificationStatus: targetStatus },
-              occurredAt: new Date(),
-            },
-          ],
-          session ? { session } : undefined
-        );
-      } catch (auditError) {
-        if (!session) {
-          property.verificationStatus = previousStatus;
-          property.verificationDecision = previousDecision;
-          property.verificationHistory?.pop();
-          await property.save();
-        }
-        throw auditError;
-      }
+      await AuditLogModel.create(
+        [
+          {
+            actorId: decidedByObjId,
+            activeRole: userContext.activeRole,
+            action: `property.verification.${dto.decision}`,
+            entityType: 'property',
+            entityId: property._id.toString(),
+            scope: userContext.activeRoleAssignment.scopeType,
+            reason: decisionReason || `Property verification decision: ${dto.decision}`,
+            before: { verificationStatus: previousStatus },
+            after: { verificationStatus: targetStatus },
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
     });
 
     const ownerProfileDoc = await OwnerProfileModel.findOne({

@@ -10,7 +10,7 @@ import { UserModel } from '../../../database/models/users/User';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { CityModel } from '../../../database/models/cities/City';
-import { withTransaction } from '../../../database/transaction';
+import { withTransaction, withRequiredTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
@@ -603,10 +603,9 @@ export class OwnerProfileService {
 
     const previousStatus = profile.verificationStatus;
     const isRevocation = previousStatus === 'verified' && newStatus !== 'verified';
-    profile.verificationStatus = newStatus;
 
-    await withTransaction(async (session) => {
-      const updatedProfile = await OwnerProfileModel.findOneAndUpdate(
+    const updatedProfile = await withRequiredTransaction(async (session) => {
+      const updated = await OwnerProfileModel.findOneAndUpdate(
         {
           _id: profile._id,
           verificationStatus: previousStatus,
@@ -617,61 +616,49 @@ export class OwnerProfileService {
         },
         {
           new: true,
-          session: session ?? undefined,
+          session,
         }
       );
-      if (!updatedProfile) {
+      if (!updated) {
         throw new OwnerKycConflictError();
       }
 
-      try {
-        const auditEntries = [
-          {
-            actorId: new Types.ObjectId(userContext.internalUserId),
-            activeRole: userContext.activeRole,
-            action: `owner.kyc.${newStatus}`,
-            entityType: 'owner_profile',
-            entityId: profile._id.toString(),
-            scope: userContext.activeRoleAssignment?.scopeType || 'global',
-            reason: reason || `Owner KYC transitioned to ${newStatus}`,
-            before: { verificationStatus: previousStatus },
-            after: { verificationStatus: newStatus },
-            occurredAt: new Date(),
-          },
-        ];
+      const auditEntries = [
+        {
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          activeRole: userContext.activeRole,
+          action: `owner.kyc.${newStatus}`,
+          entityType: 'owner_profile',
+          entityId: profile._id.toString(),
+          scope: userContext.activeRoleAssignment?.scopeType || 'global',
+          reason: reason || `Owner KYC transitioned to ${newStatus}`,
+          before: { verificationStatus: previousStatus },
+          after: { verificationStatus: newStatus },
+          occurredAt: new Date(),
+        },
+      ];
 
-        if (isRevocation) {
-          auditEntries.push({
-            actorId: new Types.ObjectId(userContext.internalUserId),
-            activeRole: userContext.activeRole,
-            action: 'owner.kyc.listing_restriction',
-            entityType: 'owner_profile',
-            entityId: profile._id.toString(),
-            scope: userContext.activeRoleAssignment?.scopeType || 'global',
-            reason:
-              reason ||
-              `Public listing discovery restricted because Owner KYC transitioned from verified to ${newStatus}`,
-            before: { verificationStatus: previousStatus },
-            after: { verificationStatus: newStatus },
-            occurredAt: new Date(),
-          });
-        }
-
-        await AuditLogModel.create(auditEntries, session ? { session } : undefined);
-      } catch (auditError) {
-        // On standalone MongoDB (session === null), roll back status change so we never
-        // report a fully audited operation when its audit event was not persisted.
-        if (!session) {
-          profile.verificationStatus = previousStatus;
-          await OwnerProfileModel.findOneAndUpdate(
-            { _id: profile._id },
-            { $set: { verificationStatus: previousStatus }, $inc: { __v: 1 } }
-          );
-        }
-        throw auditError;
+      if (isRevocation) {
+        auditEntries.push({
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          activeRole: userContext.activeRole,
+          action: 'owner.kyc.listing_restriction',
+          entityType: 'owner_profile',
+          entityId: profile._id.toString(),
+          scope: userContext.activeRoleAssignment?.scopeType || 'global',
+          reason:
+            reason ||
+            `Public listing discovery restricted because Owner KYC transitioned from verified to ${newStatus}`,
+          before: { verificationStatus: previousStatus },
+          after: { verificationStatus: newStatus },
+          occurredAt: new Date(),
+        });
       }
+
+      await AuditLogModel.create(auditEntries, { session });
+      return updated;
     });
 
-    return sanitizeOwnerProfile(profile);
+    return sanitizeOwnerProfile(updatedProfile);
   }
 }

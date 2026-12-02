@@ -7,8 +7,10 @@ import {
   OwnerKycValidationError,
   OwnerDocumentOwnershipError,
   OwnerScopeForbiddenError,
+  OwnerKycConflictError,
 } from '../services/owner-profile.service';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { TransactionRequiredError } from '../../../database/transaction';
 import { generateUploadSignature } from '../../../services/cloudinary.service';
 import { CreateOwnerProfileDto, UpdateOwnerProfileDto } from '../validation/owner.validation';
 
@@ -44,6 +46,14 @@ export class OwnerProfileController {
       }
       if (error instanceof OwnerScopeForbiddenError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+      if (error instanceof OwnerKycConflictError) {
+        sendError(res, 'OWNER_KYC_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -152,6 +162,14 @@ export class OwnerProfileController {
       }
       if (error instanceof OwnerScopeForbiddenError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+      if (error instanceof OwnerKycConflictError) {
+        sendError(res, 'OWNER_KYC_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -268,6 +286,14 @@ export class OwnerProfileController {
       }
       if (error instanceof OwnerScopeForbiddenError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+      if (error instanceof OwnerKycConflictError) {
+        sendError(res, 'OWNER_KYC_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);

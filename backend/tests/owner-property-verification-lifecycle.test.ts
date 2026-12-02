@@ -1,5 +1,7 @@
-import { describe, it } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { Types, ClientSession } from 'mongoose';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import { PropertyModel } from '../src/database/models/properties/Property';
 import { OwnerProfileModel } from '../src/database/models/owners/OwnerProfile';
 import { PropertyService, InvalidPropertyWorkflowStateError, PropertyNotFoundError } from '../src/modules/properties/services/property.service';
@@ -10,6 +12,13 @@ import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
 import { Types } from 'mongoose';
 
 describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification Lifecycle', () => {
+  beforeEach(() => {
+    setRequiredTransactionRunnerForTesting(async (op) => op({} as ClientSession));
+  });
+
+  afterEach(() => {
+    setRequiredTransactionRunnerForTesting(null);
+  });
   const ownerUserId = '507f1f77bcf86cd799439011';
   const otherOwnerUserId = '609b1f77bcf86cd799439022';
   const pmUserId = '709b1f77bcf86cd799439033';
