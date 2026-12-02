@@ -65,7 +65,11 @@ export async function withRequiredTransaction<T>(
       return result;
     } catch (txnError: unknown) {
       if (session.inTransaction()) {
-        await session.abortTransaction();
+        try {
+          await session.abortTransaction();
+        } catch {
+          // Preserve original transaction/operation error
+        }
       }
       if (isStandaloneTransactionUnsupportedError(txnError)) {
         throw new TransactionRequiredError();
