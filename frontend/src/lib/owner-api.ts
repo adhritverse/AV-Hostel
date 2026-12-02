@@ -78,6 +78,23 @@ export const ownerApi = {
   },
 
   /**
+   * POST /api/v1/owner/kyc/upload-signature
+   * Request signed Cloudinary upload parameters with server-derived ownership metadata.
+   */
+  async getKycUploadSignature(
+    token: string,
+    payload: { mimeType?: string },
+    activeRole: string = ROLE_KEYS.HOSTEL_OWNER
+  ): Promise<{ uploadAuth: Record<string, unknown> }> {
+    return apiFetch<{ uploadAuth: Record<string, unknown> }>('/api/v1/owner/kyc/upload-signature', {
+      method: 'POST',
+      token,
+      activeRole,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
    * GET /api/v1/owner/onboarding/queue
    * List owners in onboarding and KYC review queue (SRS §4.2, §4.3).
    */

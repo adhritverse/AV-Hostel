@@ -19,6 +19,7 @@ export interface UploadSignatureOptions {
   timestamp?: number;
   transformation?: string;
   allowedFormats?: string[];
+  context?: string;
 }
 
 export interface UploadSignatureResult {
@@ -33,6 +34,7 @@ export interface UploadSignatureResult {
   tags?: string;
   transformation?: string;
   allowedFormats?: string;
+  context?: string;
 }
 
 export interface ProtectedUrlOptions {
@@ -141,6 +143,10 @@ export function generateUploadSignature(
     paramsToSign.allowed_formats = options.allowedFormats.join(',');
   }
 
+  if (options.context && options.context.trim()) {
+    paramsToSign.context = options.context.trim();
+  }
+
   // Cryptographically sign request parameters using apiSecret
   const signature = cloudinary.utils.api_sign_request(paramsToSign, credentials.apiSecret);
 
@@ -159,6 +165,7 @@ export function generateUploadSignature(
   if (paramsToSign.tags) result.tags = paramsToSign.tags as string;
   if (paramsToSign.transformation) result.transformation = paramsToSign.transformation as string;
   if (paramsToSign.allowed_formats) result.allowedFormats = paramsToSign.allowed_formats as string;
+  if (paramsToSign.context) result.context = paramsToSign.context as string;
 
   return result;
 }
@@ -257,6 +264,22 @@ export interface VerifiedAssetMetadata {
   ownerUserId?: string;
 }
 
+export type CloudinaryResourceFetcherFn = (
+  publicId: string,
+  options: { resource_type: AssetResourceType; type: 'upload' | 'authenticated' }
+) => Promise<any>;
+
+let customResourceFetcher: CloudinaryResourceFetcherFn | null = null;
+
+/**
+ * Allows deterministic mocking of cloudinary.api.resource in unit/integration tests.
+ */
+export function setCloudinaryResourceFetcherForTesting(
+  fetcher: CloudinaryResourceFetcherFn | null
+): void {
+  customResourceFetcher = fetcher;
+}
+
 /**
  * Verify that an uploaded asset exists in Cloudinary and extract its ownership metadata.
  * Fails closed (throws) if Cloudinary credentials are not configured or the API is unreachable.
@@ -267,46 +290,64 @@ export async function verifyUploadedAsset(
   options?: { resourceType?: AssetResourceType; accessMode?: AssetAccessType },
   credentialsOverride?: Partial<CloudinaryCredentials>
 ): Promise<VerifiedAssetMetadata> {
-  const credentials = resolveCredentials(credentialsOverride);
-  configureCloudinary(credentials);
+  if (!customResourceFetcher) {
+    const credentials = resolveCredentials(credentialsOverride);
+    configureCloudinary(credentials);
+  }
 
   if (!publicId || !publicId.trim()) {
     return { exists: false };
   }
 
-  const resourceType = options?.resourceType || 'image';
-  const type = options?.accessMode === 'authenticated' ? 'authenticated' : 'upload';
+  const trimmedId = publicId.trim();
+  const resourceTypes: AssetResourceType[] = options?.resourceType
+    ? [options.resourceType]
+    : ['image', 'raw'];
+  const deliveryTypes: Array<'authenticated' | 'upload'> = options?.accessMode
+    ? [options.accessMode === 'authenticated' ? 'authenticated' : 'upload']
+    : ['authenticated', 'upload'];
 
-  try {
-    const resource: any = await cloudinary.api.resource(publicId.trim(), {
-      resource_type: resourceType,
-      type,
-    });
+  const fetchResource =
+    customResourceFetcher ||
+    ((id: string, opts: { resource_type: AssetResourceType; type: 'upload' | 'authenticated' }) =>
+      cloudinary.api.resource(id, opts));
 
-    const contextOwner =
-      resource?.context?.custom?.ownerUserId ||
-      resource?.context?.ownerUserId ||
-      resource?.metadata?.ownerUserId;
+  for (const rType of resourceTypes) {
+    for (const dType of deliveryTypes) {
+      try {
+        const resource: any = await fetchResource(trimmedId, {
+          resource_type: rType,
+          type: dType,
+        });
 
-    let tagOwner: string | undefined;
-    if (Array.isArray(resource?.tags)) {
-      const ownerTag = resource.tags.find(
-        (t: unknown) => typeof t === 'string' && t.startsWith('owner:')
-      );
-      if (ownerTag) {
-        tagOwner = ownerTag.slice('owner:'.length);
+        const contextOwner =
+          resource?.context?.custom?.ownerUserId ||
+          resource?.context?.ownerUserId ||
+          resource?.metadata?.ownerUserId;
+
+        let tagOwner: string | undefined;
+        if (Array.isArray(resource?.tags)) {
+          const ownerTag = resource.tags.find(
+            (t: unknown) => typeof t === 'string' && t.startsWith('owner:')
+          );
+          if (ownerTag) {
+            tagOwner = ownerTag.slice('owner:'.length);
+          }
+        }
+
+        return {
+          exists: true,
+          deleted: Boolean(resource?.deleted),
+          ownerUserId: contextOwner || tagOwner || undefined,
+        };
+      } catch (err: any) {
+        if (err?.http_code === 404 || err?.error?.http_code === 404) {
+          continue;
+        }
+        throw err;
       }
     }
-
-    return {
-      exists: true,
-      deleted: Boolean(resource?.deleted),
-      ownerUserId: contextOwner || tagOwner || undefined,
-    };
-  } catch (err: any) {
-    if (err?.http_code === 404 || err?.error?.http_code === 404) {
-      return { exists: false };
-    }
-    throw err;
   }
+
+  return { exists: false };
 }

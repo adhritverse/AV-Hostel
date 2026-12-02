@@ -6,6 +6,8 @@ export interface IDocumentRef {
   assetId: string;
   documentType: string;
   originalFilename?: string;
+  resourceType?: 'image' | 'raw';
+  accessMode?: 'public' | 'authenticated';
   uploadedAt: Date;
 }
 
@@ -47,6 +49,14 @@ const documentRefSchema = new Schema<IDocumentRef>(
       type: String,
       trim: true,
       maxlength: 255,
+    },
+    resourceType: {
+      type: String,
+      enum: ['image', 'raw'],
+    },
+    accessMode: {
+      type: String,
+      enum: ['public', 'authenticated'],
     },
     uploadedAt: {
       type: Date,

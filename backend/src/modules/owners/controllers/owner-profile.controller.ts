@@ -9,6 +9,7 @@ import {
   OwnerScopeForbiddenError,
 } from '../services/owner-profile.service';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { generateUploadSignature } from '../../../services/cloudinary.service';
 import { CreateOwnerProfileDto, UpdateOwnerProfileDto } from '../validation/owner.validation';
 
 export class OwnerProfileController {
@@ -269,6 +270,40 @@ export class OwnerProfileController {
         sendError(res, 'FORBIDDEN', error.message, 403);
         return;
       }
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/owner/kyc/upload-signature
+   * Issue signed Cloudinary upload parameters with server-derived ownership metadata.
+   */
+  public static async getKycUploadSignature(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const ownerUserId = req.userContext?.internalUserId;
+      if (!ownerUserId) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication and authorization context required.', 401);
+        return;
+      }
+
+      const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
+      const resourceType = mimeType === 'application/pdf' ? 'raw' : 'image';
+
+      const uploadAuth = generateUploadSignature({
+        folder: `av-hostel/owners/${ownerUserId}/kyc`,
+        resourceType,
+        accessMode: 'authenticated',
+        context: `ownerUserId=${ownerUserId}`,
+        tags: ['owner_kyc', `owner:${ownerUserId}`],
+        allowedFormats: ['pdf', 'jpg', 'jpeg', 'png'],
+      });
+
+      sendSuccess(res, { uploadAuth });
+    } catch (error) {
       next(error);
     }
   }

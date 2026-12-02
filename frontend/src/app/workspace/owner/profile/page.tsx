@@ -197,12 +197,11 @@ export default function OwnerProfilePage() {
         const token = await getToken();
         if (!token) throw new Error('Authentication session required.');
 
-        // 1. Get restricted signed parameters
-        const authRes = await documentApi.getUploadSignature(
+        // 1. Get restricted signed parameters from Owner KYC endpoint
+        const authRes = await ownerApi.getKycUploadSignature(
           token,
           {
-            folder: 'owner_kyc_docs',
-            category: 'kyc',
+            mimeType: selectedFile.type,
           },
           activeRoleKey || undefined
         );
@@ -226,6 +225,12 @@ export default function OwnerProfilePage() {
         }
         if (authObj.publicId) {
           formData.append('public_id', String(authObj.publicId));
+        }
+        if (authObj.context) {
+          formData.append('context', String(authObj.context));
+        }
+        if (authObj.tags) {
+          formData.append('tags', String(authObj.tags));
         }
 
         const resourceType = (auth as any).resourceType || 'image';

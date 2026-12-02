@@ -78,7 +78,8 @@ export type AssetExistenceResult = {
 
 export type AssetVerifierFn = (
   assetId: string,
-  ownerUserId: string
+  ownerUserId: string,
+  options?: { resourceType?: 'image' | 'raw'; accessMode?: 'public' | 'authenticated' }
 ) => Promise<AssetExistenceResult>;
 
 let customAssetVerifier: AssetVerifierFn | null = null;
@@ -87,9 +88,13 @@ let customAssetVerifier: AssetVerifierFn | null = null;
  * Production asset verifier using Cloudinary Admin API.
  * Fails closed if Cloudinary is not configured or unreachable.
  */
-const productionAssetVerifier: AssetVerifierFn = async (assetId: string) => {
+const productionAssetVerifier: AssetVerifierFn = async (
+  assetId: string,
+  _ownerUserId: string,
+  options?: { resourceType?: 'image' | 'raw'; accessMode?: 'public' | 'authenticated' }
+) => {
   try {
-    return await verifyUploadedAsset(assetId);
+    return await verifyUploadedAsset(assetId, options);
   } catch {
     throw new OwnerKycValidationError(
       'Asset verification service is unavailable. Cannot verify document ownership.',
@@ -119,8 +124,9 @@ export function setOwnerAssetVerifierForTesting(verifier: AssetVerifierFn | null
  */
 async function verifyAssetsExistenceAndOwnership(
   ownerObjectId: Types.ObjectId,
-  assetIds: string[]
+  refs: Array<{ assetId: string; resourceType?: 'image' | 'raw'; accessMode?: 'public' | 'authenticated' }>
 ): Promise<void> {
+  const assetIds = refs.map((r) => r.assetId);
   if (assetIds.length === 0) return;
 
   // 1. Check cross-owner association in OwnerProfileModel
@@ -165,8 +171,12 @@ async function verifyAssetsExistenceAndOwnership(
 
   // 4. Mandatory external asset verifier (production Cloudinary verifier by default, or test double)
   const verifier = customAssetVerifier || productionAssetVerifier;
-  for (const assetId of assetIds) {
-    const result = await verifier(assetId, ownerObjectId.toString());
+  for (const ref of refs) {
+    const assetId = ref.assetId;
+    const result = await verifier(assetId, ownerObjectId.toString(), {
+      resourceType: ref.resourceType,
+      accessMode: ref.accessMode,
+    });
     if (result.deleted) {
       throw new OwnerKycValidationError(
         `Document asset '${assetId}' has been deleted.`,
@@ -276,8 +286,12 @@ export async function validateOwnerDocumentRefs(
   }
 
   // Check database and external storage for cross-owner/tenant association, deletion, and existence
-  const assetIdsToCheck = Array.from(seenIncomingAssetIds);
-  await verifyAssetsExistenceAndOwnership(ownerObjectId, assetIdsToCheck);
+  const refsToCheck = incomingRefs.map((r) => ({
+    assetId: r.assetId.trim(),
+    resourceType: (r as any).resourceType as 'image' | 'raw' | undefined,
+    accessMode: (r as any).accessMode as 'public' | 'authenticated' | undefined,
+  }));
+  await verifyAssetsExistenceAndOwnership(ownerObjectId, refsToCheck);
 }
 
 /**
@@ -357,7 +371,11 @@ export async function validateOwnerKycCompleteness(
     });
   } else {
     const seenAssetIds = new Set<string>();
-    const validAssetIds: string[] = [];
+    const validRefs: Array<{
+      assetId: string;
+      resourceType?: 'image' | 'raw';
+      accessMode?: 'public' | 'authenticated';
+    }> = [];
 
     for (let i = 0; i < refs.length; i++) {
       const ref = refs[i];
@@ -383,7 +401,11 @@ export async function validateOwnerKycCompleteness(
         });
       } else {
         seenAssetIds.add(assetId);
-        validAssetIds.push(assetId);
+        validRefs.push({
+          assetId,
+          resourceType: ref.resourceType,
+          accessMode: ref.accessMode,
+        });
       }
 
       if (!ALLOWED_OWNER_KYC_DOCUMENT_TYPES.includes(documentType as OwnerKycDocumentType)) {
@@ -419,8 +441,8 @@ export async function validateOwnerKycCompleteness(
       });
     }
 
-    if (issues.length === 0 && validAssetIds.length > 0) {
-      await verifyAssetsExistenceAndOwnership(profile.userId, validAssetIds);
+    if (issues.length === 0 && validRefs.length > 0) {
+      await verifyAssetsExistenceAndOwnership(profile.userId, validRefs);
     }
   }
 

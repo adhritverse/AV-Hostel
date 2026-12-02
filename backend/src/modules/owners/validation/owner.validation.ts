@@ -75,6 +75,8 @@ export const documentRefInputSchema = z
       .trim()
       .max(255, 'originalFilename cannot exceed 255 characters')
       .optional(),
+    resourceType: z.enum(['image', 'raw']).optional(),
+    accessMode: z.enum(['public', 'authenticated']).optional(),
   })
   .strict({ message: 'Document reference contains unrecognized fields' });
 

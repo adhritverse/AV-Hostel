@@ -50,3 +50,9 @@ ownerRouter.get(
   requireRole(ROLE_KEYS.HOSTEL_OWNER),
   OwnerProfileController.getOnboardingStatus
 );
+
+ownerRouter.post(
+  '/kyc/upload-signature',
+  requireRole(ROLE_KEYS.HOSTEL_OWNER),
+  OwnerProfileController.getKycUploadSignature
+);

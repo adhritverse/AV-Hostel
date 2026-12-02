@@ -12,6 +12,7 @@ import {
   OwnerScopeForbiddenError,
 } from '../src/modules/owners/services/owner-profile.service';
 import { setOwnerAssetVerifierForTesting } from '../src/modules/owners/validation/owner-kyc.validator';
+import { setCloudinaryResourceFetcherForTesting } from '../src/services/cloudinary.service';
 import { OwnerProfileModel } from '../src/database/models/owners/OwnerProfile';
 import { RoleModel } from '../src/database/models/access-control';
 import { PropertyModel } from '../src/database/models/properties/Property';
@@ -122,6 +123,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     TenantDocumentModel.exists = origTenantDocExists;
     CloudinaryCleanupJobModel.exists = origCleanupExists;
     setOwnerAssetVerifierForTesting(null);
+    setCloudinaryResourceFetcherForTesting(null);
   });
 
   const completeProfileData = () => ({
@@ -463,5 +465,75 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     );
     assert.strictEqual(profile.businessName, 'Modified Business Name');
     assert.strictEqual(profile.verificationStatus, 'pending');
+  });
+
+  it('19. Upload signature endpoint derives ownerUserId from auth context and ignores forged metadata', async () => {
+    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
+    const app = express();
+    app.use(express.json());
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      req.userContext = ownerCtx;
+      next();
+    });
+    app.post('/api/v1/owner/kyc/upload-signature', OwnerProfileController.getKycUploadSignature);
+
+    const server = app.listen(0);
+    try {
+      const { status, body } = await request(server, 'POST', '/api/v1/owner/kyc/upload-signature', {
+        mimeType: 'application/pdf',
+        ownerUserId: otherOwnerUserId,
+        context: `ownerUserId=${otherOwnerUserId}`,
+        tags: [`owner:${otherOwnerUserId}`],
+      });
+      assert.strictEqual(status, 200);
+      assert.strictEqual(body.data.uploadAuth.resourceType, 'raw');
+      assert.strictEqual(body.data.uploadAuth.accessMode, 'authenticated');
+      assert.strictEqual(body.data.uploadAuth.context, `ownerUserId=${ownerUserId}`);
+      assert.ok(String(body.data.uploadAuth.tags).includes(`owner:${ownerUserId}`));
+      assert.ok(!String(body.data.uploadAuth.context).includes(otherOwnerUserId));
+    } finally {
+      server.close();
+    }
+  });
+
+  it('20. Production Cloudinary verifier checks exact resourceType/accessMode and rejects missing metadata or 503', async () => {
+    const profile = completeProfileData();
+    (profile.documentRefs[0] as any).resourceType = 'raw';
+    (profile.documentRefs[0] as any).accessMode = 'authenticated';
+    OwnerProfileModel.findById = (async () => profile) as any;
+    setOwnerAssetVerifierForTesting(null); // Use productionAssetVerifier
+
+    let capturedOpts: any = null;
+    setCloudinaryResourceFetcherForTesting(async (_id, opts) => {
+      capturedOpts = opts;
+      return {
+        deleted: false,
+        context: { custom: { ownerUserId } },
+      };
+    });
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const verified = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx);
+    assert.strictEqual(verified.verificationStatus, 'verified');
+    assert.deepStrictEqual(capturedOpts, { resource_type: 'image', type: 'authenticated' });
+
+    // Legacy / missing ownership metadata must fail
+    setCloudinaryResourceFetcherForTesting(async () => ({ deleted: false }));
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) => err instanceof OwnerDocumentOwnershipError
+    );
+
+    // Cloudinary unavailable must fail closed with 503
+    setCloudinaryResourceFetcherForTesting(async () => {
+      throw new Error('Cloudinary ECONNREFUSED');
+    });
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) =>
+        err instanceof OwnerKycValidationError &&
+        err.statusCode === 503 &&
+        err.issues.some((i) => i.code === 'ASSET_VERIFICATION_UNAVAILABLE')
+    );
   });
 });

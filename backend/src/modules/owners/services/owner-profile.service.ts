@@ -86,6 +86,8 @@ export function sanitizeOwnerProfile(doc: IOwnerProfile): SanitizedOwnerProfile 
       assetId: d.assetId,
       documentType: d.documentType,
       originalFilename: d.originalFilename || undefined,
+      resourceType: d.resourceType || undefined,
+      accessMode: d.accessMode || undefined,
       uploadedAt: d.uploadedAt,
     })),
     onboardingState,
@@ -189,6 +191,8 @@ export class OwnerProfileService {
         assetId: d.assetId.trim(),
         documentType: d.documentType.trim(),
         originalFilename: d.originalFilename?.trim(),
+        resourceType: d.resourceType,
+        accessMode: d.accessMode,
         uploadedAt: new Date(),
       })),
     });
@@ -292,6 +296,8 @@ export class OwnerProfileService {
         assetId: d.assetId.trim(),
         documentType: d.documentType.trim(),
         originalFilename: d.originalFilename?.trim(),
+        resourceType: d.resourceType,
+        accessMode: d.accessMode,
         uploadedAt: new Date(),
       }));
       profile.documentRefs = [...(profile.documentRefs || []), ...newRefs];
