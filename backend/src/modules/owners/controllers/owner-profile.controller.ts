@@ -4,6 +4,9 @@ import {
   OwnerProfileNotFoundError,
   OwnerProfileAlreadyExistsError,
   UnauthorizedOwnerRoleError,
+  OwnerKycValidationError,
+  OwnerDocumentOwnershipError,
+  OwnerScopeForbiddenError,
 } from '../services/owner-profile.service';
 import { sendSuccess, sendError } from '../../../shared/response';
 import { CreateOwnerProfileDto, UpdateOwnerProfileDto } from '../validation/owner.validation';
@@ -26,6 +29,16 @@ export class OwnerProfileController {
     } catch (error) {
       if (error instanceof OwnerProfileNotFoundError) {
         sendError(res, 'OWNER_PROFILE_NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof OwnerKycValidationError) {
+        sendError(res, 'KYC_VALIDATION_ERROR', error.message, error.statusCode, {
+          issues: error.issues,
+        });
+        return;
+      }
+      if (error instanceof OwnerDocumentOwnershipError) {
+        sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
         return;
       }
       next(error);
@@ -74,6 +87,18 @@ export class OwnerProfileController {
         return;
       }
 
+      if (error instanceof OwnerKycValidationError) {
+        sendError(res, 'KYC_VALIDATION_ERROR', error.message, error.statusCode, {
+          issues: error.issues,
+        });
+        return;
+      }
+
+      if (error instanceof OwnerDocumentOwnershipError) {
+        sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
+        return;
+      }
+
       next(error);
     }
   }
@@ -104,6 +129,16 @@ export class OwnerProfileController {
     } catch (error) {
       if (error instanceof OwnerProfileNotFoundError) {
         sendError(res, 'OWNER_PROFILE_NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof OwnerKycValidationError) {
+        sendError(res, 'KYC_VALIDATION_ERROR', error.message, error.statusCode, {
+          issues: error.issues,
+        });
+        return;
+      }
+      if (error instanceof OwnerDocumentOwnershipError) {
+        sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
         return;
       }
       next(error);
@@ -206,6 +241,16 @@ export class OwnerProfileController {
     } catch (error) {
       if (error instanceof OwnerProfileNotFoundError) {
         sendError(res, 'OWNER_PROFILE_NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof OwnerKycValidationError) {
+        sendError(res, 'KYC_VALIDATION_ERROR', error.message, error.statusCode, {
+          issues: error.issues,
+        });
+        return;
+      }
+      if (error instanceof OwnerDocumentOwnershipError) {
+        sendError(res, 'DOCUMENT_OWNERSHIP_ERROR', error.message, error.statusCode);
         return;
       }
       next(error);

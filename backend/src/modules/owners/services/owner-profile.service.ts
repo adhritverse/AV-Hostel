@@ -21,6 +21,21 @@ import {
   CreateOwnerProfileDto,
   UpdateOwnerProfileDto,
 } from '../validation/owner.validation';
+import {
+  validateOwnerDocumentRefs,
+  validateOwnerKycCompleteness,
+  OwnerKycValidationError,
+  OwnerDocumentOwnershipError,
+} from '../validation/owner-kyc.validator';
+
+export { OwnerKycValidationError, OwnerDocumentOwnershipError };
+
+export class OwnerScopeForbiddenError extends Error {
+  constructor(message = 'Access denied: Owner profile is outside your assigned scope.') {
+    super(message);
+    this.name = 'OwnerScopeForbiddenError';
+  }
+}
 
 export class OwnerProfileNotFoundError extends Error {
   constructor(message = 'Owner profile not found. Please complete profile initialization.') {
@@ -133,6 +148,9 @@ export class OwnerProfileService {
       throw new OwnerProfileAlreadyExistsError();
     }
 
+    // 2b. Validate document references (format, supported type, duplicates, ownership)
+    await validateOwnerDocumentRefs(userObjectId, dto.documentRefs || [], []);
+
     // 3. Create initial profile with verificationStatus: 'pending' (SRS §9)
     const contactData = dto.contact ? { ...dto.contact } : {};
     if (contactData.city || contactData.cityId) {
@@ -193,9 +211,16 @@ export class OwnerProfileService {
       throw new OwnerProfileNotFoundError();
     }
 
+    const previousStatus = profile.verificationStatus;
+    let kycSensitiveChanged = false;
+
     // 1. Update businessName if provided
     if (dto.businessName !== undefined) {
-      profile.businessName = dto.businessName.trim();
+      const trimmedName = dto.businessName.trim();
+      if (trimmedName !== profile.businessName) {
+        kycSensitiveChanged = true;
+      }
+      profile.businessName = trimmedName;
     }
 
     // 2. Update contact if provided
@@ -237,11 +262,31 @@ export class OwnerProfileService {
         }
       }
 
+      // Check if any KYC-sensitive contact fields changed (alternatePhone is non-KYC)
+      const prevContact = profile.contact || {};
+      if (
+        (dto.contact.phone !== undefined && dto.contact.phone !== prevContact.phone) ||
+        (dto.contact.email !== undefined && dto.contact.email !== prevContact.email) ||
+        (dto.contact.address !== undefined && dto.contact.address !== prevContact.address) ||
+        (dto.contact.city !== undefined && dto.contact.city !== prevContact.city) ||
+        (dto.contact.state !== undefined && dto.contact.state !== prevContact.state) ||
+        (dto.contact.pincode !== undefined && dto.contact.pincode !== prevContact.pincode) ||
+        (dto.contact.cityId !== undefined &&
+          String(dto.contact.cityId || '') !== String(prevContact.cityId || ''))
+      ) {
+        kycSensitiveChanged = true;
+      }
+
       profile.contact = mergedContact;
     }
 
-    // 3. Update documentRefs if provided (appends new references)
-    if (dto.documentRefs !== undefined) {
+    // 3. Update documentRefs if provided (appends new references after validation)
+    if (dto.documentRefs !== undefined && dto.documentRefs.length > 0) {
+      await validateOwnerDocumentRefs(
+        profile.userId,
+        dto.documentRefs,
+        profile.documentRefs || []
+      );
       const newRefs = dto.documentRefs.map((d) => ({
         assetId: d.assetId.trim(),
         documentType: d.documentType.trim(),
@@ -249,9 +294,35 @@ export class OwnerProfileService {
         uploadedAt: new Date(),
       }));
       profile.documentRefs = [...(profile.documentRefs || []), ...newRefs];
+      kycSensitiveChanged = true;
+    }
+
+    // 4. Trigger re-verification if a verified profile had KYC-sensitive changes
+    if (previousStatus === 'verified' && kycSensitiveChanged) {
+      profile.verificationStatus = 'pending';
     }
 
     await profile.save();
+
+    if (previousStatus === 'verified' && kycSensitiveChanged) {
+      try {
+        await AuditLogModel.create({
+          actorId: new Types.ObjectId(userId),
+          activeRole: ROLE_KEYS.HOSTEL_OWNER,
+          action: 'owner.kyc.reverification_triggered',
+          entityType: 'owner_profile',
+          entityId: profile._id.toString(),
+          scope: 'self',
+          reason: 'KYC-sensitive profile fields or documents updated',
+          before: { verificationStatus: previousStatus },
+          after: { verificationStatus: 'pending' },
+          occurredAt: new Date(),
+        });
+      } catch {
+        // Non-fatal if audit logging encounters transient database write issues
+      }
+    }
+
     return sanitizeOwnerProfile(profile);
   }
 
@@ -451,7 +522,10 @@ export class OwnerProfileService {
       const scopeType = userContext.activeRoleAssignment?.scopeType;
       const scopeIds = userContext.activeRoleAssignment?.scopeIds || [];
 
-      if (scopeType === 'assigned_property' && scopeIds.length > 0) {
+      if (scopeType === 'assigned_property') {
+        if (scopeIds.length === 0) {
+          throw new OwnerScopeForbiddenError('Access denied: No properties assigned to your scope.');
+        }
         // Property-scoped: owner must own at least one of the assigned properties
         const propertyObjectIds = scopeIds
           .filter((id) => Types.ObjectId.isValid(id))
@@ -462,9 +536,12 @@ export class OwnerProfileService {
           isDeleted: { $ne: true },
         });
         if (!ownsAssignedProp) {
-          throw new Error('Access denied: Owner profile is outside your assigned property scope.');
+          throw new OwnerScopeForbiddenError('Access denied: Owner profile is outside your assigned property scope.');
         }
-      } else if (scopeType === 'assigned_city' && scopeIds.length > 0) {
+      } else if (scopeType === 'assigned_city') {
+        if (scopeIds.length === 0) {
+          throw new OwnerScopeForbiddenError('Access denied: No cities assigned to your scope.');
+        }
         const cityRegex = buildCitiesRegex(scopeIds);
         const ownerCity = profile.contact?.city;
         const ownsPropInCity = cityRegex
@@ -476,9 +553,14 @@ export class OwnerProfileService {
           : false;
         const isOwnerCityInScope = isCityInAssignedScope(ownerCity, scopeIds, scopeType);
         if (!isOwnerCityInScope && !ownsPropInCity) {
-          throw new Error('Access denied: Owner profile is outside your assigned city scope.');
+          throw new OwnerScopeForbiddenError('Access denied: Owner profile is outside your assigned city scope.');
         }
       }
+    }
+
+    // Strict KYC completeness validation before allowing verification
+    if (newStatus === 'verified') {
+      await validateOwnerKycCompleteness(profile);
     }
 
     const previousStatus = profile.verificationStatus;
