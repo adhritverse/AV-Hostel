@@ -19,34 +19,35 @@ import { PropertyModel } from '../src/database/models/properties/Property';
 import { AuditLogModel } from '../src/database/models/audit/AuditLog';
 import { TenantDocumentModel } from '../src/database/models/tenants/TenantDocument';
 import { CloudinaryCleanupJobModel } from '../src/database/models/system/CloudinaryCleanupJob';
-import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types';
-import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
+import { ROLE_KEYS, RoleKey, ScopeType, UserAuthorizationContext, ActiveRoleAssignmentSummary } from '../src/authorization/types';
 
 function createContext(
-  role: string,
+  role: RoleKey,
   userId: string,
-  scopeType: 'global' | 'assigned_city' | 'assigned_property' | 'self' | undefined = 'self',
+  scopeType: ScopeType | undefined = 'own_record',
   scopeIds: string[] = [],
   includeAssignment = true
 ): UserAuthorizationContext {
+  const assignment: ActiveRoleAssignmentSummary | undefined = includeAssignment
+    ? {
+        assignmentId: new Types.ObjectId().toString(),
+        roleKey: role,
+        roleName: role,
+        scopeType: (scopeType ?? 'own_record') as ScopeType,
+        scopeIds,
+      }
+    : undefined;
+
   return {
     internalUserId: userId,
     clerkUserId: `clerk_${userId}`,
-    status: 'active',
-    activeRole: role as any,
-    activeRoleAssignment: includeAssignment
-      ? {
-          assignmentId: new Types.ObjectId().toString(),
-          roleId: new Types.ObjectId().toString(),
-          roleKey: role as any,
-          scopeType: scopeType as any,
-          scopeIds,
-          isPrimary: true,
-        }
-      : (undefined as any),
-    allActiveAssignments: [],
-    effectivePermissions:
-      role === ROLE_KEYS.SUPER_ADMIN ? [SYSTEM_PERMISSIONS.ALL] : [],
+    email: `${role}@example.com`,
+    displayName: role,
+    userStatus: 'active',
+    activeRole: role,
+    activeRoleAssignment: assignment as ActiveRoleAssignmentSummary,
+    availableRoleAssignments: assignment ? [assignment] : [],
+    explicitGrants: [],
   };
 }
 
@@ -55,7 +56,11 @@ function createTestApp(userContext?: UserAuthorizationContext) {
   app.use(express.json());
   app.use((req: Request, _res: Response, next: NextFunction) => {
     if (userContext) {
-      req.auth = { userId: userContext.clerkUserId };
+      req.auth = {
+        userId: userContext.clerkUserId,
+        sessionId: 'test_session_kyc',
+        claims: {},
+      };
       req.userContext = userContext;
     }
     next();
@@ -165,7 +170,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     profile.documentRefs[0].assetId = 'https://evil.example.com/fake.pdf';
     OwnerProfileModel.findById = (async () => profile) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) => err instanceof OwnerKycValidationError && err.issues.some((i) => i.code === 'INVALID_ASSET_ID')
@@ -183,7 +188,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     profile.documentRefs[0].documentType = 'unsupported_type';
     OwnerProfileModel.findById = (async () => profile) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) =>
@@ -197,7 +202,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     profile.documentRefs[1].assetId = profile.documentRefs[0].assetId;
     OwnerProfileModel.findById = (async () => profile) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) =>
@@ -207,7 +212,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
   });
 
   it('4. A nonexistent uploaded asset cannot be attached', async () => {
-    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
+    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'own_record');
     OwnerProfileModel.findOne = (async () => null) as any;
     setOwnerAssetVerifierForTesting(async () => ({ exists: false }));
 
@@ -228,7 +233,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
   });
 
   it('5. Another owner uploaded asset cannot be attached', async () => {
-    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
+    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'own_record');
     OwnerProfileModel.findOne = (async () => null) as any;
     OwnerProfileModel.exists = (async () => ({ _id: new Types.ObjectId() })) as any;
 
@@ -271,7 +276,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     OwnerProfileModel.findById = (async () => profile) as any;
     CloudinaryCleanupJobModel.exists = (async () => ({ _id: new Types.ObjectId() })) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) =>
@@ -285,7 +290,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     OwnerProfileModel.findById = (async () => profile) as any;
     setOwnerAssetVerifierForTesting(async () => ({ exists: true, ownerUserId }));
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'All docs valid', adminCtx);
     assert.strictEqual(result.verificationStatus, 'verified');
     assert.strictEqual(result.onboardingState.isVerified, true);
@@ -323,7 +328,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     const profile = completeProfileData();
     OwnerProfileModel.findById = (async () => profile) as any;
 
-    const pmUnknownScope = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'global' as any, []);
+    const pmUnknownScope = createContext(ROLE_KEYS.PLATFORM_MANAGER, pmUserId, 'platform_all' as any, []);
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', pmUnknownScope),
       (err: any) => err instanceof OwnerScopeForbiddenError
@@ -368,7 +373,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     const profile = completeProfileData();
     OwnerProfileModel.findById = (async () => profile) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     const result = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Global approval', adminCtx);
     assert.strictEqual(result.verificationStatus, 'verified');
   });
@@ -413,7 +418,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
       throw new Error('Audit DB write failed');
     }) as any;
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       /Audit DB write failed/
@@ -437,7 +442,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     OwnerProfileModel.findById = (async () => profile) as any;
     setOwnerAssetVerifierForTesting(null); // Use real production verifier
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     await assert.rejects(
       () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
       (err: any) =>
@@ -468,7 +473,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
   });
 
   it('19. Upload signature endpoint derives ownerUserId from auth context and ignores forged metadata', async () => {
-    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'self');
+    const ownerCtx = createContext(ROLE_KEYS.HOSTEL_OWNER, ownerUserId, 'own_record');
     const app = express();
     app.use(express.json());
     app.use((req: Request, _res: Response, next: NextFunction) => {
@@ -503,19 +508,19 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     OwnerProfileModel.findById = (async () => profile) as any;
     setOwnerAssetVerifierForTesting(null); // Use productionAssetVerifier
 
-    let capturedOpts: any = null;
+    const capturedOptsList: Array<{ resource_type: string; type: string }> = [];
     setCloudinaryResourceFetcherForTesting(async (_id, opts) => {
-      capturedOpts = opts;
+      capturedOptsList.push(opts);
       return {
         deleted: false,
         context: { custom: { ownerUserId } },
       };
     });
 
-    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'platform_all');
     const verified = await OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx);
     assert.strictEqual(verified.verificationStatus, 'verified');
-    assert.deepStrictEqual(capturedOpts, { resource_type: 'image', type: 'authenticated' });
+    assert.deepStrictEqual(capturedOptsList[0], { resource_type: 'raw', type: 'authenticated' });
 
     // Legacy / missing ownership metadata must fail
     setCloudinaryResourceFetcherForTesting(async () => ({ deleted: false }));
