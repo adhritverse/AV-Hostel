@@ -327,12 +327,10 @@ export class OwnerProfileService {
             session ? { session } : undefined
           );
         } catch (auditError) {
-          // On standalone MongoDB (session === null), roll back status change so we never
-          // persist an un-audited KYC state transition.
-          if (!session) {
-            profile.verificationStatus = previousStatus;
-            await profile.save();
-          }
+          // Standalone MongoDB consistency policy (session === null):
+          // NEVER restore 'verified' after KYC-sensitive changes have been persisted.
+          // Fail closed: keep verificationStatus = 'pending' and propagate the audit error
+          // so the caller knows audit persistence failed.
           throw auditError;
         }
       }

@@ -6,6 +6,7 @@ import {
 } from '../../../database/models/owners/OwnerProfile';
 import { TenantDocumentModel } from '../../../database/models/tenants/TenantDocument';
 import { CloudinaryCleanupJobModel } from '../../../database/models/system/CloudinaryCleanupJob';
+import { verifyUploadedAsset } from '../../../services/cloudinary.service';
 
 export const ALLOWED_OWNER_KYC_DOCUMENT_TYPES = [
   'business_registration',
@@ -83,7 +84,30 @@ export type AssetVerifierFn = (
 let customAssetVerifier: AssetVerifierFn | null = null;
 
 /**
+ * Production asset verifier using Cloudinary Admin API.
+ * Fails closed if Cloudinary is not configured or unreachable.
+ */
+const productionAssetVerifier: AssetVerifierFn = async (assetId: string) => {
+  try {
+    return await verifyUploadedAsset(assetId);
+  } catch {
+    throw new OwnerKycValidationError(
+      'Asset verification service is unavailable. Cannot verify document ownership.',
+      [
+        {
+          field: 'documentRefs',
+          code: 'ASSET_VERIFICATION_UNAVAILABLE',
+          message: 'Unable to verify uploaded asset with storage provider.',
+        },
+      ],
+      503
+    );
+  }
+};
+
+/**
  * Allows deterministic testing of external asset existence/ownership checks.
+ * When null (default in production), productionAssetVerifier is always used.
  */
 export function setOwnerAssetVerifierForTesting(verifier: AssetVerifierFn | null): void {
   customAssetVerifier = verifier;
@@ -139,41 +163,40 @@ async function verifyAssetsExistenceAndOwnership(
     );
   }
 
-  // 4. Optional external asset verifier (e.g. Cloudinary metadata / test double)
-  if (customAssetVerifier) {
-    for (const assetId of assetIds) {
-      const result = await customAssetVerifier(assetId, ownerObjectId.toString());
-      if (result.deleted) {
-        throw new OwnerKycValidationError(
-          `Document asset '${assetId}' has been deleted.`,
-          [
-            {
-              field: 'documentRefs',
-              code: 'ASSET_DELETED',
-              message: `Document asset '${assetId}' has been deleted.`,
-            },
-          ],
-          400
-        );
-      }
-      if (!result.exists) {
-        throw new OwnerKycValidationError(
-          `Document asset '${assetId}' does not exist in storage.`,
-          [
-            {
-              field: 'documentRefs',
-              code: 'ASSET_NOT_FOUND',
-              message: `Document asset '${assetId}' does not exist or is inaccessible.`,
-            },
-          ],
-          400
-        );
-      }
-      if (result.ownerUserId && result.ownerUserId !== ownerObjectId.toString()) {
-        throw new OwnerDocumentOwnershipError(
-          `Document asset '${assetId}' belongs to another owner.`
-        );
-      }
+  // 4. Mandatory external asset verifier (production Cloudinary verifier by default, or test double)
+  const verifier = customAssetVerifier || productionAssetVerifier;
+  for (const assetId of assetIds) {
+    const result = await verifier(assetId, ownerObjectId.toString());
+    if (result.deleted) {
+      throw new OwnerKycValidationError(
+        `Document asset '${assetId}' has been deleted.`,
+        [
+          {
+            field: 'documentRefs',
+            code: 'ASSET_DELETED',
+            message: `Document asset '${assetId}' has been deleted.`,
+          },
+        ],
+        400
+      );
+    }
+    if (!result.exists) {
+      throw new OwnerKycValidationError(
+        `Document asset '${assetId}' does not exist in storage.`,
+        [
+          {
+            field: 'documentRefs',
+            code: 'ASSET_NOT_FOUND',
+            message: `Document asset '${assetId}' does not exist or is inaccessible.`,
+          },
+        ],
+        400
+      );
+    }
+    if (!result.ownerUserId || result.ownerUserId !== ownerObjectId.toString()) {
+      throw new OwnerDocumentOwnershipError(
+        `Document asset '${assetId}' ownership cannot be established or belongs to another owner.`
+      );
     }
   }
 }

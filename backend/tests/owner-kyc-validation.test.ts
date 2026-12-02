@@ -109,7 +109,7 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     CloudinaryCleanupJobModel.exists = (async () => null) as any;
     RoleModel.findOne = (async () => null) as any;
     AuditLogModel.create = (async () => [{}]) as any;
-    setOwnerAssetVerifierForTesting(null);
+    setOwnerAssetVerifierForTesting(async () => ({ exists: true, ownerUserId }));
   });
 
   after(() => {
@@ -428,5 +428,40 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
     assert.strictEqual(result.verificationStatus, 'verified');
     assert.strictEqual(result.onboardingState.isVerified, true);
     assert.strictEqual(result.onboardingState.profileComplete, true);
+  });
+
+  it('17. Production asset verifier is called and fails closed on nonexistent/unconfigured Cloudinary asset', async () => {
+    const profile = completeProfileData();
+    OwnerProfileModel.findById = (async () => profile) as any;
+    setOwnerAssetVerifierForTesting(null); // Use real production verifier
+
+    const adminCtx = createContext(ROLE_KEYS.SUPER_ADMIN, adminUserId, 'global');
+    await assert.rejects(
+      () => OwnerProfileService.reviewOwnerKyc(profileId, 'verified', 'Approve', adminCtx),
+      (err: any) =>
+        err instanceof OwnerKycValidationError &&
+        err.issues.some(
+          (i) => i.code === 'ASSET_NOT_FOUND' || i.code === 'ASSET_VERIFICATION_UNAVAILABLE'
+        )
+    );
+  });
+
+  it('18. Audit failure during sensitive profile update never leaves modified KYC data marked verified', async () => {
+    const profile = completeProfileData();
+    profile.verificationStatus = 'verified';
+    OwnerProfileModel.findOne = (async () => profile) as any;
+    AuditLogModel.create = (async () => {
+      throw new Error('Audit DB write failed');
+    }) as any;
+
+    await assert.rejects(
+      () =>
+        OwnerProfileService.updateProfile(ownerUserId, {
+          businessName: 'Modified Business Name',
+        }),
+      /Audit DB write failed/
+    );
+    assert.strictEqual(profile.businessName, 'Modified Business Name');
+    assert.strictEqual(profile.verificationStatus, 'pending');
   });
 });

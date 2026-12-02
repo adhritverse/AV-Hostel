@@ -250,3 +250,63 @@ export async function deleteAsset(
     type,
   });
 }
+
+export interface VerifiedAssetMetadata {
+  exists: boolean;
+  deleted?: boolean;
+  ownerUserId?: string;
+}
+
+/**
+ * Verify that an uploaded asset exists in Cloudinary and extract its ownership metadata.
+ * Fails closed (throws) if Cloudinary credentials are not configured or the API is unreachable.
+ * Never returns private URLs or credentials.
+ */
+export async function verifyUploadedAsset(
+  publicId: string,
+  options?: { resourceType?: AssetResourceType; accessMode?: AssetAccessType },
+  credentialsOverride?: Partial<CloudinaryCredentials>
+): Promise<VerifiedAssetMetadata> {
+  const credentials = resolveCredentials(credentialsOverride);
+  configureCloudinary(credentials);
+
+  if (!publicId || !publicId.trim()) {
+    return { exists: false };
+  }
+
+  const resourceType = options?.resourceType || 'image';
+  const type = options?.accessMode === 'authenticated' ? 'authenticated' : 'upload';
+
+  try {
+    const resource: any = await cloudinary.api.resource(publicId.trim(), {
+      resource_type: resourceType,
+      type,
+    });
+
+    const contextOwner =
+      resource?.context?.custom?.ownerUserId ||
+      resource?.context?.ownerUserId ||
+      resource?.metadata?.ownerUserId;
+
+    let tagOwner: string | undefined;
+    if (Array.isArray(resource?.tags)) {
+      const ownerTag = resource.tags.find(
+        (t: unknown) => typeof t === 'string' && t.startsWith('owner:')
+      );
+      if (ownerTag) {
+        tagOwner = ownerTag.slice('owner:'.length);
+      }
+    }
+
+    return {
+      exists: true,
+      deleted: Boolean(resource?.deleted),
+      ownerUserId: contextOwner || tagOwner || undefined,
+    };
+  } catch (err: any) {
+    if (err?.http_code === 404 || err?.error?.http_code === 404) {
+      return { exists: false };
+    }
+    throw err;
+  }
+}
