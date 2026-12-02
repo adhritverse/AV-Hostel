@@ -21,7 +21,10 @@ import {
   MarketplaceService,
   MarketplacePropertyNotFoundError,
 } from '../src/modules/marketplace/services/marketplace.service';
-import { OwnerProfileService } from '../src/modules/owners/services/owner-profile.service';
+import {
+  OwnerProfileService,
+  OwnerKycConflictError,
+} from '../src/modules/owners/services/owner-profile.service';
 import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types';
 import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
 
@@ -201,18 +204,22 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
       stubMethod(OwnerProfileModel, 'findOne', ((q: Record<string, unknown>) => {
         if (q && Object.keys(q).length === 1 && q.userId) {
-          return {
-            ...mockLeanQuery({ verificationStatus: 'verified' }),
+          return Promise.resolve({
             _id: new Types.ObjectId(ownerProfileId),
             userId: new Types.ObjectId(ownerUserId),
             businessName: 'Sunrise Stays',
             verificationStatus: 'verified',
             contact: { phone: '9999999999', email: 'a@b.com', city: 'Bengaluru' },
             documentRefs: [],
-          };
+          });
         }
-        return mockLeanQuery({ verificationStatus: 'verified' });
+        return Promise.resolve({ verificationStatus: 'verified' });
       }) as never);
+      stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async () => ({
+        _id: new Types.ObjectId(ownerProfileId),
+        userId: new Types.ObjectId(ownerUserId),
+        verificationStatus: 'verified',
+      })) as never);
       stubMethod(AuditLogModel, 'create', (async (docs: Array<Record<string, unknown>>) => {
         capturedAudit = docs[0];
         return docs;
@@ -298,6 +305,11 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       stubReadyInventory();
       stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
       stubMethod(OwnerProfileModel, 'findOne', (() => mockLeanQuery({ verificationStatus: 'verified' })) as never);
+      stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async () => ({
+        _id: new Types.ObjectId(ownerProfileId),
+        userId: new Types.ObjectId(ownerUserId),
+        verificationStatus: 'verified',
+      })) as never);
       stubMethod(PropertyModel, 'findOneAndUpdate', (async () => activeProp) as never);
 
       const res = await ListingService.publishListing(propertyId, createOwnerContext());
@@ -322,18 +334,45 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       stubReadyInventory();
       stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
 
-      let callCount = 0;
-      stubMethod(OwnerProfileModel, 'findOne', (() => {
-        callCount += 1;
-        // First two calls (initial guard + evaluateReadiness) see verified; final boundary sees pending
-        const status = callCount <= 2 ? 'verified' : 'pending';
-        return mockLeanQuery({ verificationStatus: status });
+      let currentKycStatus: 'verified' | 'pending' = 'verified';
+      stubMethod(OwnerProfileModel, 'findOne', (async () => ({
+        verificationStatus: currentKycStatus,
+      })) as never);
+      stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async (filter: Record<string, unknown>) => {
+        // Simulate concurrent revocation winning the CAS lock before publication
+        currentKycStatus = 'pending';
+        if (filter.verificationStatus === 'verified' && currentKycStatus !== 'verified') {
+          return null;
+        }
+        return { verificationStatus: currentKycStatus };
       }) as never);
 
       await assert.rejects(
         () => ListingService.publishListing(propertyId, createOwnerContext()),
         (err: unknown) => err instanceof OwnerKycNotVerifiedError && err.kycStatus === 'pending'
       );
+    });
+
+    it('allows idempotent publish for already-active property when Owner KYC is verified', async () => {
+      const prop = createMockProperty({ verificationStatus: 'verified', status: 'active' });
+      stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
+      stubMethod(OwnerProfileModel, 'findOne', (async () => ({ verificationStatus: 'verified' })) as never);
+
+      const res = await ListingService.publishListing(propertyId, createOwnerContext());
+      assert.equal(res.status, 'active');
+    });
+
+    it('blocks already-active property publish when Owner KYC is missing, pending, or rejected', async () => {
+      for (const state of [null, { verificationStatus: 'pending' }, { verificationStatus: 'rejected' }]) {
+        const prop = createMockProperty({ verificationStatus: 'verified', status: 'active' });
+        stubMethod(PropertyModel, 'findOne', (async () => prop) as never);
+        stubMethod(OwnerProfileModel, 'findOne', (async () => state) as never);
+
+        await assert.rejects(
+          () => ListingService.publishListing(propertyId, createOwnerContext()),
+          (err: unknown) => err instanceof OwnerKycNotVerifiedError
+        );
+      }
     });
   });
 
@@ -362,6 +401,10 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
       const auditActions: string[] = [];
 
       stubMethod(OwnerProfileModel, 'findById', (async () => profileDoc) as never);
+      stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async () => ({
+        ...profileDoc,
+        verificationStatus: 'rejected',
+      })) as never);
       stubMethod(AuditLogModel, 'create', (async (docs: Array<{ action: string }>) => {
         auditActions.push(...docs.map((d) => d.action));
         return docs;
@@ -376,6 +419,46 @@ describe('Functionality 02: Owner KYC + Property Verification & Listing Integrat
 
       assert.ok(auditActions.includes('owner.kyc.rejected'));
       assert.ok(auditActions.includes('owner.kyc.listing_restriction'));
+    });
+
+    it('rejects concurrent KYC review updates via CAS conflict', async () => {
+      const profileDoc: Record<string, unknown> = {
+        _id: new Types.ObjectId(ownerProfileId),
+        userId: new Types.ObjectId(ownerUserId),
+        businessName: 'Sunrise Stays',
+        verificationStatus: 'verified',
+        contact: { phone: '9999999999', email: 'a@b.com', city: 'Bengaluru' },
+        documentRefs: [],
+      };
+      stubMethod(OwnerProfileModel, 'findById', (async () => profileDoc) as never);
+      stubMethod(OwnerProfileModel, 'findOneAndUpdate', (async () => null) as never);
+
+      await assert.rejects(
+        () =>
+          OwnerProfileService.reviewOwnerKyc(
+            ownerProfileId,
+            'rejected',
+            'Concurrent update',
+            createSuperAdminContext()
+          ),
+        (err: unknown) => err instanceof OwnerKycConflictError
+      );
+    });
+
+    it('enforces DB-side $lookup in MarketplaceService.searchProperties with accurate pagination', async () => {
+      let capturedPipeline: Array<Record<string, unknown>> = [];
+      stubMethod(PropertyModel, 'aggregate', (async (pipeline: Array<Record<string, unknown>>) => {
+        capturedPipeline = pipeline;
+        return [{ metadata: [{ total: 1 }], data: [createMockProperty({ status: 'active', verificationStatus: 'verified' })] }];
+      }) as never);
+      stubMethod(BedModel, 'find', (() => ({
+        select: () => ({ lean: async () => [] }),
+      })) as never);
+
+      const res = await MarketplaceService.searchProperties({ page: 1, limit: 10 });
+      assert.equal(res.pagination.total, 1);
+      assert.equal(res.properties.length, 1);
+      assert.ok(capturedPipeline.some((stage) => '$lookup' in stage));
     });
   });
 });

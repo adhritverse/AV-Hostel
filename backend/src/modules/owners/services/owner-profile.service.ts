@@ -96,6 +96,13 @@ export function sanitizeOwnerProfile(doc: IOwnerProfile): SanitizedOwnerProfile 
   };
 }
 
+export class OwnerKycConflictError extends Error {
+  constructor(message = 'Owner KYC status was concurrently modified. Please retry.') {
+    super(message);
+    this.name = 'OwnerKycConflictError';
+  }
+}
+
 export class OwnerProfileService {
   /**
    * Retrieve the authenticated Owner's profile and onboarding state.
@@ -599,7 +606,23 @@ export class OwnerProfileService {
     profile.verificationStatus = newStatus;
 
     await withTransaction(async (session) => {
-      await profile.save(session ? { session } : undefined);
+      const updatedProfile = await OwnerProfileModel.findOneAndUpdate(
+        {
+          _id: profile._id,
+          verificationStatus: previousStatus,
+        },
+        {
+          $set: { verificationStatus: newStatus },
+          $inc: { __v: 1 },
+        },
+        {
+          new: true,
+          session: session ?? undefined,
+        }
+      );
+      if (!updatedProfile) {
+        throw new OwnerKycConflictError();
+      }
 
       try {
         const auditEntries = [
@@ -640,7 +663,10 @@ export class OwnerProfileService {
         // report a fully audited operation when its audit event was not persisted.
         if (!session) {
           profile.verificationStatus = previousStatus;
-          await profile.save();
+          await OwnerProfileModel.findOneAndUpdate(
+            { _id: profile._id },
+            { $set: { verificationStatus: previousStatus }, $inc: { __v: 1 } }
+          );
         }
         throw auditError;
       }

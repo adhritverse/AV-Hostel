@@ -398,7 +398,16 @@ export class ListingService {
       throw new PropertyNotFoundError();
     }
 
-    // Idempotent publish check: if already active/published, return safely
+    // Owner KYC guard: owner KYC MUST be verified even for already-active idempotent calls
+    const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+    if (!ownerProfile) {
+      throw new OwnerKycNotVerifiedError('missing');
+    }
+    if (ownerProfile.verificationStatus !== 'verified') {
+      throw new OwnerKycNotVerifiedError(ownerProfile.verificationStatus);
+    }
+
+    // Idempotent publish check: if already active/published (and KYC is verified), return safely
     if (property.status === 'active') {
       return sanitizeProperty(property);
     }
@@ -417,15 +426,6 @@ export class ListingService {
       );
     }
 
-    // Owner KYC guard: owner KYC MUST be verified before publication (no Super Admin bypass)
-    const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
-    if (!ownerProfile) {
-      throw new OwnerKycNotVerifiedError('missing');
-    }
-    if (ownerProfile.verificationStatus !== 'verified') {
-      throw new OwnerKycNotVerifiedError(ownerProfile.verificationStatus);
-    }
-
     // Authoritative listing readiness check
     const readiness = await this.evaluateReadiness(propertyId, userContext);
     if (!readiness.isEligibleForPublishing) {
@@ -434,16 +434,26 @@ export class ListingService {
       );
     }
 
-    // Atomic status transition: draft -> active, rechecking Owner KYC at the final boundary
+    // Atomic status transition: draft -> active, with conditional CAS write on OwnerProfile to serialize against concurrent KYC revocation
     const publishedProperty = await withTransaction(async (session) => {
-      const currentOwnerProfile = session
-        ? await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session)
-        : await OwnerProfileModel.findOne({ userId: property.ownerId });
-      if (!currentOwnerProfile) {
-        throw new OwnerKycNotVerifiedError('missing');
-      }
-      if (currentOwnerProfile.verificationStatus !== 'verified') {
-        throw new OwnerKycNotVerifiedError(currentOwnerProfile.verificationStatus);
+      const lockedOwnerProfile = await OwnerProfileModel.findOneAndUpdate(
+        {
+          userId: property.ownerId,
+          verificationStatus: 'verified',
+        },
+        {
+          $inc: { __v: 1 },
+        },
+        {
+          new: true,
+          session: session ?? undefined,
+        }
+      );
+      if (!lockedOwnerProfile) {
+        const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+        throw new OwnerKycNotVerifiedError(
+          latestProfile ? latestProfile.verificationStatus : 'missing'
+        );
       }
 
       return PropertyModel.findOneAndUpdate(

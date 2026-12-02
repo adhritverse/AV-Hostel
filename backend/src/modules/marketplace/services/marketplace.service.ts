@@ -41,16 +41,12 @@ export class MarketplaceService {
     const skip = (page - 1) * limit;
 
     // 1. Authoritative public listing boundary (SRS §4.7, §7.5)
-    // Only properties that are active, verified, not soft-deleted, AND owned by a KYC-verified owner are discoverable
-    const verifiedOwnerIds = await OwnerProfileModel.find({
-      verificationStatus: 'verified',
-    }).distinct('userId');
-
+    // Only properties that are active, verified, and not soft-deleted are discoverable
+    // (Owner KYC verificationStatus === 'verified' is enforced database-side via $lookup)
     const mongoFilter: Record<string, unknown> = {
       status: 'active',
       verificationStatus: 'verified',
       isDeleted: { $ne: true },
-      ownerId: { $in: verifiedOwnerIds },
     };
 
     // 2. Text Search across name, locality, city, address
@@ -108,8 +104,40 @@ export class MarketplaceService {
       mongoFilter._id = { $in: matchingPropertyIds };
     }
 
-    // 7. Server-side sorting & paginated retrieval
+    // 7. Server-side sorting & paginated retrieval with DB-side Owner KYC eligibility $lookup
     const sortOrder: 1 | -1 = query.sortOrder === 'asc' ? 1 : -1;
+    const ownerKycStages: any[] = [
+      {
+        $lookup: {
+          from: OwnerProfileModel.collection.name,
+          let: { ownerUserId: '$ownerId' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$userId', '$$ownerUserId'] },
+                    { $eq: ['$verificationStatus', 'verified'] },
+                  ],
+                },
+              },
+            },
+            { $project: { _id: 1 } },
+          ],
+          as: '_verifiedOwnerProfile',
+        },
+      },
+      {
+        $match: {
+          '_verifiedOwnerProfile.0': { $exists: true },
+        },
+      },
+      {
+        $project: {
+          _verifiedOwnerProfile: 0,
+        },
+      },
+    ];
 
     let properties: any[] = [];
     let total = 0;
@@ -118,6 +146,7 @@ export class MarketplaceService {
       // Execute database aggregation pipeline to calculate minRentAmountMinor before skip & limit
       const pipeline: any[] = [
         { $match: mongoFilter },
+        ...ownerKycStages,
         {
           $lookup: {
             from: 'beds',
@@ -169,12 +198,25 @@ export class MarketplaceService {
         sortOptions = { createdAt: sortOrder };
       }
 
-      const [count, results] = await Promise.all([
-        PropertyModel.countDocuments(mongoFilter),
-        PropertyModel.find(mongoFilter).sort(sortOptions).skip(skip).limit(limit),
-      ]);
-      total = count;
-      properties = results;
+      const pipeline: any[] = [
+        { $match: mongoFilter },
+        ...ownerKycStages,
+        {
+          $facet: {
+            metadata: [{ $count: 'total' }],
+            data: [
+              { $sort: sortOptions },
+              { $skip: skip },
+              { $limit: limit },
+            ],
+          },
+        },
+      ];
+
+      const aggResult = await PropertyModel.aggregate(pipeline);
+      const facetData = aggResult[0] || { metadata: [], data: [] };
+      total = facetData.metadata[0]?.total || 0;
+      properties = facetData.data;
     }
 
     // 8. Batch-fetch bed inventory for paginated properties (avoids N+1 per-property queries)

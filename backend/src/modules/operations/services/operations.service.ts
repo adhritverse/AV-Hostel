@@ -535,14 +535,24 @@ export class VerificationOperationsService {
     // Lifecycle status remains separate ('draft' remains 'draft')
     await withTransaction(async (session) => {
       if (dto.decision === 'approve') {
-        const currentOwnerProfile = session
-          ? await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session)
-          : await OwnerProfileModel.findOne({ userId: property.ownerId });
-        if (!currentOwnerProfile) {
-          throw new OwnerKycNotVerifiedError('missing');
-        }
-        if (currentOwnerProfile.verificationStatus !== 'verified') {
-          throw new OwnerKycNotVerifiedError(currentOwnerProfile.verificationStatus);
+        const lockedOwnerProfile = await OwnerProfileModel.findOneAndUpdate(
+          {
+            userId: property.ownerId,
+            verificationStatus: 'verified',
+          },
+          {
+            $inc: { __v: 1 },
+          },
+          {
+            new: true,
+            session: session ?? undefined,
+          }
+        );
+        if (!lockedOwnerProfile) {
+          const latestProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+          throw new OwnerKycNotVerifiedError(
+            latestProfile ? latestProfile.verificationStatus : 'missing'
+          );
         }
       }
 

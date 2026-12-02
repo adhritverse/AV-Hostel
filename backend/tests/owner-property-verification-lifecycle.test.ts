@@ -241,6 +241,7 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
       const originalFindOne = PropertyModel.findOne;
       (PropertyModel as any).findOne = async () => mockProperty;
       const originalOwnerFindOne = OwnerProfileModel.findOne;
+      const originalOwnerFindOneAndUpdate = OwnerProfileModel.findOneAndUpdate;
       (OwnerProfileModel as any).findOne = async () => ({
         _id: new Types.ObjectId(),
         userId: new Types.ObjectId(ownerUserId),
@@ -248,6 +249,9 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
         verificationStatus: 'verified',
         contact: { phone: '9999999999', email: 'owner@avhostel.com', city: 'Bengaluru' },
         documentRefs: [],
+      });
+      (OwnerProfileModel as any).findOneAndUpdate = async () => ({
+        verificationStatus: 'verified',
       });
       const { AuditLogModel } = await import('../src/database/models/audit/AuditLog');
       const originalAuditCreate = AuditLogModel.create;
@@ -267,6 +271,7 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
       } finally {
         (PropertyModel as any).findOne = originalFindOne;
         (OwnerProfileModel as any).findOne = originalOwnerFindOne;
+        (OwnerProfileModel as any).findOneAndUpdate = originalOwnerFindOneAndUpdate;
         (AuditLogModel as any).create = originalAuditCreate;
       }
     });

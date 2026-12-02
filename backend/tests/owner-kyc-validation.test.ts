@@ -118,6 +118,10 @@ describe('Owner KYC Strict Verification Validation & Security', () => {
 
   beforeEach(() => {
     OwnerProfileModel.exists = (async () => null) as any;
+    OwnerProfileModel.findOneAndUpdate = (async (_filter: any, update: any) => ({
+      _id: new Types.ObjectId(),
+      verificationStatus: update?.$set?.verificationStatus || 'verified',
+    })) as any;
     TenantDocumentModel.exists = (async () => null) as any;
     CloudinaryCleanupJobModel.exists = (async () => null) as any;
     RoleModel.findOne = (async () => null) as any;
