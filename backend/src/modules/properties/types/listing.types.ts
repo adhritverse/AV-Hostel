@@ -6,6 +6,7 @@ import {
   IGeoPoint,
 } from '../../../database/models/properties/Property';
 import { SanitizedPropertyMedia } from './index';
+import { OwnerVerificationStatus } from '../../../database/models/owners/OwnerProfile';
 
 export type ListingReadinessStatus =
   | 'ready'
@@ -49,6 +50,14 @@ export interface ListingReadinessChecklist {
   media: ListingMediaChecklist;
   inventory: ListingInventoryChecklist;
   verification: ListingVerificationChecklist;
+  ownerKyc: ListingOwnerKycChecklist;
+}
+
+export interface ListingOwnerKycChecklist {
+  ownerProfileExists: boolean;
+  kycVerificationStatus: OwnerVerificationStatus | 'missing';
+  isKycVerified: boolean;
+  missingRequirementMessage: string | null;
 }
 
 export interface ListingReadinessResponse {

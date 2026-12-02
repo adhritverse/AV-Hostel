@@ -3,6 +3,7 @@ import {
   PropertyModel,
   IProperty,
 } from '../../../database/models/properties/Property';
+import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
 import { BuildingModel } from '../../../database/models/inventory/Building';
 import { FloorModel } from '../../../database/models/inventory/Floor';
 import { RoomModel } from '../../../database/models/inventory/Room';
@@ -20,8 +21,10 @@ import {
   PropertyNotFoundError,
   UnauthorizedPropertyAccessError,
   InvalidPropertyWorkflowStateError,
+  OwnerKycNotVerifiedError,
   sanitizeProperty,
 } from './property.service';
+import { withTransaction } from '../../../database/transaction';
 
 export class PropertyNotReadyError extends Error {
   constructor(message = 'Property is not ready for publishing.') {
@@ -107,6 +110,19 @@ export class ListingService {
     // 4. Verification state check
     const isVerified = property.verificationStatus === 'verified';
 
+    // 4b. Owner KYC verification check
+    const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+    const ownerProfileExists = Boolean(ownerProfile);
+    const kycVerificationStatus = ownerProfile ? ownerProfile.verificationStatus : 'missing';
+    const isOwnerKycVerified = ownerProfile?.verificationStatus === 'verified';
+    let ownerKycMissingMessage: string | null = null;
+    if (!ownerProfileExists) {
+      ownerKycMissingMessage =
+        'Owner profile is missing. Complete and verify Owner KYC before publishing.';
+    } else if (!isOwnerKycVerified) {
+      ownerKycMissingMessage = `Owner KYC verification is required before publishing (current status: ${kycVerificationStatus}).`;
+    }
+
     // 5. Build missing requirements list
     const missingRequirements: string[] = [];
     if (!isProfileComplete) {
@@ -131,6 +147,9 @@ export class ListingService {
     }
     if (hasBeds && !hasPricing) {
       missingRequirements.push('All beds must have valid rent pricing defined.');
+    }
+    if (ownerKycMissingMessage) {
+      missingRequirements.push(ownerKycMissingMessage);
     }
 
     if (property.verificationStatus !== 'verified') {
@@ -174,7 +193,8 @@ export class ListingService {
       !hasRooms ||
       !hasBeds ||
       !hasPricing ||
-      property.verificationStatus !== 'verified'
+      property.verificationStatus !== 'verified' ||
+      !isOwnerKycVerified
     ) {
       readinessStatus = 'not_ready';
     } else {
@@ -184,6 +204,7 @@ export class ListingService {
     const isEligibleForPublishing =
       readinessStatus === 'ready' &&
       property.verificationStatus === 'verified' &&
+      isOwnerKycVerified &&
       property.status === 'draft';
 
     return {
@@ -217,6 +238,12 @@ export class ListingService {
         verification: {
           isVerified,
           currentStatus: property.verificationStatus,
+        },
+        ownerKyc: {
+          ownerProfileExists,
+          kycVerificationStatus,
+          isKycVerified: isOwnerKycVerified,
+          missingRequirementMessage: ownerKycMissingMessage,
         },
       },
       missingRequirements,
@@ -390,6 +417,15 @@ export class ListingService {
       );
     }
 
+    // Owner KYC guard: owner KYC MUST be verified before publication (no Super Admin bypass)
+    const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+    if (!ownerProfile) {
+      throw new OwnerKycNotVerifiedError('missing');
+    }
+    if (ownerProfile.verificationStatus !== 'verified') {
+      throw new OwnerKycNotVerifiedError(ownerProfile.verificationStatus);
+    }
+
     // Authoritative listing readiness check
     const readiness = await this.evaluateReadiness(propertyId, userContext);
     if (!readiness.isEligibleForPublishing) {
@@ -398,22 +434,34 @@ export class ListingService {
       );
     }
 
-    // Atomic status transition: draft -> active
-    const publishedProperty = await PropertyModel.findOneAndUpdate(
-      {
-        _id: property._id,
-        verificationStatus: 'verified',
-        status: 'draft',
-        isDeleted: { $ne: true },
-      },
-      {
-        $set: {
-          status: 'active',
-          publishedAt: new Date(),
+    // Atomic status transition: draft -> active, rechecking Owner KYC at the final boundary
+    const publishedProperty = await withTransaction(async (session) => {
+      const currentOwnerProfile = session
+        ? await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session)
+        : await OwnerProfileModel.findOne({ userId: property.ownerId });
+      if (!currentOwnerProfile) {
+        throw new OwnerKycNotVerifiedError('missing');
+      }
+      if (currentOwnerProfile.verificationStatus !== 'verified') {
+        throw new OwnerKycNotVerifiedError(currentOwnerProfile.verificationStatus);
+      }
+
+      return PropertyModel.findOneAndUpdate(
+        {
+          _id: property._id,
+          verificationStatus: 'verified',
+          status: 'draft',
+          isDeleted: { $ne: true },
         },
-      },
-      { new: true }
-    );
+        {
+          $set: {
+            status: 'active',
+            publishedAt: new Date(),
+          },
+        },
+        { new: true, session: session ?? undefined }
+      );
+    });
 
     if (!publishedProperty) {
       // Concurrency check: check if concurrent call published it or revoked verification

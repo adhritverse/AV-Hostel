@@ -1,13 +1,14 @@
 import { Types } from 'mongoose';
 import { PropertyModel, IProperty } from '../../../database/models/properties/Property';
-import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
+import { OwnerProfileModel, IOwnerProfile } from '../../../database/models/owners/OwnerProfile';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
-import { sanitizeProperty } from '../../properties/services/property.service';
+import { sanitizeProperty, OwnerKycNotVerifiedError } from '../../properties/services/property.service';
 import { sanitizeOwnerProfile } from '../../owners/services/owner-profile.service';
 import { getProtectedAssetUrl, isCloudinaryConfigured } from '../../../services/cloudinary.service';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
+import { withTransaction } from '../../../database/transaction';
 import {
   VerificationQueueQueryDto,
   VerificationDecisionDto,
@@ -17,6 +18,7 @@ import {
   VerificationQueueItem,
   VerificationReviewDetail,
   ReviewPropertyMedia,
+  OwnerKycReviewSummary,
 } from '../types';
 
 export class PropertyNotFoundError extends Error {
@@ -245,6 +247,9 @@ export class VerificationOperationsService {
           id: op ? op._id.toString() : 'uninitialized',
           userId: p.ownerId.toString(),
           businessName: op ? op.businessName : 'Unknown Business',
+          hasOwnerProfile: Boolean(op),
+          kycVerificationStatus: op ? op.verificationStatus : 'missing',
+          isKycVerified: op ? op.verificationStatus === 'verified' : false,
           contact: op
             ? {
                 phone: op.contact?.phone || undefined,
@@ -358,6 +363,68 @@ export class VerificationOperationsService {
         media: mediaWithSignedUrls,
       },
       ownerProfile: ownerProfileDoc ? sanitizeOwnerProfile(ownerProfileDoc) : null,
+      ownerKycSummary: this.buildOwnerKycSummary(ownerProfileDoc),
+    };
+  }
+
+  private static buildOwnerKycSummary(ownerProfileDoc: IOwnerProfile | null): OwnerKycReviewSummary {
+    if (!ownerProfileDoc) {
+      return {
+        hasOwnerProfile: false,
+        kycVerificationStatus: 'missing',
+        isKycVerified: false,
+        businessName: null,
+        contact: null,
+        profileCompleteness: {
+          hasBusinessName: false,
+          hasContactPhone: false,
+          hasContactEmail: false,
+          hasContactCity: false,
+          isProfileComplete: false,
+        },
+        documentAvailability: {
+          documentCount: 0,
+          hasDocuments: false,
+          documentTypes: [],
+        },
+        timestamps: {},
+      };
+    }
+
+    const hasBusinessName = Boolean(ownerProfileDoc.businessName?.trim());
+    const hasContactPhone = Boolean(ownerProfileDoc.contact?.phone?.trim());
+    const hasContactEmail = Boolean(ownerProfileDoc.contact?.email?.trim());
+    const hasContactCity = Boolean(ownerProfileDoc.contact?.city?.trim());
+    const docTypes = Array.from(
+      new Set((ownerProfileDoc.documentRefs || []).map((d) => d.documentType).filter(Boolean))
+    );
+
+    return {
+      hasOwnerProfile: true,
+      kycVerificationStatus: ownerProfileDoc.verificationStatus,
+      isKycVerified: ownerProfileDoc.verificationStatus === 'verified',
+      businessName: ownerProfileDoc.businessName || null,
+      contact: {
+        phone: ownerProfileDoc.contact?.phone || null,
+        email: ownerProfileDoc.contact?.email || null,
+        city: ownerProfileDoc.contact?.city || null,
+      },
+      profileCompleteness: {
+        hasBusinessName,
+        hasContactPhone,
+        hasContactEmail,
+        hasContactCity,
+        isProfileComplete: hasBusinessName && hasContactPhone && hasContactEmail && hasContactCity,
+      },
+      documentAvailability: {
+        documentCount: (ownerProfileDoc.documentRefs || []).length,
+        hasDocuments: (ownerProfileDoc.documentRefs || []).length > 0,
+        documentTypes: docTypes,
+      },
+      timestamps: {
+        createdAt: ownerProfileDoc.createdAt,
+        updatedAt: ownerProfileDoc.updatedAt,
+      },
     };
   }
 
@@ -419,6 +486,17 @@ export class VerificationOperationsService {
       );
     }
 
+    // 3b. Mandatory Owner KYC gate for approval (SRS §4.3)
+    if (dto.decision === 'approve') {
+      const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+      if (!ownerProfile) {
+        throw new OwnerKycNotVerifiedError('missing');
+      }
+      if (ownerProfile.verificationStatus !== 'verified') {
+        throw new OwnerKycNotVerifiedError(ownerProfile.verificationStatus);
+      }
+    }
+
     // 4. Apply transition
     let targetStatus: IProperty['verificationStatus'];
     if (dto.decision === 'approve') {
@@ -429,6 +507,8 @@ export class VerificationOperationsService {
       targetStatus = 'changes_requested';
     }
 
+    const previousStatus = property.verificationStatus;
+    const previousDecision = property.verificationDecision;
     const decisionReason = dto.reason?.trim();
     const decidedByObjId = new Types.ObjectId(userContext.internalUserId);
 
@@ -453,25 +533,49 @@ export class VerificationOperationsService {
     });
 
     // Lifecycle status remains separate ('draft' remains 'draft')
-    await property.save();
+    await withTransaction(async (session) => {
+      if (dto.decision === 'approve') {
+        const currentOwnerProfile = session
+          ? await OwnerProfileModel.findOne({ userId: property.ownerId }).session(session)
+          : await OwnerProfileModel.findOne({ userId: property.ownerId });
+        if (!currentOwnerProfile) {
+          throw new OwnerKycNotVerifiedError('missing');
+        }
+        if (currentOwnerProfile.verificationStatus !== 'verified') {
+          throw new OwnerKycNotVerifiedError(currentOwnerProfile.verificationStatus);
+        }
+      }
 
-    // Record immutable audit log entry
-    try {
-      await AuditLogModel.create({
-        actorId: decidedByObjId,
-        activeRole: userContext.activeRole,
-        action: `property.verification.${dto.decision}`,
-        entityType: 'property',
-        entityId: property._id.toString(),
-        scope: userContext.activeRoleAssignment.scopeType,
-        reason: decisionReason || `Property verification decision: ${dto.decision}`,
-        before: { verificationStatus: property.verificationStatus },
-        after: { verificationStatus: targetStatus },
-        occurredAt: new Date(),
-      });
-    } catch {
-      // Non-fatal if audit logging encounters transient database write issues
-    }
+      await property.save(session ? { session } : undefined);
+
+      try {
+        await AuditLogModel.create(
+          [
+            {
+              actorId: decidedByObjId,
+              activeRole: userContext.activeRole,
+              action: `property.verification.${dto.decision}`,
+              entityType: 'property',
+              entityId: property._id.toString(),
+              scope: userContext.activeRoleAssignment.scopeType,
+              reason: decisionReason || `Property verification decision: ${dto.decision}`,
+              before: { verificationStatus: previousStatus },
+              after: { verificationStatus: targetStatus },
+              occurredAt: new Date(),
+            },
+          ],
+          session ? { session } : undefined
+        );
+      } catch (auditError) {
+        if (!session) {
+          property.verificationStatus = previousStatus;
+          property.verificationDecision = previousDecision;
+          property.verificationHistory?.pop();
+          await property.save();
+        }
+        throw auditError;
+      }
+    });
 
     const ownerProfileDoc = await OwnerProfileModel.findOne({
       userId: property.ownerId,
@@ -484,6 +588,7 @@ export class VerificationOperationsService {
         media: sanitizedProp.media,
       },
       ownerProfile: ownerProfileDoc ? sanitizeOwnerProfile(ownerProfileDoc) : null,
+      ownerKycSummary: this.buildOwnerKycSummary(ownerProfileDoc),
     };
   }
 }

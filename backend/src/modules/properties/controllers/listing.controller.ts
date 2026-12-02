@@ -8,6 +8,7 @@ import {
   PropertyNotFoundError,
   UnauthorizedPropertyAccessError,
   InvalidPropertyWorkflowStateError,
+  OwnerKycNotVerifiedError,
 } from '../services/property.service';
 import { sendSuccess, sendError } from '../../../shared/response';
 
@@ -125,6 +126,13 @@ export class ListingController {
 
       if (error instanceof UnauthorizedPropertyAccessError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof OwnerKycNotVerifiedError) {
+        sendError(res, 'OWNER_KYC_NOT_VERIFIED', error.message, 403, {
+          kycStatus: error.kycStatus,
+        });
         return;
       }
 

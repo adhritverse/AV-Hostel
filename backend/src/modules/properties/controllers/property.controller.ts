@@ -4,6 +4,7 @@ import {
   PropertyNotFoundError,
   UnauthorizedPropertyAccessError,
   InvalidPropertyWorkflowStateError,
+  OwnerKycNotVerifiedError,
   MediaNotFoundError,
   InvalidAssetReferenceError,
   PropertyHasActiveDependenciesError,
@@ -335,6 +336,13 @@ export class PropertyController {
     } catch (error) {
       if (error instanceof PropertyNotFoundError) {
         sendError(res, 'PROPERTY_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof OwnerKycNotVerifiedError) {
+        sendError(res, 'OWNER_KYC_NOT_VERIFIED', error.message, 403, {
+          kycStatus: error.kycStatus,
+        });
         return;
       }
 

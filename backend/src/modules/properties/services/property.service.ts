@@ -25,6 +25,10 @@ import { BedModel } from '../../../database/models/inventory/Bed';
 import { BookingModel } from '../../../database/models/bookings/Booking';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { CityModel, ICity } from '../../../database/models/cities/City';
+import {
+  OwnerProfileModel,
+  OwnerVerificationStatus,
+} from '../../../database/models/owners/OwnerProfile';
 import { buildCitiesRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
 
 export class PropertyNotFoundError extends Error {
@@ -45,6 +49,24 @@ export class InvalidPropertyWorkflowStateError extends Error {
   constructor(message = 'Invalid property workflow state for submission.') {
     super(message);
     this.name = 'InvalidPropertyWorkflowStateError';
+  }
+}
+
+export class OwnerKycNotVerifiedError extends Error {
+  public readonly kycStatus: OwnerVerificationStatus | 'missing';
+
+  constructor(
+    kycStatus: OwnerVerificationStatus | 'missing',
+    message?: string
+  ) {
+    super(
+      message ||
+        (kycStatus === 'missing'
+          ? 'Owner KYC profile is missing. Complete and verify Owner KYC before proceeding.'
+          : `Owner KYC verification is required (current status: ${kycStatus}).`)
+    );
+    this.name = 'OwnerKycNotVerifiedError';
+    this.kycStatus = kycStatus;
   }
 }
 
@@ -819,6 +841,15 @@ export class PropertyService {
       throw new InvalidPropertyWorkflowStateError(
         `Property cannot be submitted for verification from current state: ${property.verificationStatus}`
       );
+    }
+
+    // Mandatory Owner KYC gate for initial submission and resubmission
+    const ownerProfile = await OwnerProfileModel.findOne({ userId: property.ownerId });
+    if (!ownerProfile) {
+      throw new OwnerKycNotVerifiedError('missing');
+    }
+    if (ownerProfile.verificationStatus !== 'verified') {
+      throw new OwnerKycNotVerifiedError(ownerProfile.verificationStatus);
     }
 
     const previousStatus = property.verificationStatus;

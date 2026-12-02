@@ -148,7 +148,9 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
       };
 
       const originalFindOne = PropertyModel.findOne;
+      const originalOwnerFindOne = OwnerProfileModel.findOne;
       (PropertyModel as any).findOne = async () => mockProperty;
+      (OwnerProfileModel as any).findOne = async () => ({ verificationStatus: 'verified' });
 
       try {
         const result = await PropertyService.submitPropertyForVerification(propertyId, createOwnerContext());
@@ -158,6 +160,7 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
         assert.strictEqual(mockProperty.verificationHistory[0].decision, 'submit');
       } finally {
         (PropertyModel as any).findOne = originalFindOne;
+        (OwnerProfileModel as any).findOne = originalOwnerFindOne;
       }
     });
 
@@ -181,7 +184,9 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
       };
 
       const originalFindOne = PropertyModel.findOne;
+      const originalOwnerFindOne = OwnerProfileModel.findOne;
       (PropertyModel as any).findOne = async () => mockProperty;
+      (OwnerProfileModel as any).findOne = async () => ({ verificationStatus: 'verified' });
 
       try {
         const result = await PropertyService.submitPropertyForVerification(propertyId, createOwnerContext());
@@ -191,6 +196,7 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
         assert.strictEqual(mockProperty.verificationHistory[1].reason, 'Resubmission after corrections');
       } finally {
         (PropertyModel as any).findOne = originalFindOne;
+        (OwnerProfileModel as any).findOne = originalOwnerFindOne;
       }
     });
 
@@ -235,7 +241,14 @@ describe('Stage 1 Part 1.3: Owner Onboarding, Property Management & Verification
       const originalFindOne = PropertyModel.findOne;
       (PropertyModel as any).findOne = async () => mockProperty;
       const originalOwnerFindOne = OwnerProfileModel.findOne;
-      (OwnerProfileModel as any).findOne = async () => null;
+      (OwnerProfileModel as any).findOne = async () => ({
+        _id: new Types.ObjectId(),
+        userId: new Types.ObjectId(ownerUserId),
+        businessName: 'Greenfield Stays',
+        verificationStatus: 'verified',
+        contact: { phone: '9999999999', email: 'owner@avhostel.com', city: 'Bengaluru' },
+        documentRefs: [],
+      });
       const { AuditLogModel } = await import('../src/database/models/audit/AuditLog');
       const originalAuditCreate = AuditLogModel.create;
       (AuditLogModel as any).create = async () => ({});

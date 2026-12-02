@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { config } from '../../../config';
 import { PropertyModel, IProperty } from '../../../database/models/properties/Property';
+import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
 import { BuildingModel } from '../../../database/models/inventory/Building';
 import { FloorModel } from '../../../database/models/inventory/Floor';
 import { RoomModel } from '../../../database/models/inventory/Room';
@@ -40,11 +41,16 @@ export class MarketplaceService {
     const skip = (page - 1) * limit;
 
     // 1. Authoritative public listing boundary (SRS §4.7, §7.5)
-    // Only properties that are active, verified, and not soft-deleted are discoverable
+    // Only properties that are active, verified, not soft-deleted, AND owned by a KYC-verified owner are discoverable
+    const verifiedOwnerIds = await OwnerProfileModel.find({
+      verificationStatus: 'verified',
+    }).distinct('userId');
+
     const mongoFilter: Record<string, unknown> = {
       status: 'active',
       verificationStatus: 'verified',
       isDeleted: { $ne: true },
+      ownerId: { $in: verifiedOwnerIds },
     };
 
     // 2. Text Search across name, locality, city, address
@@ -270,6 +276,14 @@ export class MarketplaceService {
     });
 
     if (!property) {
+      throw new MarketplacePropertyNotFoundError();
+    }
+
+    const isOwnerKycVerified = await OwnerProfileModel.exists({
+      userId: property.ownerId,
+      verificationStatus: 'verified',
+    });
+    if (!isOwnerKycVerified) {
       throw new MarketplacePropertyNotFoundError();
     }
 

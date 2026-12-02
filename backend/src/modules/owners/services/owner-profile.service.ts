@@ -595,29 +595,46 @@ export class OwnerProfileService {
     }
 
     const previousStatus = profile.verificationStatus;
+    const isRevocation = previousStatus === 'verified' && newStatus !== 'verified';
     profile.verificationStatus = newStatus;
 
     await withTransaction(async (session) => {
       await profile.save(session ? { session } : undefined);
 
       try {
-        await AuditLogModel.create(
-          [
-            {
-              actorId: new Types.ObjectId(userContext.internalUserId),
-              activeRole: userContext.activeRole,
-              action: `owner.kyc.${newStatus}`,
-              entityType: 'owner_profile',
-              entityId: profile._id.toString(),
-              scope: userContext.activeRoleAssignment?.scopeType || 'global',
-              reason: reason || `Owner KYC transitioned to ${newStatus}`,
-              before: { verificationStatus: previousStatus },
-              after: { verificationStatus: newStatus },
-              occurredAt: new Date(),
-            },
-          ],
-          session ? { session } : undefined
-        );
+        const auditEntries = [
+          {
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: `owner.kyc.${newStatus}`,
+            entityType: 'owner_profile',
+            entityId: profile._id.toString(),
+            scope: userContext.activeRoleAssignment?.scopeType || 'global',
+            reason: reason || `Owner KYC transitioned to ${newStatus}`,
+            before: { verificationStatus: previousStatus },
+            after: { verificationStatus: newStatus },
+            occurredAt: new Date(),
+          },
+        ];
+
+        if (isRevocation) {
+          auditEntries.push({
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: 'owner.kyc.listing_restriction',
+            entityType: 'owner_profile',
+            entityId: profile._id.toString(),
+            scope: userContext.activeRoleAssignment?.scopeType || 'global',
+            reason:
+              reason ||
+              `Public listing discovery restricted because Owner KYC transitioned from verified to ${newStatus}`,
+            before: { verificationStatus: previousStatus },
+            after: { verificationStatus: newStatus },
+            occurredAt: new Date(),
+          });
+        }
+
+        await AuditLogModel.create(auditEntries, session ? { session } : undefined);
       } catch (auditError) {
         // On standalone MongoDB (session === null), roll back status change so we never
         // report a fully audited operation when its audit event was not persisted.
