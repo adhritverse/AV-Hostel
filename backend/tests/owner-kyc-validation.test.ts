@@ -19,7 +19,14 @@ import { PropertyModel } from '../src/database/models/properties/Property';
 import { AuditLogModel } from '../src/database/models/audit/AuditLog';
 import { TenantDocumentModel } from '../src/database/models/tenants/TenantDocument';
 import { CloudinaryCleanupJobModel } from '../src/database/models/system/CloudinaryCleanupJob';
-import { ROLE_KEYS, RoleKey, ScopeType, UserAuthorizationContext, ActiveRoleAssignmentSummary } from '../src/authorization/types';
+import {
+  ROLE_KEYS,
+  RoleKey,
+  ScopeType,
+  UserAuthorizationContext,
+  ActiveRoleAssignmentSummary,
+  ActivePermissionGrant,
+} from '../src/authorization/types';
 
 function createContext(
   role: RoleKey,
@@ -47,7 +54,7 @@ function createContext(
     activeRole: role,
     activeRoleAssignment: assignment as ActiveRoleAssignmentSummary,
     availableRoleAssignments: assignment ? [assignment] : [],
-    explicitGrants: [],
+    explicitGrants: new Map<string, ActivePermissionGrant>(),
   };
 }
 
