@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
 
 import {
   InvoiceModel,
@@ -134,11 +136,14 @@ export class InvoiceService {
     const tenantObjId = new Types.ObjectId(dto.tenantId);
     const propObjId = new Types.ObjectId(dto.propertyId);
 
-    // 1. Verify property existence and scope
-    const property = await PropertyModel.findOne({
-      _id: propObjId,
-      isDeleted: { $ne: true },
-    }).lean();
+    return withRequiredTransaction(async (session) => {
+      // 1. Verify property existence and scope
+      const property = await PropertyModel.findOne({
+        _id: propObjId,
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
     if (!property) {
       throw new Error('Property not found.');
@@ -220,24 +225,30 @@ export class InvoiceService {
       attempts++;
       const invoiceNumber = this.generateInvoiceNumber();
       try {
-        invoiceDoc = await InvoiceModel.create({
-          tenantId: tenantObjId,
-          propertyId: propObjId,
-          allocationId: allocObjId,
-          agreementId: agreeObjId,
-          invoiceNumber,
-          periodStart: new Date(dto.periodStart),
-          periodEnd: new Date(dto.periodEnd),
-          dueDate: new Date(dto.dueDate),
-          lineItems: dto.lineItems,
-          totalMinor,
-          balanceMinor,
-          status: invoiceStatus,
-          notes: dto.notes,
-          issuedAt: invoiceStatus === 'issued' ? new Date() : undefined,
-          createdBy: new Types.ObjectId(userContext.internalUserId),
-          isDeleted: false,
-        });
+        const [created] = await InvoiceModel.create(
+          [
+            {
+              tenantId: tenantObjId,
+              propertyId: propObjId,
+              allocationId: allocObjId,
+              agreementId: agreeObjId,
+              invoiceNumber,
+              periodStart: new Date(dto.periodStart),
+              periodEnd: new Date(dto.periodEnd),
+              dueDate: new Date(dto.dueDate),
+              lineItems: dto.lineItems,
+              totalMinor,
+              balanceMinor,
+              status: invoiceStatus,
+              notes: dto.notes,
+              issuedAt: invoiceStatus === 'issued' ? new Date() : undefined,
+              createdBy: new Types.ObjectId(userContext.internalUserId),
+              isDeleted: false,
+            },
+          ],
+          { session }
+        );
+        invoiceDoc = created;
       } catch (err: any) {
         if ((err.code === 11000 || err.name === 'MongoServerError') && attempts < 3) {
           console.warn(`[InvoiceService] Collision on invoiceNumber "${invoiceNumber}". Retrying generation (attempt ${attempts + 1})...`);
@@ -247,7 +258,27 @@ export class InvoiceService {
       }
     }
 
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'INVOICE_CREATED',
+        entityType: 'Invoice',
+        entityId: invoiceDoc._id.toString(),
+        scope: propObjId.toString(),
+        after: {
+          invoiceNumber: invoiceDoc.invoiceNumber,
+          tenantId: tenantObjId.toString(),
+          totalMinor: invoiceDoc.totalMinor,
+          balanceMinor: invoiceDoc.balanceMinor,
+          status: invoiceDoc.status,
+        },
+      },
+      session
+    );
+
     return this.sanitizeInvoice(invoiceDoc.toObject() as IInvoice, property, tenant);
+    });
 
   }
 
@@ -470,12 +501,14 @@ export class InvoiceService {
       throw new InvoiceNotFoundError('Invoice not found.');
     }
 
-    const invoice = await InvoiceModel.findOne({
-      _id: new Types.ObjectId(invoiceId),
-      isDeleted: { $ne: true },
-    })
-      .populate('propertyId', 'name slug city address ownerId')
-      .populate('tenantId', 'userId profileSnapshot status');
+    return withRequiredTransaction(async (session) => {
+      const invoice = await InvoiceModel.findOne({
+        _id: new Types.ObjectId(invoiceId),
+        isDeleted: { $ne: true },
+      })
+        .populate('propertyId', 'name slug city address ownerId')
+        .populate('tenantId', 'userId profileSnapshot status')
+        .session(session);
 
     if (!invoice) {
       throw new InvoiceNotFoundError('Invoice not found.');
@@ -511,9 +544,27 @@ export class InvoiceService {
     }
 
     invoice.updatedBy = new Types.ObjectId(userContext.internalUserId);
-    await invoice.save();
+    await invoice.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'INVOICE_DRAFT_UPDATED',
+        entityType: 'Invoice',
+        entityId: invoice._id.toString(),
+        scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
+        after: {
+          totalMinor: invoice.totalMinor,
+          balanceMinor: invoice.balanceMinor,
+          status: invoice.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizeInvoice(invoice.toObject() as IInvoice, invoice.propertyId, invoice.tenantId);
+    });
   }
 
   /**
@@ -527,12 +578,14 @@ export class InvoiceService {
       throw new InvoiceNotFoundError('Invoice not found.');
     }
 
-    const invoice = await InvoiceModel.findOne({
-      _id: new Types.ObjectId(invoiceId),
-      isDeleted: { $ne: true },
-    })
-      .populate('propertyId', 'name slug city address ownerId')
-      .populate('tenantId', 'userId profileSnapshot status');
+    return withRequiredTransaction(async (session) => {
+      const invoice = await InvoiceModel.findOne({
+        _id: new Types.ObjectId(invoiceId),
+        isDeleted: { $ne: true },
+      })
+        .populate('propertyId', 'name slug city address ownerId')
+        .populate('tenantId', 'userId profileSnapshot status')
+        .session(session);
 
     if (!invoice) {
       throw new InvoiceNotFoundError('Invoice not found.');
@@ -547,9 +600,27 @@ export class InvoiceService {
     invoice.status = 'issued';
     invoice.issuedAt = new Date();
     invoice.updatedBy = new Types.ObjectId(userContext.internalUserId);
-    await invoice.save();
+    await invoice.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'INVOICE_DRAFT_UPDATED',
+        entityType: 'Invoice',
+        entityId: invoice._id.toString(),
+        scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
+        after: {
+          totalMinor: invoice.totalMinor,
+          balanceMinor: invoice.balanceMinor,
+          status: invoice.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizeInvoice(invoice.toObject() as IInvoice, invoice.propertyId, invoice.tenantId);
+    });
   }
 
   /**
@@ -564,12 +635,14 @@ export class InvoiceService {
       throw new InvoiceNotFoundError('Invoice not found.');
     }
 
-    const invoice = await InvoiceModel.findOne({
-      _id: new Types.ObjectId(invoiceId),
-      isDeleted: { $ne: true },
-    })
-      .populate('propertyId', 'name slug city address ownerId')
-      .populate('tenantId', 'userId profileSnapshot status');
+    return withRequiredTransaction(async (session) => {
+      const invoice = await InvoiceModel.findOne({
+        _id: new Types.ObjectId(invoiceId),
+        isDeleted: { $ne: true },
+      })
+        .populate('propertyId', 'name slug city address ownerId')
+        .populate('tenantId', 'userId profileSnapshot status')
+        .session(session);
 
     if (!invoice) {
       throw new InvoiceNotFoundError('Invoice not found.');
@@ -589,7 +662,7 @@ export class InvoiceService {
     const verifiedPayment = await ManualPaymentModel.findOne({
       invoiceId: invoice._id,
       status: 'verified',
-    });
+    }).session(session);
 
     if (verifiedPayment) {
       throw new InvalidInvoiceStateError(
@@ -601,9 +674,27 @@ export class InvoiceService {
     invoice.voidedAt = new Date();
     invoice.voidReason = dto.voidReason;
     invoice.updatedBy = new Types.ObjectId(userContext.internalUserId);
-    await invoice.save();
+    await invoice.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'INVOICE_DRAFT_UPDATED',
+        entityType: 'Invoice',
+        entityId: invoice._id.toString(),
+        scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
+        after: {
+          totalMinor: invoice.totalMinor,
+          balanceMinor: invoice.balanceMinor,
+          status: invoice.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizeInvoice(invoice.toObject() as IInvoice, invoice.propertyId, invoice.tenantId);
+    });
   }
 
   /**

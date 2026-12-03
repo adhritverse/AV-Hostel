@@ -1,4 +1,9 @@
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
+import { AllocationModel } from '../../../database/models/tenants/Allocation';
+import { AgreementModel } from '../../../database/models/tenants/Agreement';
+import { BedModel } from '../../../database/models/inventory/Bed';
 import {
   MoveOutRequestModel,
 } from '../../../database/models/operations/MoveOutRequest';
@@ -154,30 +159,56 @@ export class MoveOutService {
       tenantObjId = tenant._id;
     }
 
-    // Check if an existing open move-out request is pending
-    const existing = await MoveOutRequestModel.findOne({
-      tenantId: tenantObjId,
-      status: { $in: ['submitted', 'requested', 'under_review', 'approved'] },
-      isDeleted: { $ne: true },
-    }).lean();
+    return withRequiredTransaction(async (session) => {
+      // Check if an existing open move-out request is pending
+      const existing = await MoveOutRequestModel.findOne({
+        tenantId: tenantObjId,
+        status: { $in: ['submitted', 'requested', 'under_review', 'approved'] },
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
-    if (existing) {
-      throw new InvalidMoveOutStateError(
-        'An active move-out request is already in progress for this tenancy.'
+      if (existing) {
+        throw new InvalidMoveOutStateError(
+          'An active move-out request is already in progress for this tenancy.'
+        );
+      }
+
+      const [moveOut] = await MoveOutRequestModel.create(
+        [
+          {
+            tenantId: tenantObjId,
+            propertyId: propObjId,
+            requestedExitDate: new Date(dto.requestedExitDate),
+            reason: dto.reason.trim(),
+            bankDetailsForRefund: dto.bankDetailsForRefund,
+            status: 'submitted',
+            createdBy: new Types.ObjectId(userContext.internalUserId),
+          },
+        ],
+        { session }
       );
-    }
 
-    const moveOut = await MoveOutRequestModel.create({
-      tenantId: tenantObjId,
-      propertyId: propObjId,
-      requestedExitDate: new Date(dto.requestedExitDate),
-      reason: dto.reason.trim(),
-      bankDetailsForRefund: dto.bankDetailsForRefund,
-      status: 'submitted',
-      createdBy: new Types.ObjectId(userContext.internalUserId),
+      await AuditService.logEvent(
+        {
+          actorId: userContext.internalUserId,
+          activeRole: userContext.activeRole,
+          action: 'MOVEOUT_REQUEST_CREATED',
+          entityType: 'MoveOutRequest',
+          entityId: moveOut._id.toString(),
+          scope: propObjId.toString(),
+          after: {
+            tenantId: tenantObjId.toString(),
+            status: 'submitted',
+            requestedExitDate: moveOut.requestedExitDate,
+          },
+        },
+        session
+      );
+
+      return this.sanitizeMoveOutRequest(moveOut);
     });
-
-    return this.sanitizeMoveOutRequest(moveOut);
   }
 
   /**
@@ -332,10 +363,11 @@ export class MoveOutService {
       throw new MoveOutRequestNotFoundError();
     }
 
-    const moveOut = await MoveOutRequestModel.findOne({
-      _id: new Types.ObjectId(requestId),
-      isDeleted: { $ne: true },
-    });
+    return withRequiredTransaction(async (session) => {
+      const moveOut = await MoveOutRequestModel.findOne({
+        _id: new Types.ObjectId(requestId),
+        isDeleted: { $ne: true },
+      }).session(session);
 
     if (!moveOut) {
       throw new MoveOutRequestNotFoundError();
@@ -352,6 +384,8 @@ export class MoveOutService {
         `Move-out request is in terminal state '${moveOut.status}' and cannot be modified.`
       );
     }
+
+    const prevStatus = moveOut.status;
 
     // Student handling: can only cancel their own submitted/under_review request
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
@@ -407,8 +441,74 @@ export class MoveOutService {
       if (dto.settlementRef) moveOut.settlementRef = dto.settlementRef.trim();
     }
 
-    await moveOut.save();
+    await moveOut.save({ session });
+
+    if (dto.action === 'complete') {
+      const now = new Date();
+      // 1. Close active/draft agreements
+      await AgreementModel.updateMany(
+        {
+          tenantId: moveOut.tenantId,
+          propertyId: moveOut.propertyId,
+          status: { $in: ['active', 'draft'] },
+          isDeleted: { $ne: true },
+        },
+        {
+          $set: {
+            status: 'terminated',
+            terminatedAt: now,
+            terminationReason: 'Move-out completed',
+          },
+        },
+        { session }
+      );
+
+      // 2. End active allocations and release beds
+      const activeAllocations = await AllocationModel.find({
+        tenantId: moveOut.tenantId,
+        propertyId: moveOut.propertyId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      for (const alloc of activeAllocations) {
+        alloc.status = 'completed';
+        alloc.checkOutAt = now;
+        await alloc.save({ session });
+
+        if (alloc.bedId) {
+          await BedModel.updateOne(
+            { _id: alloc.bedId },
+            { $set: { status: 'available' }, $unset: { currentAllocationId: 1 } },
+            { session }
+          );
+        }
+      }
+
+      // 3. Update tenant status
+      await TenantModel.updateOne(
+        { _id: moveOut.tenantId },
+        { $set: { status: 'moved_out' } },
+        { session }
+      );
+    }
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: `MOVEOUT_REQUEST_${dto.action.toUpperCase()}`,
+        entityType: 'MoveOutRequest',
+        entityId: moveOut._id.toString(),
+        scope: moveOut.propertyId.toString(),
+        reason: dto.reviewNotes,
+        before: { status: prevStatus },
+        after: { status: moveOut.status },
+      },
+      session
+    );
 
     return this.sanitizeMoveOutRequest(moveOut);
+    });
   }
 }

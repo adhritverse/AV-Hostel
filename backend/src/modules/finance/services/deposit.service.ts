@@ -1,4 +1,6 @@
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
 import {
   DepositModel,
   IDeposit,
@@ -128,11 +130,14 @@ export class DepositService {
     const tenantObjId = new Types.ObjectId(dto.tenantId);
     const propObjId = new Types.ObjectId(dto.propertyId);
 
-    // Verify property and scope
-    const property = await PropertyModel.findOne({
-      _id: propObjId,
-      isDeleted: { $ne: true },
-    }).lean();
+    return withRequiredTransaction(async (session) => {
+      // Verify property and scope
+      const property = await PropertyModel.findOne({
+        _id: propObjId,
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
     if (!property) {
       throw new Error('Property not found.');
@@ -162,40 +167,70 @@ export class DepositService {
     const tenant = await TenantModel.findOne({
       _id: tenantObjId,
       isDeleted: { $ne: true },
-    }).lean();
+    })
+      .session(session)
+      .lean();
 
     if (!tenant || !tenant.propertyId.equals(propObjId)) {
       throw new Error('Tenant does not exist or does not belong to this property.');
     }
 
-    const deposit = await DepositModel.create({
-      tenantId: tenantObjId,
-      propertyId: propObjId,
-      allocationId: dto.allocationId ? new Types.ObjectId(dto.allocationId) : undefined,
-      agreementId: dto.agreementId ? new Types.ObjectId(dto.agreementId) : undefined,
-      bookingId: dto.bookingId ? new Types.ObjectId(dto.bookingId) : undefined,
-      amountMinor: dto.amountMinor,
-      status: 'held',
-      deductions: [],
-      totalDeductionsMinor: 0,
-      refundedAmountMinor: 0,
-      evidenceRefs: [],
-      isDeleted: false,
-    });
+    const [deposit] = await DepositModel.create(
+      [
+        {
+          tenantId: tenantObjId,
+          propertyId: propObjId,
+          allocationId: dto.allocationId ? new Types.ObjectId(dto.allocationId) : undefined,
+          agreementId: dto.agreementId ? new Types.ObjectId(dto.agreementId) : undefined,
+          bookingId: dto.bookingId ? new Types.ObjectId(dto.bookingId) : undefined,
+          amountMinor: dto.amountMinor,
+          status: 'held',
+          deductions: [],
+          totalDeductionsMinor: 0,
+          refundedAmountMinor: 0,
+          evidenceRefs: [],
+          isDeleted: false,
+        },
+      ],
+      { session }
+    );
 
-    const event = await DepositEventModel.create({
-      depositId: deposit._id,
-      eventType: 'created',
-      actorId: new Types.ObjectId(userContext.internalUserId),
-      actorRole: userContext.activeRole,
-      fromStatus: undefined,
-      toStatus: 'held',
-      amountMinor: dto.amountMinor,
-      note: dto.notes || 'Security deposit recorded as held.',
-      occurredAt: new Date(),
-    });
+    const [event] = await DepositEventModel.create(
+      [
+        {
+          depositId: deposit._id,
+          eventType: 'created',
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          actorRole: userContext.activeRole,
+          fromStatus: undefined,
+          toStatus: 'held',
+          amountMinor: dto.amountMinor,
+          note: dto.notes || 'Security deposit recorded as held.',
+          occurredAt: new Date(),
+        },
+      ],
+      { session }
+    );
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'DEPOSIT_CREATED',
+        entityType: 'Deposit',
+        entityId: deposit._id.toString(),
+        scope: propObjId.toString(),
+        after: {
+          tenantId: tenantObjId.toString(),
+          amountMinor: deposit.amountMinor,
+          status: deposit.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizeDeposit(deposit.toObject() as IDeposit, [event.toObject() as IDepositEvent]);
+    });
   }
 
   /**
@@ -214,8 +249,10 @@ export class DepositService {
       throw new UnauthorizedDepositActionError('Students/Tenants are not permitted to settle deposits.');
     }
 
-    const deposit = await DepositModel.findById(depositId)
-      .populate('propertyId', 'name slug city address ownerId');
+    return withRequiredTransaction(async (session) => {
+      const deposit = await DepositModel.findById(depositId)
+        .populate('propertyId', 'name slug city address ownerId')
+        .session(session);
 
     if (!deposit) {
       throw new DepositNotFoundError('Deposit record not found.');
@@ -293,21 +330,50 @@ export class DepositService {
     deposit.settlementDate = new Date();
     deposit.settlementNotes = dto.settlementNotes;
     deposit.settledBy = actorId;
-    await deposit.save();
+    await deposit.save({ session });
 
-    const event = await DepositEventModel.create({
-      depositId: deposit._id,
-      eventType: 'settled',
-      actorId,
-      actorRole: userContext.activeRole,
-      fromStatus: 'held',
-      toStatus: finalStatus,
-      amountMinor: refundedAmountMinor,
-      note: dto.settlementNotes || `Deposit settled. Status: ${finalStatus}. Refunded: ${refundedAmountMinor}`,
-      occurredAt: new Date(),
-    });
+    const [event] = await DepositEventModel.create(
+      [
+        {
+          depositId: deposit._id,
+          eventType: 'settled',
+          actorId,
+          actorRole: userContext.activeRole,
+          fromStatus: 'held',
+          toStatus: finalStatus,
+          amountMinor: refundedAmountMinor,
+          note: dto.settlementNotes || `Deposit settled. Status: ${finalStatus}. Refunded: ${refundedAmountMinor}`,
+          occurredAt: new Date(),
+        },
+      ],
+      { session }
+    );
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'DEPOSIT_SETTLED',
+        entityType: 'Deposit',
+        entityId: deposit._id.toString(),
+        scope: property._id.toString(),
+        reason: dto.settlementNotes,
+        before: {
+          status: 'held',
+          totalDeductionsMinor: 0,
+          refundedAmountMinor: 0,
+        },
+        after: {
+          status: finalStatus,
+          totalDeductionsMinor: deductionsSum,
+          refundedAmountMinor,
+        },
+      },
+      session
+    );
 
     return this.sanitizeDeposit(deposit.toObject() as IDeposit, [event.toObject() as IDepositEvent]);
+    });
   }
 
   /**

@@ -1,4 +1,6 @@
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
 import { AgreementModel, IAgreement, AgreementStatus } from '../../../database/models/tenants/Agreement';
 import { TenantModel } from '../../../database/models/tenants/Tenant';
 import { PropertyModel } from '../../../database/models/properties/Property';
@@ -119,11 +121,14 @@ export class AgreementService {
     const tenantObjId = new Types.ObjectId(dto.tenantId);
     const propObjId = new Types.ObjectId(dto.propertyId);
 
-    // 1. Validate property existence and scope
-    const property = await PropertyModel.findOne({
-      _id: propObjId,
-      isDeleted: { $ne: true },
-    }).lean();
+    return withRequiredTransaction(async (session) => {
+      // 1. Validate property existence and scope
+      const property = await PropertyModel.findOne({
+        _id: propObjId,
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
 
     if (!property) {
       throw new Error('Property not found.');
@@ -194,9 +199,28 @@ export class AgreementService {
       isDeleted: false,
     });
 
-    await agreement.save();
+    await agreement.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'AGREEMENT_CREATED',
+        entityType: 'Agreement',
+        entityId: agreement._id.toString(),
+        scope: propObjId.toString(),
+        after: {
+          tenantId: tenantObjId.toString(),
+          status: agreement.status,
+          startDate: agreement.startDate,
+          endDate: agreement.endDate,
+        },
+      },
+      session
+    );
 
     return this.sanitizeAgreement(agreement, property, tenant);
+    });
   }
 
   /**
@@ -423,10 +447,11 @@ export class AgreementService {
       throw new AgreementNotFoundError();
     }
 
-    const agreement = await AgreementModel.findOne({
-      _id: new Types.ObjectId(agreementId),
-      isDeleted: { $ne: true },
-    });
+    return withRequiredTransaction(async (session) => {
+      const agreement = await AgreementModel.findOne({
+        _id: new Types.ObjectId(agreementId),
+        isDeleted: { $ne: true },
+      }).session(session);
 
     if (!agreement) {
       throw new AgreementNotFoundError();
@@ -482,14 +507,31 @@ export class AgreementService {
       agreement.allocationId = new Types.ObjectId(dto.allocationId);
     }
 
-    await agreement.save();
+    await agreement.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'AGREEMENT_UPDATED',
+        entityType: 'Agreement',
+        entityId: agreement._id.toString(),
+        scope: agreement.propertyId.toString(),
+        after: {
+          status: agreement.status,
+          endDate: agreement.endDate,
+        },
+      },
+      session
+    );
 
     const [prop, tenant] = await Promise.all([
-      PropertyModel.findById(agreement.propertyId).select('_id name slug city locality address').lean(),
-      TenantModel.findById(agreement.tenantId).select('_id profileSnapshot status').lean(),
+      PropertyModel.findById(agreement.propertyId).select('_id name slug city locality address').session(session).lean(),
+      TenantModel.findById(agreement.tenantId).select('_id profileSnapshot status').session(session).lean(),
     ]);
 
     return this.sanitizeAgreement(agreement, prop, tenant);
+    });
   }
 
   /**
@@ -504,10 +546,11 @@ export class AgreementService {
       throw new AgreementNotFoundError();
     }
 
-    const agreement = await AgreementModel.findOne({
-      _id: new Types.ObjectId(agreementId),
-      isDeleted: { $ne: true },
-    });
+    return withRequiredTransaction(async (session) => {
+      const agreement = await AgreementModel.findOne({
+        _id: new Types.ObjectId(agreementId),
+        isDeleted: { $ne: true },
+      }).session(session);
 
     if (!agreement) {
       throw new AgreementNotFoundError();
@@ -553,14 +596,31 @@ export class AgreementService {
     agreement.terminationReason = dto.reason;
     agreement.terminatedAt = new Date();
     agreement.terminatedBy = new Types.ObjectId(userContext.internalUserId);
-    await agreement.save();
+    await agreement.save({ session });
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'AGREEMENT_UPDATED',
+        entityType: 'Agreement',
+        entityId: agreement._id.toString(),
+        scope: agreement.propertyId.toString(),
+        after: {
+          status: agreement.status,
+          endDate: agreement.endDate,
+        },
+      },
+      session
+    );
 
     const [prop, tenant] = await Promise.all([
-      PropertyModel.findById(agreement.propertyId).select('_id name slug city locality address').lean(),
-      TenantModel.findById(agreement.tenantId).select('_id profileSnapshot status').lean(),
+      PropertyModel.findById(agreement.propertyId).select('_id name slug city locality address').session(session).lean(),
+      TenantModel.findById(agreement.tenantId).select('_id profileSnapshot status').session(session).lean(),
     ]);
 
     return this.sanitizeAgreement(agreement, prop, tenant);
+    });
   }
 
   /**
@@ -635,10 +695,11 @@ export class AgreementService {
       throw new AgreementNotFoundError();
     }
 
-    const agreement = await AgreementModel.findOne({
-      _id: new Types.ObjectId(agreementId),
-      isDeleted: { $ne: true },
-    });
+    return withRequiredTransaction(async (session) => {
+      const agreement = await AgreementModel.findOne({
+        _id: new Types.ObjectId(agreementId),
+        isDeleted: { $ne: true },
+      }).session(session);
 
     if (!agreement) {
       throw new AgreementNotFoundError();
@@ -702,6 +763,7 @@ export class AgreementService {
     ]);
 
     return this.sanitizeAgreement(agreement, prop, tenant);
+    });
   }
 
   /**

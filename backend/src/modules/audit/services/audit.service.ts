@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { AuditLogModel, IAuditLog } from '../../../database/models/audit/AuditLog';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
@@ -93,23 +93,35 @@ export class AuditService {
   /**
    * Record an audit event (append-only, SRS §13.3).
    */
-  public static async logEvent(input: CreateAuditLogInput): Promise<SanitizedAuditLog> {
-    const log = await AuditLogModel.create({
-      actorId: new Types.ObjectId(input.actorId),
-      activeRole: input.activeRole,
-      action: input.action.trim(),
-      entityType: input.entityType.trim(),
-      entityId: input.entityId.trim(),
-      scope: input.scope?.trim(),
-      reason: input.reason?.trim(),
-      before: this.redactSensitiveData(input.before),
-      after: this.redactSensitiveData(input.after),
-      ip: input.ip?.trim(),
-      userAgent: input.userAgent?.trim(),
-      requestId: input.requestId?.trim(),
-      occurredAt: input.occurredAt || new Date(),
-    });
+  public static async logEvent(
+    input: CreateAuditLogInput,
+    session?: ClientSession
+  ): Promise<SanitizedAuditLog> {
+    const created = await AuditLogModel.create(
+      [
+        {
+          actorId: new Types.ObjectId(input.actorId),
+          activeRole: input.activeRole,
+          action: input.action.trim(),
+          entityType: input.entityType.trim(),
+          entityId: input.entityId.trim(),
+          scope: input.scope?.trim(),
+          reason: input.reason?.trim(),
+          before: this.redactSensitiveData(input.before),
+          after: this.redactSensitiveData(input.after),
+          ip: input.ip?.trim(),
+          userAgent: input.userAgent?.trim(),
+          requestId: input.requestId?.trim(),
+          occurredAt: input.occurredAt || new Date(),
+        },
+      ],
+      session ? { session } : undefined
+    );
 
+    const log = Array.isArray(created) ? created[0] : created;
+    if (!log?._id) {
+      return log as unknown as SanitizedAuditLog;
+    }
     return this.sanitizeAuditLog(log);
   }
 

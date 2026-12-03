@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
 import {
   TenantModel,
   ITenant,
@@ -159,11 +161,17 @@ export class TenantService {
 
     const propObjId = new Types.ObjectId(dto.propertyId);
 
-    // 1. Validate property existence and scope
-    const property = await PropertyModel.findOne({
-      _id: propObjId,
-      isDeleted: { $ne: true },
-    }).lean();
+    const { tenant, property, userObjId, normalizedEmail } = await withRequiredTransaction(
+      async (session) => {
+        // 1. Validate property existence and scope
+        const property = await PropertyModel.findOne(
+          {
+            _id: propObjId,
+            isDeleted: { $ne: true },
+          },
+          null,
+          { session }
+        ).lean();
 
     if (!property) {
       throw new IneligiblePropertyError('Property not found.');
@@ -193,12 +201,16 @@ export class TenantService {
     const normalizedEmail = dto.profileSnapshot.email.trim().toLowerCase();
 
     // Prevent duplicate active or pending tenancies for the same email on this property
-    const duplicateActiveTenant = await TenantModel.findOne({
-      propertyId: propObjId,
-      'profileSnapshot.email': normalizedEmail,
-      status: { $in: ['active', 'pending'] },
-      isDeleted: { $ne: true },
-    });
+    const duplicateActiveTenant = await TenantModel.findOne(
+      {
+        propertyId: propObjId,
+        'profileSnapshot.email': normalizedEmail,
+        status: { $in: ['active', 'pending'] },
+        isDeleted: { $ne: true },
+      },
+      null,
+      { session }
+    );
 
     if (duplicateActiveTenant) {
       throw new DuplicateTenantError(
@@ -303,9 +315,31 @@ export class TenantService {
       isDeleted: false,
     });
 
-    await tenant.save();
+    await tenant.save({ session });
 
-    // 6. Dispatch Notifications
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'TENANT_CREATED',
+        entityType: 'Tenant',
+        entityId: tenant._id.toString(),
+        scope: propObjId.toString(),
+        after: {
+          propertyId: propObjId.toString(),
+          bookingId: bookingObjId?.toString(),
+          status: tenant.status,
+          invitationStatus: tenant.invitationStatus,
+        },
+      },
+      session
+    );
+
+    return { tenant, property, userObjId, normalizedEmail };
+      }
+    );
+
+    // 6. Dispatch Notifications post-commit (never before transaction commits)
     if (userObjId) {
       void NotificationService.notifyUser(
         userObjId,
@@ -314,7 +348,7 @@ export class TenantService {
         `You have been registered as a resident at ${property.name}. You can access your stay and documents from your workspace.`,
         'tenant',
         tenant._id
-      );
+      ).catch(() => {});
     } else {
       void NotificationService.notifyUser(
         userContext.internalUserId,
@@ -323,7 +357,7 @@ export class TenantService {
         `An invitation has been prepared for resident ${dto.profileSnapshot.fullName} (${normalizedEmail}) at ${property.name}.`,
         'tenant',
         tenant._id
-      );
+      ).catch(() => {});
     }
 
     return this.sanitizeTenant(tenant, property);
@@ -573,10 +607,11 @@ export class TenantService {
       throw new TenantNotFoundError();
     }
 
-    const tenant = await TenantModel.findOne({
-      _id: new Types.ObjectId(tenantId),
-      isDeleted: { $ne: true },
-    });
+    return withRequiredTransaction(async (session) => {
+      const tenant = await TenantModel.findOne({
+        _id: new Types.ObjectId(tenantId),
+        isDeleted: { $ne: true },
+      }).session(session);
 
     if (!tenant) {
       throw new TenantNotFoundError();
@@ -654,10 +689,32 @@ export class TenantService {
       tenant.actualMoveOutDate = dto.actualMoveOutDate ? new Date(dto.actualMoveOutDate) : undefined;
     }
 
-    await tenant.save();
+    await tenant.save({ session });
 
-    const property = await PropertyModel.findById(tenant.propertyId).select('_id name slug city locality address').lean();
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'TENANT_UPDATED',
+        entityType: 'Tenant',
+        entityId: tenant._id.toString(),
+        scope: tenant.propertyId.toString(),
+        after: {
+          status: tenant.status,
+          moveInDate: tenant.moveInDate,
+          expectedMoveOutDate: tenant.expectedMoveOutDate,
+          actualMoveOutDate: tenant.actualMoveOutDate,
+        },
+      },
+      session
+    );
+
+    const property = await PropertyModel.findById(tenant.propertyId)
+      .select('_id name slug city locality address')
+      .session(session)
+      .lean();
     return this.sanitizeTenant(tenant, property);
+    });
   }
 
   /**

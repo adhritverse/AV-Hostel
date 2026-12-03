@@ -1,4 +1,6 @@
 import { Types } from 'mongoose';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { AuditService } from '../../audit/services/audit.service';
 import {
   ManualPaymentModel,
   IManualPayment,
@@ -130,12 +132,14 @@ export class PaymentService {
       throw new PaymentNotFoundError('Invoice not found.');
     }
 
-    const invoice = await InvoiceModel.findOne({
-      _id: new Types.ObjectId(invoiceId),
-      isDeleted: { $ne: true },
-    })
-      .populate('propertyId', 'name slug city address ownerId')
-      .populate('tenantId', 'userId profileSnapshot status');
+    return withRequiredTransaction(async (session) => {
+      const invoice = await InvoiceModel.findOne({
+        _id: new Types.ObjectId(invoiceId),
+        isDeleted: { $ne: true },
+      })
+        .populate('propertyId', 'name slug city address ownerId')
+        .populate('tenantId', 'userId profileSnapshot status')
+        .session(session);
 
     if (!invoice) {
       throw new PaymentNotFoundError('Invoice not found.');
@@ -193,7 +197,7 @@ export class PaymentService {
       const existing = await ManualPaymentModel.findOne({
         idempotencyKey: dto.idempotencyKey,
         recordedBy: new Types.ObjectId(userContext.internalUserId),
-      });
+      }).session(session);
       if (existing) {
         return this.sanitizePayment(existing.toObject() as IManualPayment, undefined, invoice);
       }
@@ -204,35 +208,64 @@ export class PaymentService {
     // If Owner/Staff records -> 'submitted' (or can be auto-verified if owner explicitly records offline receipt)
     const initialStatus: PaymentStatus = 'submitted';
 
-    const payment = await ManualPaymentModel.create({
-      invoiceId: invoice._id,
-      tenantId: tenant._id,
-      propertyId: property._id,
-      amountMinor: dto.amountMinor,
-      mode: dto.mode,
-      reference: dto.reference,
-      proofAssetId: dto.proofAssetId,
-      proofUrl: dto.proofUrl,
-      status: initialStatus,
-      paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
-      notes: dto.notes,
-      idempotencyKey: dto.idempotencyKey,
-      recordedBy: new Types.ObjectId(userContext.internalUserId),
-    });
+    const [payment] = await ManualPaymentModel.create(
+      [
+        {
+          invoiceId: invoice._id,
+          tenantId: tenant._id,
+          propertyId: property._id,
+          amountMinor: dto.amountMinor,
+          mode: dto.mode,
+          reference: dto.reference,
+          proofAssetId: dto.proofAssetId,
+          proofUrl: dto.proofUrl,
+          status: initialStatus,
+          paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
+          notes: dto.notes,
+          idempotencyKey: dto.idempotencyKey,
+          recordedBy: new Types.ObjectId(userContext.internalUserId),
+        },
+      ],
+      { session }
+    );
 
     // Create append-only PaymentEvent
-    const event = await PaymentEventModel.create({
-      manualPaymentId: payment._id,
-      eventType: 'submitted',
-      actorId: new Types.ObjectId(userContext.internalUserId),
-      actorRole: userContext.activeRole,
-      fromStatus: undefined,
-      toStatus: initialStatus,
-      note: dto.notes || 'Payment claim submitted.',
-      occurredAt: new Date(),
-    });
+    const [event] = await PaymentEventModel.create(
+      [
+        {
+          manualPaymentId: payment._id,
+          eventType: 'submitted',
+          actorId: new Types.ObjectId(userContext.internalUserId),
+          actorRole: userContext.activeRole,
+          fromStatus: undefined,
+          toStatus: initialStatus,
+          note: dto.notes || 'Payment claim submitted.',
+          occurredAt: new Date(),
+        },
+      ],
+      { session }
+    );
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'PAYMENT_SUBMITTED',
+        entityType: 'ManualPayment',
+        entityId: payment._id.toString(),
+        scope: property._id.toString(),
+        after: {
+          invoiceId: invoice._id.toString(),
+          amountMinor: payment.amountMinor,
+          mode: payment.mode,
+          status: payment.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizePayment(payment.toObject() as IManualPayment, [event.toObject() as IPaymentEvent], invoice);
+    });
   }
 
   /**
@@ -252,9 +285,11 @@ export class PaymentService {
       throw new UnauthorizedPaymentActionError('Students/Tenants are not permitted to verify payments.');
     }
 
-    const payment = await ManualPaymentModel.findById(paymentId)
-      .populate('propertyId', 'name slug city address ownerId')
-      .populate('tenantId', 'userId profileSnapshot status');
+    return withRequiredTransaction(async (session) => {
+      const payment = await ManualPaymentModel.findById(paymentId)
+        .populate('propertyId', 'name slug city address ownerId')
+        .populate('tenantId', 'userId profileSnapshot status')
+        .session(session);
 
     if (!payment) {
       throw new PaymentNotFoundError('Payment record not found.');
@@ -295,7 +330,7 @@ export class PaymentService {
 
     if (dto.action === 'verify') {
       // Load invoice to update balance atomically
-      const invoice = await InvoiceModel.findById(payment.invoiceId);
+      const invoice = await InvoiceModel.findById(payment.invoiceId).session(session);
       if (!invoice) {
         throw new Error('Associated invoice not found.');
       }
@@ -310,9 +345,11 @@ export class PaymentService {
       payment.verifiedBy = actorId;
       payment.verifiedAt = new Date();
       payment.verificationNote = dto.verificationNote;
-      await payment.save();
+      await payment.save({ session });
 
       // Update invoice balance and status
+      const prevInvoiceBalance = invoice.balanceMinor;
+      const prevInvoiceStatus = invoice.status;
       invoice.balanceMinor = Math.max(0, invoice.balanceMinor - payment.amountMinor);
       if (invoice.balanceMinor === 0) {
         invoice.status = 'paid';
@@ -321,18 +358,46 @@ export class PaymentService {
         invoice.status = 'partially_paid';
       }
       invoice.updatedBy = actorId;
-      await invoice.save();
+      await invoice.save({ session });
 
-      const event = await PaymentEventModel.create({
-        manualPaymentId: payment._id,
-        eventType: 'verified',
-        actorId,
-        actorRole: userContext.activeRole,
-        fromStatus,
-        toStatus: 'verified',
-        note: dto.verificationNote || 'Payment manually verified.',
-        occurredAt: new Date(),
-      });
+      const [event] = await PaymentEventModel.create(
+        [
+          {
+            manualPaymentId: payment._id,
+            eventType: 'verified',
+            actorId,
+            actorRole: userContext.activeRole,
+            fromStatus,
+            toStatus: 'verified',
+            note: dto.verificationNote || 'Payment manually verified.',
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+
+      await AuditService.logEvent(
+        {
+          actorId: userContext.internalUserId,
+          activeRole: userContext.activeRole,
+          action: 'PAYMENT_VERIFIED',
+          entityType: 'ManualPayment',
+          entityId: payment._id.toString(),
+          scope: property._id.toString(),
+          reason: dto.verificationNote,
+          before: {
+            status: fromStatus,
+            invoiceBalanceMinor: prevInvoiceBalance,
+            invoiceStatus: prevInvoiceStatus,
+          },
+          after: {
+            status: 'verified',
+            invoiceBalanceMinor: invoice.balanceMinor,
+            invoiceStatus: invoice.status,
+          },
+        },
+        session
+      );
 
       return this.sanitizePayment(payment.toObject() as IManualPayment, [event.toObject() as IPaymentEvent], invoice);
     } else {
@@ -341,21 +406,42 @@ export class PaymentService {
       payment.rejectedBy = actorId;
       payment.rejectedAt = new Date();
       payment.rejectionReason = dto.rejectionReason;
-      await payment.save();
+      await payment.save({ session });
 
-      const event = await PaymentEventModel.create({
-        manualPaymentId: payment._id,
-        eventType: 'rejected',
-        actorId,
-        actorRole: userContext.activeRole,
-        fromStatus,
-        toStatus: 'rejected',
-        note: dto.rejectionReason || 'Payment rejected.',
-        occurredAt: new Date(),
-      });
+      const [event] = await PaymentEventModel.create(
+        [
+          {
+            manualPaymentId: payment._id,
+            eventType: 'rejected',
+            actorId,
+            actorRole: userContext.activeRole,
+            fromStatus,
+            toStatus: 'rejected',
+            note: dto.rejectionReason || 'Payment rejected.',
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+
+      await AuditService.logEvent(
+        {
+          actorId: userContext.internalUserId,
+          activeRole: userContext.activeRole,
+          action: 'PAYMENT_REJECTED',
+          entityType: 'ManualPayment',
+          entityId: payment._id.toString(),
+          scope: property._id.toString(),
+          reason: dto.rejectionReason,
+          before: { status: fromStatus },
+          after: { status: 'rejected' },
+        },
+        session
+      );
 
       return this.sanitizePayment(payment.toObject() as IManualPayment, [event.toObject() as IPaymentEvent]);
     }
+    });
   }
 
   /**
@@ -374,8 +460,10 @@ export class PaymentService {
       throw new UnauthorizedPaymentActionError('Students/Tenants are not permitted to reverse payments.');
     }
 
-    const payment = await ManualPaymentModel.findById(paymentId)
-      .populate('propertyId', 'name slug city address ownerId');
+    return withRequiredTransaction(async (session) => {
+      const payment = await ManualPaymentModel.findById(paymentId)
+        .populate('propertyId', 'name slug city address ownerId')
+        .session(session);
 
     if (!payment) {
       throw new PaymentNotFoundError('Payment record not found.');
@@ -409,16 +497,19 @@ export class PaymentService {
     const actorId = new Types.ObjectId(userContext.internalUserId);
 
     // Revert invoice balance credit
-    const invoice = await InvoiceModel.findById(payment.invoiceId);
+    const invoice = await InvoiceModel.findById(payment.invoiceId).session(session);
     if (!invoice) {
       throw new Error('Associated invoice not found.');
     }
+
+    const prevInvoiceBalance = invoice.balanceMinor;
+    const prevInvoiceStatus = invoice.status;
 
     payment.status = 'reversed';
     payment.reversedBy = actorId;
     payment.reversedAt = new Date();
     payment.reversalReason = dto.reversalReason;
-    await payment.save();
+    await payment.save({ session });
 
     invoice.balanceMinor += payment.amountMinor;
     if (invoice.balanceMinor === invoice.totalMinor) {
@@ -427,20 +518,49 @@ export class PaymentService {
       invoice.status = 'partially_paid';
     }
     invoice.updatedBy = actorId;
-    await invoice.save();
+    await invoice.save({ session });
 
-    const event = await PaymentEventModel.create({
-      manualPaymentId: payment._id,
-      eventType: 'reversed',
-      actorId,
-      actorRole: userContext.activeRole,
-      fromStatus,
-      toStatus: 'reversed',
-      note: dto.reversalReason,
-      occurredAt: new Date(),
-    });
+    const [event] = await PaymentEventModel.create(
+      [
+        {
+          manualPaymentId: payment._id,
+          eventType: 'reversed',
+          actorId,
+          actorRole: userContext.activeRole,
+          fromStatus,
+          toStatus: 'reversed',
+          note: dto.reversalReason,
+          occurredAt: new Date(),
+        },
+      ],
+      { session }
+    );
+
+    await AuditService.logEvent(
+      {
+        actorId: userContext.internalUserId,
+        activeRole: userContext.activeRole,
+        action: 'PAYMENT_REVERSED',
+        entityType: 'ManualPayment',
+        entityId: payment._id.toString(),
+        scope: property._id.toString(),
+        reason: dto.reversalReason,
+        before: {
+          status: fromStatus,
+          invoiceBalanceMinor: prevInvoiceBalance,
+          invoiceStatus: prevInvoiceStatus,
+        },
+        after: {
+          status: 'reversed',
+          invoiceBalanceMinor: invoice.balanceMinor,
+          invoiceStatus: invoice.status,
+        },
+      },
+      session
+    );
 
     return this.sanitizePayment(payment.toObject() as IManualPayment, [event.toObject() as IPaymentEvent], invoice);
+    });
   }
 
   /**
