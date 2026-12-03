@@ -18,7 +18,7 @@
     "db:seed:demo": "tsx src/database/seed/index.ts",
     "db:seed:reset": "tsx src/database/seed/reset.ts",
     "db:seed:module": "tsx src/database/seed/index.ts",
-    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+    "test": "node --import tsx --test --test-concurrency=1 \"tests/**/*.test.ts\""
   },
   "keywords": [],
   "author": "",

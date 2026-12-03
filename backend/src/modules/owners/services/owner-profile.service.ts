@@ -9,6 +9,7 @@ import { UserRoleAssignmentModel, RoleModel } from '../../../database/models/acc
 import { UserModel } from '../../../database/models/users/User';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { CityModel } from '../../../database/models/cities/City';
 import { withTransaction, withRequiredTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
@@ -658,6 +659,18 @@ export class OwnerProfileService {
       await AuditLogModel.create(auditEntries, { session, ordered: true });
       return updated;
     });
+
+    // Notify Hostel Owner post-commit of KYC review decision
+    void NotificationService.notifyUser(
+      updatedProfile.userId,
+      'system',
+      newStatus === 'verified' ? 'Owner KYC Verified' : 'Owner KYC Rejected',
+      newStatus === 'verified'
+        ? 'Your Hostel Owner KYC profile has been verified.'
+        : `Your Hostel Owner KYC submission was rejected${reason ? `: ${reason}` : '.'}`,
+      'owner_profile',
+      updatedProfile._id
+    );
 
     return sanitizeOwnerProfile(updatedProfile);
   }

@@ -182,7 +182,23 @@ export class AllocationService {
       throw new BedUnavailableError("Selected bed does not belong to the tenant's property.");
     }
 
-    if (bed.status !== 'available') {
+    let expectedBedStatus: 'available' | 'booked' = 'available';
+    if (bed.status === 'booked') {
+      const matchingConfirmedBooking = tenant.bookingId
+        ? await BookingModel.findOne({
+            _id: tenant.bookingId,
+            bedId: bedObjId,
+            status: 'confirmed',
+            isDeleted: { $ne: true },
+          }).lean()
+        : null;
+      if (!matchingConfirmedBooking) {
+        throw new BedUnavailableError(
+          `Selected bed is currently '${bed.status}'. Only 'available' beds can be allocated.`
+        );
+      }
+      expectedBedStatus = 'booked';
+    } else if (bed.status !== 'available') {
       throw new BedUnavailableError(
         `Selected bed is currently '${bed.status}'. Only 'available' beds can be allocated.`
       );
@@ -217,7 +233,7 @@ export class AllocationService {
 
       // Atomically verify and claim the bed status to 'occupied'
       const updatedBed = await BedModel.findOneAndUpdate(
-        { _id: bedObjId, status: 'available', isDeleted: { $ne: true } },
+        { _id: bedObjId, status: expectedBedStatus, isDeleted: { $ne: true } },
         { status: 'occupied' },
         { session, returnDocument: 'after' }
       );

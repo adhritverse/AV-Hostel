@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { PropertyModel, IProperty } from '../../../database/models/properties/Property';
 import { OwnerProfileModel, IOwnerProfile } from '../../../database/models/owners/OwnerProfile';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { NotificationService } from '../../notifications/services/notification.service';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { sanitizeProperty, OwnerKycNotVerifiedError } from '../../properties/services/property.service';
@@ -580,6 +581,22 @@ export class VerificationOperationsService {
     const ownerProfileDoc = await OwnerProfileModel.findOne({
       userId: property.ownerId,
     });
+
+    // Notify property owner post-commit of verification decision
+    const decisionTitle =
+      dto.decision === 'approve'
+        ? 'Property Verification Approved'
+        : dto.decision === 'reject'
+        ? 'Property Verification Rejected'
+        : 'Property Verification: Changes Requested';
+    void NotificationService.notifyUser(
+      property.ownerId,
+      'system',
+      decisionTitle,
+      `Your property "${property.name}" verification status is now ${targetStatus}${decisionReason ? `: ${decisionReason}` : '.'}`,
+      'property',
+      property._id
+    );
 
     const sanitizedProp = sanitizeProperty(property);
     return {

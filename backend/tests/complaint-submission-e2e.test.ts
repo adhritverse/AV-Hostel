@@ -1,11 +1,13 @@
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { apiRouter } from '../src/routes';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { ComplaintModel } from '../src/database/models/operations/Complaint';
 import { ComplaintEventModel } from '../src/database/models/operations/ComplaintEvent';
+import { AuditLogModel } from '../src/database/models/audit/AuditLog';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import { MaintenanceTaskModel } from '../src/database/models/operations/MaintenanceTask';
 import { PropertyModel } from '../src/database/models/properties/Property';
 import { TenantModel } from '../src/database/models/tenants/Tenant';
@@ -24,6 +26,16 @@ import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types'
 import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
 
 describe('Complaint Form Validation, Persistence & End-to-End Integration', () => {
+  before(() => {
+    setRequiredTransactionRunnerForTesting(async (op) =>
+      op(undefined as unknown as ClientSession)
+    );
+  });
+
+  after(() => {
+    setRequiredTransactionRunnerForTesting(null);
+  });
+
   const studentUserId = new Types.ObjectId('507f1f77bcf86cd799439011').toString();
   const ownerUserId = new Types.ObjectId('609b1f77bcf86cd799439022').toString();
   const wardenUserId = new Types.ObjectId('609b1f77bcf86cd799439088').toString();
@@ -428,6 +440,7 @@ describe('Complaint Form Validation, Persistence & End-to-End Integration', () =
       const origComplaintCount = ComplaintModel.countDocuments;
       const origEventCreate = ComplaintEventModel.create;
       const origEventFind = ComplaintEventModel.find;
+      const origAuditCreate = AuditLogModel.create;
       const origRoleAssignFind = UserRoleAssignmentModel.find;
       const origNotifyUser = NotificationService.notifyUser;
 
@@ -570,13 +583,17 @@ describe('Complaint Form Validation, Persistence & End-to-End Integration', () =
         };
 
         (ComplaintEventModel as any).create = async (data: any) => {
-          const ev = { ...data, _id: new Types.ObjectId() };
+          const item = Array.isArray(data) ? data[0] : data;
+          const ev = { ...item, _id: new Types.ObjectId() };
           storedEvents.push(ev);
-          return {
+          const result = {
             ...ev,
             toObject: () => ev,
           };
+          return Array.isArray(data) ? [result] : result;
         };
+
+        (AuditLogModel as any).create = async () => [{}];
 
         (ComplaintEventModel as any).find = (query: any) => ({
           sort: () => ({
@@ -735,6 +752,7 @@ describe('Complaint Form Validation, Persistence & End-to-End Integration', () =
         ComplaintModel.countDocuments = origComplaintCount;
         ComplaintEventModel.create = origEventCreate;
         ComplaintEventModel.find = origEventFind;
+        AuditLogModel.create = origAuditCreate;
         UserRoleAssignmentModel.find = origRoleAssignFind;
         NotificationService.notifyUser = origNotifyUser;
       }

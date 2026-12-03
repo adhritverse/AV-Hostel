@@ -13,9 +13,13 @@ import { AllocationModel } from '../../../database/models/tenants/Allocation';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { RoomModel } from '../../../database/models/inventory/Room';
 import { UserModel } from '../../../database/models/users/User';
+import { RoleModel, IRole } from '../../../database/models/access-control/Role';
 import { UserRoleAssignmentModel } from '../../../database/models/access-control/UserRoleAssignment';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { NotificationService } from '../../notifications/services/notification.service';
 import { TenantService } from '../../tenants/services/tenant.service';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
 import {
   SanitizedComplaint,
@@ -849,10 +853,60 @@ export class ComplaintService {
       }
     }
 
-    // Assignment
+    // Assignment: validate target assignee is active and authorized for this property
+    let newlyAssignedUserId: string | undefined;
     if (dto.assignedTo) {
+      if (!Types.ObjectId.isValid(dto.assignedTo)) {
+        throw new UnauthorizedComplaintActionError('Invalid staff assignee user ID.');
+      }
+      const assigneeUser = await UserModel.findById(dto.assignedTo).select('status').lean();
+      if (!assigneeUser || assigneeUser.status !== 'active') {
+        throw new UnauthorizedComplaintActionError(
+          'Complaints can only be assigned to active user accounts.'
+        );
+      }
+
+      const isPropertyOwner = property && property.ownerId.toString() === dto.assignedTo;
+      let isAuthorizedStaff = Boolean(isPropertyOwner);
+
+      if (!isAuthorizedStaff) {
+        const assigneeAssignment = await UserRoleAssignmentModel.findOne({
+          userId: new Types.ObjectId(dto.assignedTo),
+          isActive: true,
+        })
+          .populate<{ roleId: IRole }>('roleId')
+          .lean();
+        const assigneeRole = (assigneeAssignment?.roleId as unknown as IRole | undefined)?.key;
+        const assigneeScopeIds = assigneeAssignment?.scopeIds || [];
+
+        const targetPropertyId = (property?._id || complaint.propertyId).toString();
+        if (assigneeRole === ROLE_KEYS.SUPER_ADMIN) {
+          isAuthorizedStaff = true;
+        } else if (
+          assigneeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN &&
+          assigneeScopeIds.includes(targetPropertyId)
+        ) {
+          isAuthorizedStaff = true;
+        } else if (
+          assigneeRole === ROLE_KEYS.PLATFORM_MANAGER &&
+          property &&
+          (assigneeAssignment?.scopeType === 'assigned_property'
+            ? assigneeScopeIds.includes(targetPropertyId)
+            : isCityInAssignedScope(property.city, assigneeScopeIds))
+        ) {
+          isAuthorizedStaff = true;
+        }
+      }
+
+      if (!isAuthorizedStaff) {
+        throw new UnauthorizedComplaintActionError(
+          'Target user is not authorized staff for this property.'
+        );
+      }
+
       complaint.assignedTo = new Types.ObjectId(dto.assignedTo);
       complaint.assignedAt = new Date();
+      newlyAssignedUserId = dto.assignedTo;
       if (complaint.status === 'open') {
         complaint.status = 'assigned';
         toStatus = 'assigned';
@@ -867,9 +921,6 @@ export class ComplaintService {
       complaint.resolutionNotes = dto.resolutionNotes.trim();
     }
 
-    await complaint.save();
-
-    // Append event
     const eventType =
       toStatus === 'open' && (fromStatus === 'resolved' || fromStatus === 'closed')
         ? 'reopened'
@@ -883,22 +934,50 @@ export class ComplaintService {
         ? 'status_changed'
         : 'note_added';
 
-    await ComplaintEventModel.create({
-      complaintId: complaint._id,
-      fromStatus,
-      toStatus,
-      eventType,
-      actorId,
-      actorRole: userContext.activeRole,
-      note: dto.note || dto.reopenReason || dto.resolutionNotes || `Status updated to ${toStatus}.`,
-      occurredAt: new Date(),
+    const now = new Date();
+    await withRequiredTransaction(async (session) => {
+      await complaint.save({ session });
+
+      await ComplaintEventModel.create(
+        [
+          {
+            complaintId: complaint._id,
+            fromStatus,
+            toStatus,
+            eventType,
+            actorId,
+            actorRole: userContext.activeRole,
+            note: dto.note || dto.reopenReason || dto.resolutionNotes || `Status updated to ${toStatus}.`,
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId,
+            activeRole: userContext.activeRole,
+            action: `complaint.${eventType}`,
+            entityType: 'complaint',
+            entityId: complaint._id.toString(),
+            scope: complaint.propertyId.toString(),
+            reason: dto.note || dto.reopenReason || dto.resolutionNotes || `Status updated to ${toStatus}.`,
+            before: { status: fromStatus },
+            after: { status: toStatus, assignedTo: complaint.assignedTo?.toString() },
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
     });
 
     const events = await ComplaintEventModel.find({ complaintId: complaint._id })
       .sort({ occurredAt: 1 })
       .lean();
 
-    // Notify student or owner on status transition (non-blocking)
+    // Notify student, owner, and assignee post-commit (non-blocking)
     if (fromStatus !== toStatus) {
       const residentUserId = tenant?.userId?.toString() || complaint.createdBy?.toString();
       if (!isStudentTenant && residentUserId && residentUserId !== userContext.internalUserId) {
@@ -920,6 +999,17 @@ export class ComplaintService {
           complaint._id
         );
       }
+    }
+
+    if (newlyAssignedUserId && newlyAssignedUserId !== userContext.internalUserId) {
+      void NotificationService.notifyUser(
+        newlyAssignedUserId,
+        'complaint',
+        `Complaint ${complaint.complaintNumber} Assigned`,
+        `You have been assigned complaint "${complaint.title}".`,
+        'complaint',
+        complaint._id
+      );
     }
 
     return this.sanitizeComplaint(

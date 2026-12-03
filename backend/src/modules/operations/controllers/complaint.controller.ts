@@ -14,6 +14,7 @@ import {
   ComplaintQueryDto,
 } from '../validation/complaint.validation';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { TransactionRequiredError } from '../../../database/transaction';
 
 export class ComplaintController {
   /**
@@ -171,6 +172,11 @@ export class ComplaintController {
 
       if (error instanceof InvalidComplaintStateError) {
         sendError(res, 'INVALID_COMPLAINT_STATE', error.message, 400);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 
