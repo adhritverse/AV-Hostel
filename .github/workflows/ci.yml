@@ -15,16 +15,6 @@ jobs:
   backend-ci:
     name: Backend CI (Test & Build)
     runs-on: ubuntu-latest
-    services:
-      mongodb:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })' || mongo --eval 'db.runCommand({ ping: 1 })'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -43,6 +33,12 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
+      - name: Start MongoDB 7.0 Replica Set
+        uses: supercharge/mongodb-github-action@1.12.0
+        with:
+          mongodb-version: '7.0'
+          mongodb-replica-set: rs0
+
       - name: TypeScript Typecheck
         run: npm run typecheck
 
@@ -50,7 +46,7 @@ jobs:
         run: npm test
         env:
           NODE_ENV: test
-          MONGODB_URI: mongodb://127.0.0.1:27017/av-hostel-test
+          MONGODB_URI: mongodb://127.0.0.1:27017/av-hostel-test?replicaSet=rs0
           CLERK_SECRET_KEY: ""
           CLERK_PUBLISHABLE_KEY: ""
           CLOUDINARY_CLOUD_NAME: test-cloud
