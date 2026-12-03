@@ -179,7 +179,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       buildingId: building._id,
       floorId: floor._id,
       roomId: room._id,
-      bedLabel: 'A1',
+      bedCode: 'A1',
       rentAmountMinor: 500000,
       depositAmountMinor: 500000,
       status: 'available',
