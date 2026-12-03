@@ -655,7 +655,7 @@ export class OwnerProfileService {
         });
       }
 
-      await AuditLogModel.create(auditEntries, { session });
+      await AuditLogModel.create(auditEntries, { session, ordered: true });
       return updated;
     });
 
