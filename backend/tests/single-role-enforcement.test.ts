@@ -247,6 +247,7 @@ describe('Enforce Strict Single Role Per User (One User = One Role)', () => {
     const origAssignmentDeleteMany = UserRoleAssignmentModel.deleteMany;
     const origGrantDeleteMany = PermissionGrantModel.deleteMany;
     const origSyncIndexes = UserRoleAssignmentModel.syncIndexes;
+    const origAuditCreate = AuditLogModel.create;
 
     try {
       UserModel.find = (() => ({
@@ -271,6 +272,8 @@ describe('Enforce Strict Single Role Per User (One User = One Role)', () => {
 
       PermissionGrantModel.deleteMany = (async () => ({ acknowledged: true, deletedCount: 0 })) as any;
       UserRoleAssignmentModel.syncIndexes = (async () => ({})) as any;
+      AuditLogModel.create = (async (docs: any) => docs) as any;
+      setRequiredTransactionRunnerForTesting(async (op) => op({} as any));
 
       const report = await migrateToSingleRolePerUser();
 
@@ -286,6 +289,8 @@ describe('Enforce Strict Single Role Per User (One User = One Role)', () => {
       UserRoleAssignmentModel.deleteMany = origAssignmentDeleteMany;
       PermissionGrantModel.deleteMany = origGrantDeleteMany;
       UserRoleAssignmentModel.syncIndexes = origSyncIndexes;
+      AuditLogModel.create = origAuditCreate;
+      setRequiredTransactionRunnerForTesting(null);
     }
   });
 
