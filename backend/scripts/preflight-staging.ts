@@ -83,7 +83,7 @@ export function evaluateStaticPreflight(
     });
   }
 
-  // 3. MongoDB URI format check (without exposing URI)
+  // 3. MongoDB URI format & pre-connect database-name safety check (without exposing URI)
   const mongoUri = (env.MONGODB_URI || '').trim();
   if (!mongoUri || (!mongoUri.startsWith('mongodb://') && !mongoUri.startsWith('mongodb+srv://'))) {
     checks.push({
@@ -97,6 +97,35 @@ export function evaluateStaticPreflight(
       status: 'pass',
       detail: 'MONGODB_URI scheme is valid.',
     });
+
+    try {
+      const parsedUri = new URL(mongoUri);
+      const uriDbName = parsedUri.pathname.replace(/^\/+/, '').split('/')[0] || '';
+      if (
+        uriDbName.toLowerCase().includes('prod') ||
+        uriDbName.toLowerCase().includes('production')
+      ) {
+        checks.push({
+          name: 'mongodb_uri_isolation',
+          status: 'fail',
+          detail: `MONGODB_URI target database '${uriDbName}' appears to be production. Refusing to connect.`,
+        });
+      } else {
+        checks.push({
+          name: 'mongodb_uri_isolation',
+          status: 'pass',
+          detail: uriDbName
+            ? `MONGODB_URI target database '${uriDbName}' is non-production.`
+            : 'MONGODB_URI has no production database name.',
+        });
+      }
+    } catch {
+      checks.push({
+        name: 'mongodb_uri_isolation',
+        status: 'fail',
+        detail: 'MONGODB_URI could not be parsed safely.',
+      });
+    }
   }
 
   // 4. Clerk staging vs production key separation check (fail closed if missing or live)
@@ -202,8 +231,20 @@ export async function runStagingPreflight(deps: PreflightDeps = {}): Promise<Pre
     });
 
   const checks: PreflightCheckResult[] = evaluateStaticPreflight(env, allowedOrigins);
+  const environment = (env.NODE_ENV || config.nodeEnv || 'development').trim();
 
+  // Fail fast: never attempt any external connection if mandatory static safety checks fail
+  if (checks.some((c) => c.status === 'fail')) {
+    return {
+      ok: false,
+      environment,
+      checks,
+    };
+  }
+
+  let connectAttempted = false;
   try {
+    connectAttempted = true;
     await connect();
     const dbHealth = getHealth();
     const dbName = getDbName();
@@ -244,13 +285,15 @@ export async function runStagingPreflight(deps: PreflightDeps = {}): Promise<Pre
       detail: `MongoDB connection/check failed: ${redactSensitive(rawMsg)}`,
     });
   } finally {
-    await disconnect().catch(() => undefined);
+    if (connectAttempted) {
+      await disconnect().catch(() => undefined);
+    }
   }
 
   const ok = checks.every((c) => c.status !== 'fail');
   return {
     ok,
-    environment: (env.NODE_ENV || config.nodeEnv || 'development').trim(),
+    environment,
     checks,
   };
 }
