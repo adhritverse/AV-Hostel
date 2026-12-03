@@ -85,6 +85,13 @@ export class DelegationConflictError extends Error {
   }
 }
 
+class InvitationExpiredError extends Error {
+  constructor(message = 'Invitation has expired and cannot be accepted.') {
+    super(message);
+    this.name = 'InvitationExpiredError';
+  }
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -192,17 +199,13 @@ export class DelegationService {
         { roleAssignmentId: { $in: oldIds } },
         { session: params.session }
       );
-      await UserRoleAssignmentModel.deleteMany(
-        { userId: params.targetUserId },
-        { session: params.session }
-      );
     }
 
     const targetRole = await this.ensureRoleDocument(params.roleKey, params.session);
-    await UserRoleAssignmentModel.create(
-      [
-        {
-          userId: params.targetUserId,
+    await UserRoleAssignmentModel.findOneAndUpdate(
+      { userId: params.targetUserId },
+      {
+        $set: {
           roleId: targetRole._id,
           scopeType: params.scopeType,
           scopeIds: Array.from(new Set(params.scopeIds)),
@@ -211,8 +214,8 @@ export class DelegationService {
             ? new Types.ObjectId(params.assignedByUserId)
             : undefined,
         },
-      ],
-      { session: params.session }
+      },
+      { upsert: true, session: params.session, returnDocument: 'after' }
     );
 
     return { previousRoleKey, previousScopeIds };
@@ -1610,6 +1613,25 @@ export class DelegationService {
           `Property '${prop.name}' is located in ${prop.city}, which does not match selected city '${canonicalCity}'.`
         );
       }
+      if (prop.ownerId && prop.ownerId.toString() !== pmContext.internalUserId) {
+        const ownerRole = await RoleModel.findOne({ key: ROLE_KEYS.HOSTEL_OWNER }).lean();
+        if (ownerRole) {
+          const activeOwnerAssignment = await UserRoleAssignmentModel.findOne({
+            userId: prop.ownerId,
+            roleId: ownerRole._id,
+            isActive: true,
+          }).lean();
+          if (activeOwnerAssignment) {
+            const currentOwner = await UserModel.findById(prop.ownerId).select('normalizedEmail email').lean();
+            const currentOwnerEmail = currentOwner?.normalizedEmail || currentOwner?.email;
+            if (!currentOwnerEmail || currentOwnerEmail !== normalized) {
+              throw new DelegationConflictError(
+                `Property '${prop.name}' is already owned by another active Hostel Owner and cannot be reassigned without explicit authorization.`
+              );
+            }
+          }
+        }
+      }
     }
 
     const clerkInv = await ClerkInvitationService.createInvitation({
@@ -2088,7 +2110,49 @@ export class DelegationService {
   }
 
   /**
-   * Atomically accept a pending invitation for a verified user identity inside a transaction.
+   * Persist expired status outside any aborted role-granting transaction.
+   */
+  private static async persistExpiredStatusOutsideTransaction(
+    invitationId: Types.ObjectId | string,
+    reason = 'Invitation has expired and cannot be accepted.'
+  ): Promise<void> {
+    await DelegationInvitationModel.updateOne(
+      {
+        _id: invitationId,
+        status: { $in: ['pending', 'failed'] },
+      },
+      {
+        $set: {
+          status: 'expired',
+          lastError: reason,
+        },
+      }
+    );
+  }
+
+  /**
+   * Persist transient failure state outside any aborted transaction so recovery/retry can inspect it.
+   */
+  private static async persistFailedStatusOutsideTransaction(
+    invitationId: Types.ObjectId | string,
+    errorMessage: string
+  ): Promise<void> {
+    await DelegationInvitationModel.updateOne(
+      {
+        _id: invitationId,
+        status: { $in: ['pending', 'failed'] },
+      },
+      {
+        $set: {
+          status: 'failed',
+          lastError: errorMessage.slice(0, 500),
+        },
+      }
+    );
+  }
+
+  /**
+   * Atomically accept a pending/failed invitation for a verified user identity inside a transaction.
    */
   private static async acceptInvitationInTransaction(params: {
     invitation: IDelegationInvitation;
@@ -2106,9 +2170,8 @@ export class DelegationService {
       throw new DelegationForbiddenError(`Invitation is ${invitation.status} and cannot be accepted.`);
     }
     if (invitation.expiresAt < new Date()) {
-      invitation.status = 'expired';
-      await invitation.save({ session });
-      throw new DelegationForbiddenError('Invitation has expired and cannot be accepted.');
+      // Throw dedicated error so caller persists 'expired' outside the aborted transaction
+      throw new InvitationExpiredError('Invitation has expired and cannot be accepted.');
     }
     if (user.normalizedEmail !== invitation.normalizedEmail) {
       throw new DelegationForbiddenError(
@@ -2136,19 +2199,70 @@ export class DelegationService {
     }
 
     if (invitation.intendedRoleKey === 'hostel_owner') {
-      const boundPropIds: string[] = [];
+      const boundPropSet = new Set<string>();
       for (const propId of invitation.propertyIds || []) {
-        if (!Types.ObjectId.isValid(propId)) continue;
+        if (!Types.ObjectId.isValid(propId)) {
+          throw new DelegationScopeError(`Invalid property ID '${propId}' in Hostel Owner invitation.`);
+        }
         const prop = await PropertyModel.findOne({
           _id: propId,
           isDeleted: { $ne: true },
         }).session(session);
-        if (prop) {
-          prop.ownerId = user._id as Types.ObjectId;
-          await prop.save({ session });
-          boundPropIds.push(prop._id.toString());
+        if (!prop) {
+          throw new DelegationScopeError(
+            `Bound property '${propId}' no longer exists or has been deleted.`
+          );
         }
+        if (
+          invitation.city &&
+          normalizeCityKey(prop.city) !== normalizeCityKey(invitation.city)
+        ) {
+          throw new DelegationScopeError(
+            `Property '${prop.name}' (${prop.city}) is outside the invitation city scope (${invitation.city}).`
+          );
+        }
+        if (
+          prop.ownerId &&
+          prop.ownerId.toString() !== user._id.toString() &&
+          prop.ownerId.toString() !== invitation.invitedByUserId.toString()
+        ) {
+          const ownerRole = await RoleModel.findOne({ key: ROLE_KEYS.HOSTEL_OWNER })
+            .session(session)
+            .lean();
+          const currentOwnerIsHostelOwner = ownerRole
+            ? Boolean(
+                await UserRoleAssignmentModel.findOne({
+                  userId: prop.ownerId,
+                  roleId: ownerRole._id,
+                  isActive: true,
+                })
+                  .session(session)
+                  .lean()
+              )
+            : false;
+          if (currentOwnerIsHostelOwner) {
+            throw new DelegationForbiddenError(
+              `Property '${prop.name}' is already owned by another Hostel Owner and cannot be reassigned without explicit authorization.`
+            );
+          }
+        }
+        prop.ownerId = user._id as Types.ObjectId;
+        await prop.save({ session });
+        boundPropSet.add(prop._id.toString());
       }
+
+      // Include any existing non-deleted properties already owned by this user for scope consistency
+      const existingOwnedProps = await PropertyModel.find({
+        ownerId: user._id,
+        isDeleted: { $ne: true },
+      })
+        .select('_id')
+        .session(session)
+        .lean();
+      for (const ownedProp of existingOwnedProps) {
+        boundPropSet.add(ownedProp._id.toString());
+      }
+      const boundPropIds = Array.from(boundPropSet);
 
       const { previousRoleKey, previousScopeIds } = await this.replaceUserRoleAssignment({
         targetUserId: user._id as Types.ObjectId,
@@ -2161,23 +2275,29 @@ export class DelegationService {
 
       const existingProfile = await OwnerProfileModel.findOne({ userId: user._id }).session(session);
       if (!existingProfile) {
-        await OwnerProfileModel.create(
-          [
-            {
-              userId: user._id,
-              businessName: invitation.businessName || `${user.displayName} Hostels`,
-              contact: {
-                email: user.email,
-                phone: user.phone,
-                city: invitation.city,
-                cityId: invitation.cityId || null,
+        try {
+          await OwnerProfileModel.create(
+            [
+              {
+                userId: user._id,
+                businessName: invitation.businessName || `${user.displayName} Hostels`,
+                contact: {
+                  email: user.email,
+                  phone: user.phone,
+                  city: invitation.city,
+                  cityId: invitation.cityId || null,
+                },
+                verificationStatus: 'pending',
+                documentRefs: [],
               },
-              verificationStatus: 'pending',
-              documentRefs: [],
-            },
-          ],
-          { session }
-        );
+            ],
+            { session }
+          );
+        } catch (profileErr: any) {
+          if (profileErr?.code !== 11000) {
+            throw profileErr;
+          }
+        }
       }
 
       await this.recordAuditLog({
@@ -2192,6 +2312,7 @@ export class DelegationService {
           roleKey: ROLE_KEYS.HOSTEL_OWNER,
           city: invitation.city,
           scopeIds: boundPropIds,
+          boundPropertyIds: boundPropIds,
           invitationId: invitation._id.toString(),
           webhookEventId,
         },
@@ -2245,34 +2366,58 @@ export class DelegationService {
     invitation.status = 'accepted';
     invitation.acceptedAt = new Date();
     invitation.acceptedByUserId = user._id as Types.ObjectId;
+    invitation.lastError = undefined;
     if (webhookEventId) invitation.webhookEventId = webhookEventId;
     await invitation.save({ session });
   }
 
   /**
-   * Reconcile a verified user's pending invitation on authenticated login (fallback if webhook delayed).
+   * Reconcile a verified user's pending/failed invitation on authenticated login (fallback if webhook delayed).
    */
   public static async acceptPendingInvitationForVerifiedUser(user: IUser): Promise<boolean> {
     if (!user.normalizedEmail) return false;
     const pending = await DelegationInvitationModel.findOne({
       normalizedEmail: user.normalizedEmail,
-      status: 'pending',
-    });
+      status: { $in: ['pending', 'failed'] },
+    }).sort({ createdAt: -1 });
     if (!pending) return false;
 
-    await withRequiredTransaction(async (session) => {
-      const invDoc = await DelegationInvitationModel.findById(pending._id).session(session);
-      const userDoc = await UserModel.findById(user._id).session(session);
-      if (!invDoc || !userDoc || invDoc.status !== 'pending') return;
+    if (pending.expiresAt < new Date()) {
+      await this.persistExpiredStatusOutsideTransaction(pending._id);
+      return false;
+    }
 
-      await this.acceptInvitationInTransaction({
-        invitation: invDoc,
-        user: userDoc,
-        session,
+    let accepted = false;
+    try {
+      await withRequiredTransaction(async (session) => {
+        const invDoc = await DelegationInvitationModel.findById(pending._id).session(session);
+        const userDoc = await UserModel.findById(user._id).session(session);
+        if (!invDoc || !userDoc || (invDoc.status !== 'pending' && invDoc.status !== 'failed')) {
+          return;
+        }
+
+        await this.acceptInvitationInTransaction({
+          invitation: invDoc,
+          user: userDoc,
+          session,
+        });
+        accepted = true;
       });
-    });
+    } catch (error) {
+      if (error instanceof InvitationExpiredError) {
+        await this.persistExpiredStatusOutsideTransaction(pending._id, error.message);
+        return false;
+      }
+      if (!(error instanceof DelegationForbiddenError)) {
+        await this.persistFailedStatusOutsideTransaction(
+          pending._id,
+          error instanceof Error ? error.message : 'Activation failed'
+        );
+      }
+      throw error;
+    }
 
-    return true;
+    return accepted;
   }
 
   /**
@@ -2291,7 +2436,7 @@ export class DelegationService {
       if (!clerkInvId) return { handled: false, action: 'missing_invitation_id' };
 
       const updated = await DelegationInvitationModel.findOneAndUpdate(
-        { clerkInvitationId: clerkInvId, status: 'pending' },
+        { clerkInvitationId: clerkInvId, status: { $in: ['pending', 'failed'] } },
         { $set: { status: 'revoked', revokedAt: new Date() } }
       );
       return { handled: Boolean(updated), action: updated ? 'invitation_revoked' : 'ignored' };
@@ -2314,6 +2459,15 @@ export class DelegationService {
       if (existingInv.status === 'accepted') {
         return { handled: true, action: 'idempotent_already_accepted' };
       }
+      if (existingInv.status === 'revoked' || existingInv.status === 'expired') {
+        throw new DelegationForbiddenError(
+          `Invitation is ${existingInv.status} and cannot be accepted.`
+        );
+      }
+      if (existingInv.expiresAt < new Date()) {
+        await this.persistExpiredStatusOutsideTransaction(existingInv._id);
+        throw new DelegationForbiddenError('Invitation has expired and cannot be accepted.');
+      }
       if (existingInv.normalizedEmail !== normalized) {
         throw new DelegationForbiddenError('Webhook email does not match invited email.');
       }
@@ -2326,18 +2480,32 @@ export class DelegationService {
         return { handled: true, action: 'awaiting_user_creation' };
       }
 
-      await withRequiredTransaction(async (session) => {
-        const invDoc = await DelegationInvitationModel.findById(existingInv._id).session(session);
-        const userDoc = await UserModel.findById(existingUser._id).session(session);
-        if (!invDoc || !userDoc) return;
-        await this.acceptInvitationInTransaction({
-          invitation: invDoc,
-          user: userDoc,
-          webhookEventId: eventId,
-          session,
-          meta,
+      try {
+        await withRequiredTransaction(async (session) => {
+          const invDoc = await DelegationInvitationModel.findById(existingInv._id).session(session);
+          const userDoc = await UserModel.findById(existingUser._id).session(session);
+          if (!invDoc || !userDoc) return;
+          await this.acceptInvitationInTransaction({
+            invitation: invDoc,
+            user: userDoc,
+            webhookEventId: eventId,
+            session,
+            meta,
+          });
         });
-      });
+      } catch (error) {
+        if (error instanceof InvitationExpiredError) {
+          await this.persistExpiredStatusOutsideTransaction(existingInv._id, error.message);
+          throw new DelegationForbiddenError(error.message);
+        }
+        if (!(error instanceof DelegationForbiddenError)) {
+          await this.persistFailedStatusOutsideTransaction(
+            existingInv._id,
+            error instanceof Error ? error.message : 'Webhook activation failed'
+          );
+        }
+        throw error;
+      }
 
       return { handled: true, action: 'invitation_accepted' };
     }
@@ -2364,10 +2532,15 @@ export class DelegationService {
       const normalized = normalizeEmail(primaryEmailObj.email_address);
       const pendingInv = await DelegationInvitationModel.findOne({
         normalizedEmail: normalized,
-        status: 'pending',
-      });
+        status: { $in: ['pending', 'failed'] },
+      }).sort({ createdAt: -1 });
       if (!pendingInv) {
         return { handled: false, action: 'no_pending_invitation' };
+      }
+
+      if (pendingInv.expiresAt < new Date()) {
+        await this.persistExpiredStatusOutsideTransaction(pendingInv._id);
+        throw new DelegationForbiddenError('Invitation has expired and cannot be accepted.');
       }
 
       const displayName =
@@ -2375,39 +2548,65 @@ export class DelegationService {
         normalized.split('@')[0] ||
         'User';
 
-      await withRequiredTransaction(async (session) => {
-        const invDoc = await DelegationInvitationModel.findById(pendingInv._id).session(session);
-        if (!invDoc || invDoc.status === 'accepted') return;
+      try {
+        await withRequiredTransaction(async (session) => {
+          const invDoc = await DelegationInvitationModel.findById(pendingInv._id).session(session);
+          if (!invDoc || invDoc.status === 'accepted') return;
 
-        let user = await UserModel.findOne({
-          $or: [{ clerkUserId }, { normalizedEmail: normalized }],
-        }).session(session);
+          let user = await UserModel.findOne({
+            $or: [{ clerkUserId }, { normalizedEmail: normalized }],
+          }).session(session);
 
-        if (!user) {
-          const [createdUser] = await UserModel.create(
-            [
-              {
-                clerkUserId,
-                email: normalized,
-                normalizedEmail: normalized,
-                displayName,
-                status: 'active',
-                lastSeenAt: new Date(),
-              },
-            ],
-            { session }
-          );
-          user = createdUser;
-        }
+          if (user) {
+            const isPlaceholder = user.clerkUserId.startsWith('pending_clerk_');
+            if (!isPlaceholder && user.clerkUserId !== clerkUserId) {
+              throw new DelegationForbiddenError(
+                `Email "${normalized}" is already linked to a different Clerk identity.`
+              );
+            }
+            if (isPlaceholder) {
+              user.clerkUserId = clerkUserId;
+              user.normalizedEmail = normalized;
+              await user.save({ session });
+            }
+          } else {
+            const [createdUser] = await UserModel.create(
+              [
+                {
+                  clerkUserId,
+                  email: normalized,
+                  normalizedEmail: normalized,
+                  displayName,
+                  status: 'active',
+                  lastSeenAt: new Date(),
+                },
+              ],
+              { session }
+            );
+            user = createdUser;
+          }
 
-        await this.acceptInvitationInTransaction({
-          invitation: invDoc,
-          user,
-          webhookEventId: eventId,
-          session,
-          meta,
+          await this.acceptInvitationInTransaction({
+            invitation: invDoc,
+            user,
+            webhookEventId: eventId,
+            session,
+            meta,
+          });
         });
-      });
+      } catch (error) {
+        if (error instanceof InvitationExpiredError) {
+          await this.persistExpiredStatusOutsideTransaction(pendingInv._id, error.message);
+          throw new DelegationForbiddenError(error.message);
+        }
+        if (!(error instanceof DelegationForbiddenError)) {
+          await this.persistFailedStatusOutsideTransaction(
+            pendingInv._id,
+            error instanceof Error ? error.message : 'User creation activation failed'
+          );
+        }
+        throw error;
+      }
 
       return { handled: true, action: 'user_created_and_invitation_accepted' };
     }

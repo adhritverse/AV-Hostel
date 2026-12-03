@@ -37,3 +37,9 @@ meRouter.get('/workspaces', MeController.getWorkspaces);
  * Select and validate active workspace
  */
 meRouter.post('/active-workspace', validate({ body: setActiveWorkspaceSchema }), MeController.setActiveWorkspace);
+
+/**
+ * POST /api/v1/me/reconcile-invitation
+ * Retry/reconcile pending or failed delegation invitation for verified user
+ */
+meRouter.post('/reconcile-invitation', MeController.reconcileInvitation);

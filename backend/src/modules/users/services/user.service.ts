@@ -1,6 +1,11 @@
 import { UserModel, IUser } from '../models/User';
 import { normalizeEmail } from '../../../shared/email-normalization.utils';
-import { RoleModel, UserRoleAssignmentModel, IRole } from '../../access-control/models';
+import {
+  RoleModel,
+  UserRoleAssignmentModel,
+  DelegationInvitationModel,
+  IRole,
+} from '../../access-control/models';
 import {
   ROLE_KEYS,
   SYSTEM_ROLES,
@@ -107,13 +112,7 @@ export class UserService {
               (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
           }
           await existingByEmail.save();
-          if (claims?.email_verified === true) {
-            try {
-              await TenantService.reconcileUserTenancies(existingByEmail);
-            } catch (reconcileErr) {
-              console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
-            }
-          }
+          await this.reconcileVerifiedPostAuth(existingByEmail, claims);
           return existingByEmail;
         }
       }
@@ -140,6 +139,7 @@ export class UserService {
             $or: [{ clerkUserId }, { normalizedEmail }],
           });
           if (concurrentUser && concurrentUser.clerkUserId === clerkUserId) {
+            await this.reconcileVerifiedPostAuth(concurrentUser, claims);
             return concurrentUser;
           }
           throw new IdentityConflictError(
@@ -173,21 +173,35 @@ export class UserService {
       await user.save();
     }
 
-    if (claims?.email_verified === true) {
-      try {
-        await DelegationService.acceptPendingInvitationForVerifiedUser(user);
-      } catch (delegationErr) {
-        console.warn('[DELEGATION_RECONCILE] Non-fatal error reconciling invitation:', delegationErr);
-      }
-
-      try {
-        await TenantService.reconcileUserTenancies(user);
-      } catch (reconcileErr) {
-        console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
-      }
-    }
+    await this.reconcileVerifiedPostAuth(user, claims);
 
     return user;
+  }
+
+  /**
+   * Run post-authentication reconciliation for verified identities:
+   * 1. Accept any pending/failed delegation invitation (Hostel Owner / Warden).
+   * 2. Link any pending tenant records matching the verified email.
+   */
+  private static async reconcileVerifiedPostAuth(
+    user: IUser,
+    claims?: Record<string, unknown>
+  ): Promise<void> {
+    if (claims?.email_verified !== true) {
+      return;
+    }
+
+    try {
+      await DelegationService.acceptPendingInvitationForVerifiedUser(user);
+    } catch (delegationErr) {
+      console.warn('[DELEGATION_RECONCILE] Non-fatal error reconciling invitation:', delegationErr);
+    }
+
+    try {
+      await TenantService.reconcileUserTenancies(user);
+    } catch (reconcileErr) {
+      console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+    }
   }
 
   /**
@@ -244,12 +258,77 @@ export class UserService {
       }
     }
 
+    // Fetch latest Hostel Owner invitation state for onboarding visibility (fail-safe if mocked)
+    let ownerInvitationState: {
+      status: string;
+      city?: string;
+      businessName?: string;
+      expiresAt?: Date;
+      acceptedAt?: Date;
+      revokedAt?: Date;
+      lastError?: string;
+    } | null = null;
+    if (user.normalizedEmail && typeof DelegationInvitationModel?.findOne === 'function') {
+      try {
+        const latestOwnerInv = await DelegationInvitationModel.findOne({
+          normalizedEmail: user.normalizedEmail,
+          intendedRoleKey: 'hostel_owner',
+        })
+          .sort({ createdAt: -1 })
+          .select('status city businessName expiresAt acceptedAt revokedAt lastError')
+          .lean();
+        if (latestOwnerInv) {
+          ownerInvitationState = {
+            status: latestOwnerInv.status,
+            city: latestOwnerInv.city,
+            businessName: latestOwnerInv.businessName,
+            expiresAt: latestOwnerInv.expiresAt,
+            acceptedAt: latestOwnerInv.acceptedAt,
+            revokedAt: latestOwnerInv.revokedAt,
+            lastError: latestOwnerInv.lastError,
+          };
+        }
+      } catch {
+        // Non-fatal in mocked unit test environments
+      }
+    }
+
     return {
       user: sanitizeUser(user),
       activeWorkspace,
       availableRoles,
       needsActiveRoleSelection,
+      ownerInvitationState,
     };
+  }
+
+  /**
+   * Explicitly retry/reconcile pending or failed delegation invitation for the authenticated verified user.
+   */
+  public static async retryPendingInvitation(
+    clerkUserId: string,
+    claims?: Record<string, unknown>
+  ): Promise<{
+    accepted: boolean;
+    profile: Awaited<ReturnType<typeof UserService.getUserProfile>>;
+  }> {
+    if (claims?.email_verified !== true) {
+      throw new IdentityConflictError(
+        'Your email address must be verified before activating an invitation.'
+      );
+    }
+
+    const user = await UserModel.findOne({ clerkUserId });
+    if (!user) {
+      throw new UserNotProvisionedError();
+    }
+    if (user.status !== 'active') {
+      throw new UserAccountInactiveError(user.status);
+    }
+
+    const accepted = await DelegationService.acceptPendingInvitationForVerifiedUser(user);
+    const profile = await this.getUserProfile(clerkUserId);
+    return { accepted, profile };
   }
 
   /**

@@ -231,4 +231,19 @@ export const userApi = {
       body: JSON.stringify({ roleKey }),
     });
   },
+
+  /**
+   * POST /api/v1/me/reconcile-invitation
+   */
+  async reconcileInvitation(
+    token: string
+  ): Promise<{ accepted: boolean; profile: UserProfileResponse }> {
+    return apiFetch<{ accepted: boolean; profile: UserProfileResponse }>(
+      '/api/v1/me/reconcile-invitation',
+      {
+        method: 'POST',
+        token,
+      }
+    );
+  },
 };

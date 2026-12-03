@@ -11,7 +11,8 @@ import { WardenDashboardSection } from '../../components/dashboard/WardenDashboa
 import { StudentDashboardSection } from '../../components/dashboard/StudentDashboardSection';
 
 export default function WorkspacePage() {
-  const { user, activeWorkspace } = useWorkspace();
+  const { user, activeWorkspace, ownerInvitationState, reconcileInvitation, isSwitching } =
+    useWorkspace();
   const { isOwner, isStudent, isWarden, isPlatformManager, isSuperAdmin } = usePermissions();
 
   return (
@@ -59,6 +60,69 @@ export default function WorkspacePage() {
               </Link>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Hostel Owner Invitation & Activation State Banner */}
+      {ownerInvitationState && !isOwner && (
+        <div
+          className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+            ownerInvitationState.status === 'expired' || ownerInvitationState.status === 'revoked'
+              ? 'bg-rose-50 border-rose-200 text-rose-900'
+              : ownerInvitationState.status === 'failed'
+              ? 'bg-amber-50 border-amber-200 text-amber-900'
+              : 'bg-blue-50 border-blue-200 text-blue-900'
+          }`}
+        >
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold">
+              {ownerInvitationState.status === 'pending' && 'Owner Account Activation Pending'}
+              {ownerInvitationState.status === 'failed' && 'Owner Account Activation Failed'}
+              {ownerInvitationState.status === 'expired' && 'Hostel Owner Invitation Expired'}
+              {ownerInvitationState.status === 'revoked' && 'Hostel Owner Invitation Revoked'}
+              {ownerInvitationState.status === 'accepted' && 'Invitation Accepted'}
+            </h2>
+            <p className="text-xs opacity-90">
+              {ownerInvitationState.status === 'pending' &&
+                'Your Hostel Owner invitation is pending activation. Click Retry Activation to complete workspace provisioning.'}
+              {ownerInvitationState.status === 'failed' &&
+                `Activation could not be completed (${ownerInvitationState.lastError || 'transient error'}). You can safely retry below or contact platform support.`}
+              {ownerInvitationState.status === 'expired' &&
+                'This Hostel Owner invitation has expired and Owner access was not granted. Please request a new invitation from a Platform Manager.'}
+              {ownerInvitationState.status === 'revoked' &&
+                'This Hostel Owner invitation was revoked and Owner access was not granted. Please contact your Platform Manager for assistance.'}
+            </p>
+          </div>
+          {(ownerInvitationState.status === 'pending' ||
+            ownerInvitationState.status === 'failed') && (
+            <button
+              type="button"
+              disabled={isSwitching}
+              onClick={() => void reconcileInvitation()}
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-60 shrink-0"
+            >
+              {isSwitching ? 'Activating...' : 'Retry Activation'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {ownerInvitationState?.status === 'accepted' && isOwner && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-emerald-900">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-bold">
+              Invitation Accepted — Hostel Owner Workspace Active
+            </h2>
+            <p className="text-xs opacity-90">
+              Complete your Owner business profile and KYC documents to unlock property publishing.
+            </p>
+          </div>
+          <Link
+            href="/workspace/owner/profile"
+            className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 shrink-0"
+          >
+            Complete Profile & KYC
+          </Link>
         </div>
       )}
 

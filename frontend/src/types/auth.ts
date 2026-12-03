@@ -55,11 +55,22 @@ export interface WorkspaceSummary extends UserRoleAssignmentSummary {
   };
 }
 
+export interface OwnerInvitationState {
+  status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
+  city?: string;
+  businessName?: string;
+  expiresAt?: string;
+  acceptedAt?: string;
+  revokedAt?: string;
+  lastError?: string;
+}
+
 export interface UserProfileResponse {
   user: SanitizedUser;
   activeWorkspace: UserRoleAssignmentSummary | null;
   availableRoles: UserRoleAssignmentSummary[];
   needsActiveRoleSelection: boolean;
+  ownerInvitationState?: OwnerInvitationState | null;
 }
 
 export interface WorkspacesListResponse {

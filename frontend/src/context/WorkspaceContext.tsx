@@ -15,6 +15,7 @@ import {
   WorkspaceSummary,
   RoleKey,
   UpdateProfilePayload,
+  OwnerInvitationState,
 } from '../types/auth';
 import { userApi, ApiError } from '../lib/api-client';
 
@@ -25,12 +26,14 @@ interface WorkspaceContextValue {
   activeWorkspace: UserRoleAssignmentSummary | null;
   availableRoles: UserRoleAssignmentSummary[];
   workspaces: WorkspaceSummary[];
+  ownerInvitationState: OwnerInvitationState | null;
   needsActiveRoleSelection: boolean;
   activeRoleKey: RoleKey | null;
   isLoading: boolean;
   isSwitching: boolean;
   error: string | null;
   refreshProfile: (roleOverride?: RoleKey) => Promise<void>;
+  reconcileInvitation: () => Promise<boolean>;
   switchWorkspace: (roleKey: RoleKey) => Promise<boolean>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<boolean>;
   clearError: () => void;
@@ -49,6 +52,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     useState<UserRoleAssignmentSummary | null>(null);
   const [availableRoles, setAvailableRoles] = useState<UserRoleAssignmentSummary[]>([]);
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+  const [ownerInvitationState, setOwnerInvitationState] =
+    useState<OwnerInvitationState | null>(null);
   const [needsActiveRoleSelection, setNeedsActiveRoleSelection] = useState(false);
 
   // Initialized to null to guarantee 100% identical SSR and client initial hydration tree
@@ -120,6 +125,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
           setUser(profileData.user);
           setActiveWorkspace(profileData.activeWorkspace);
           setAvailableRoles(profileData.availableRoles);
+          setOwnerInvitationState(profileData.ownerInvitationState ?? null);
           setNeedsActiveRoleSelection(profileData.needsActiveRoleSelection);
 
           if (profileData.activeWorkspace) {
@@ -151,6 +157,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
               setUser(fallbackProfile.user);
               setActiveWorkspace(fallbackProfile.activeWorkspace);
               setAvailableRoles(fallbackProfile.availableRoles);
+              setOwnerInvitationState(fallbackProfile.ownerInvitationState ?? null);
               setNeedsActiveRoleSelection(fallbackProfile.needsActiveRoleSelection);
 
               if (fallbackProfile.activeWorkspace) {
@@ -259,6 +266,37 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     [getToken, activeRoleKey]
   );
 
+  const reconcileInvitation = useCallback(async (): Promise<boolean> => {
+    setError(null);
+    setIsSwitching(true);
+    try {
+      const token = await getToken();
+      if (!token) {
+        throw new Error('No Clerk authentication token available.');
+      }
+
+      const res = await userApi.reconcileInvitation(token);
+      if (res.profile) {
+        setUser(res.profile.user);
+        setActiveWorkspace(res.profile.activeWorkspace);
+        setAvailableRoles(res.profile.availableRoles);
+        setOwnerInvitationState(res.profile.ownerInvitationState ?? null);
+        setNeedsActiveRoleSelection(res.profile.needsActiveRoleSelection);
+      }
+      await refreshProfile();
+      return Boolean(res.accepted);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? `[${err.code}] ${err.message}`
+          : 'Failed to activate invitation. Please contact support if the issue persists.';
+      setError(msg);
+      return false;
+    } finally {
+      setIsSwitching(false);
+    }
+  }, [getToken, refreshProfile]);
+
   // Sync profile when authentication finishes loading or changes
   useEffect(() => {
     let ignore = false;
@@ -277,6 +315,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
             setActiveWorkspace(null);
             setAvailableRoles([]);
             setWorkspaces([]);
+            setOwnerInvitationState(null);
             setActiveRoleKey(null);
             setNeedsActiveRoleSelection(false);
             setError(null);
@@ -298,12 +337,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       activeWorkspace,
       availableRoles,
       workspaces,
+      ownerInvitationState,
       needsActiveRoleSelection,
       activeRoleKey,
       isLoading,
       isSwitching,
       error,
       refreshProfile,
+      reconcileInvitation,
       switchWorkspace,
       updateProfile,
       clearError,
@@ -313,12 +354,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       activeWorkspace,
       availableRoles,
       workspaces,
+      ownerInvitationState,
       needsActiveRoleSelection,
       activeRoleKey,
       isLoading,
       isSwitching,
       error,
       refreshProfile,
+      reconcileInvitation,
       switchWorkspace,
       updateProfile,
       clearError,

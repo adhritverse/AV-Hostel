@@ -158,4 +158,39 @@ export class MeController {
     }
 
   }
+
+  /**
+   * POST /api/v1/me/reconcile-invitation
+   * Retry/reconcile pending or failed delegation invitation for the authenticated verified user.
+   */
+  public static async reconcileInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const clerkUserId = req.auth?.userId;
+      if (!clerkUserId) {
+        sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
+        return;
+      }
+
+      const result = await UserService.retryPendingInvitation(clerkUserId, req.auth?.claims);
+      sendSuccess(res, result);
+    } catch (error: any) {
+      if (error?.code === 'IDENTITY_CONFLICT' || error?.name === 'IdentityConflictError') {
+        sendError(res, 'IDENTITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof UserNotProvisionedError) {
+        sendError(res, 'USER_NOT_PROVISIONED', error.message, 403);
+        return;
+      }
+      if (error instanceof UserAccountInactiveError) {
+        sendError(res, 'USER_INACTIVE', error.message, 403);
+        return;
+      }
+      if (error?.name === 'DelegationForbiddenError' || error?.name === 'DelegationScopeError') {
+        sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+      next(error);
+    }
+  }
 }

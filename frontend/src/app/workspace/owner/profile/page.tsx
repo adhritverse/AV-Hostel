@@ -20,7 +20,7 @@ import { CitySelect } from '../../../../components/common/CitySelect';
 
 export default function OwnerProfilePage() {
   const { getToken } = useAuth();
-  const { activeRoleKey } = useWorkspace();
+  const { activeRoleKey, ownerInvitationState, reconcileInvitation, isSwitching } = useWorkspace();
   const { isOwner } = usePermissions();
 
   const [profile, setProfile] = useState<SanitizedOwnerProfile | null>(null);
@@ -379,17 +379,113 @@ export default function OwnerProfilePage() {
 
         {!isOwner && !isLoading && (
           <Card variant="base" padding="lg">
-            <div className="text-center py-8">
-              <h3 className="text-base font-bold text-[#102A43]">Access Restricted</h3>
-              <p className="text-xs text-[#64748B] mt-1">
-                You must switch to an active Hostel Owner workspace to view this page.
-              </p>
+            <div className="text-center py-8 space-y-3 max-w-lg mx-auto">
+              {ownerInvitationState?.status === 'pending' && (
+                <>
+                  <h3 className="text-base font-bold text-[#102A43]">
+                    Owner Account Activation Pending
+                  </h3>
+                  <p className="text-xs text-[#64748B]">
+                    Your Hostel Owner invitation has not finished activating yet. Click below to
+                    complete activation and initialize your Owner profile.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={isSwitching}
+                    onClick={() => void reconcileInvitation()}
+                  >
+                    {isSwitching ? 'Activating...' : 'Activate Owner Account'}
+                  </Button>
+                </>
+              )}
+              {ownerInvitationState?.status === 'failed' && (
+                <>
+                  <h3 className="text-base font-bold text-rose-800">
+                    Owner Account Activation Failed
+                  </h3>
+                  <p className="text-xs text-[#64748B]">
+                    {ownerInvitationState.lastError ||
+                      'We could not finish activating your Hostel Owner role. You can retry safely below or contact platform support.'}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={isSwitching}
+                    onClick={() => void reconcileInvitation()}
+                  >
+                    {isSwitching ? 'Retrying...' : 'Retry Activation'}
+                  </Button>
+                </>
+              )}
+              {(ownerInvitationState?.status === 'expired' ||
+                ownerInvitationState?.status === 'revoked') && (
+                <>
+                  <h3 className="text-base font-bold text-rose-800">
+                    {ownerInvitationState.status === 'expired'
+                      ? 'Invitation Expired'
+                      : 'Invitation Revoked'}
+                  </h3>
+                  <p className="text-xs text-[#64748B]">
+                    {ownerInvitationState.status === 'expired'
+                      ? 'Your Hostel Owner invitation has expired and Owner access was not granted. Please request a new invitation from a Platform Manager.'
+                      : 'Your Hostel Owner invitation was revoked and Owner access was not granted. Please contact your Platform Manager for support.'}
+                  </p>
+                </>
+              )}
+              {(!ownerInvitationState || ownerInvitationState.status === 'accepted') && (
+                <>
+                  <h3 className="text-base font-bold text-[#102A43]">Access Restricted</h3>
+                  <p className="text-xs text-[#64748B]">
+                    You must switch to an active Hostel Owner workspace to view this page.
+                  </p>
+                </>
+              )}
             </div>
           </Card>
         )}
 
         {isOwner && (
           <>
+            {/* Invitation & KYC Lifecycle Callout */}
+            <div
+              className={`p-4 rounded-2xl border text-xs ${
+                (onboarding?.verificationStatus || profile?.verificationStatus) === 'verified'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : (onboarding?.verificationStatus || profile?.verificationStatus) === 'rejected'
+                  ? 'bg-rose-50 border-rose-200 text-rose-900'
+                  : 'bg-blue-50 border-blue-200 text-blue-900'
+              }`}
+            >
+              {(onboarding?.verificationStatus || profile?.verificationStatus) === 'verified' ? (
+                <p>
+                  <strong>KYC Verified:</strong> Your Hostel Owner account is verified and ready
+                  for property publishing.
+                </p>
+              ) : (onboarding?.verificationStatus || profile?.verificationStatus) === 'rejected' ? (
+                <p>
+                  <strong>KYC Rejected:</strong> Please review your business details, re-upload
+                  valid compliance documents below, or contact your Platform Manager for assistance.
+                </p>
+              ) : !onboarding?.profileComplete ? (
+                <p>
+                  <strong>
+                    {ownerInvitationState?.status === 'accepted'
+                      ? 'Invitation Accepted — Profile Completion Required:'
+                      : 'Profile Completion Required:'}
+                  </strong>{' '}
+                  Complete your registered business details and attach KYC documents below to submit
+                  for review.
+                </p>
+              ) : (
+                <p>
+                  <strong>KYC Pending Review:</strong> Your Owner profile is initialized and
+                  awaiting Platform Manager KYC verification.
+                </p>
+              )}
+            </div>
             {/* Onboarding State & Verification Summary Card */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card variant="soft" padding="md" rounded="card" className="space-y-3">
