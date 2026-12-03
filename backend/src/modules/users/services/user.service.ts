@@ -14,6 +14,7 @@ import {
 import { UpdateProfileDto } from '../validation/me.validation';
 import { SanitizedUser, WorkspaceSummary } from '../types';
 import { TenantService } from '../../tenants/services/tenant.service';
+import { DelegationService } from '../../delegation/services/delegation.service';
 import { CloudinaryLifecycleService } from '../../../services/cloudinary-lifecycle.service';
 
 export class IdentityConflictError extends Error {
@@ -168,6 +169,14 @@ export class UserService {
     } else {
       user.lastSeenAt = new Date();
       await user.save();
+    }
+
+    if (claims?.email_verified === true) {
+      try {
+        await DelegationService.acceptPendingInvitationForVerifiedUser(user);
+      } catch (delegationErr) {
+        console.warn('[DELEGATION_RECONCILE] Non-fatal error reconciling invitation:', delegationErr);
+      }
     }
 
     try {

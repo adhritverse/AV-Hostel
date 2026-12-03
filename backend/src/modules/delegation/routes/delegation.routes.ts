@@ -14,6 +14,12 @@ import {
   assignWardenSchema,
   candidateSearchQuerySchema,
   delegationListQuerySchema,
+  emailLookupQuerySchema,
+  invitationIdParamSchema,
+  invitationListQuerySchema,
+  inviteHostelOwnerSchema,
+  inviteWardenSchema,
+  ownerUserIdParamSchema,
   updateWardenPropertiesSchema,
   wardenUserIdParamSchema,
 } from '../validation/delegation.validation';
@@ -45,6 +51,48 @@ delegationRouter.post(
   DelegationController.assignHostelOwner
 );
 
+delegationRouter.get(
+  '/owners/lookup',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ query: emailLookupQuerySchema }),
+  DelegationController.lookupOwnerCandidate
+);
+
+delegationRouter.delete(
+  '/owners/:userId',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ params: ownerUserIdParamSchema }),
+  DelegationController.revokeHostelOwner
+);
+
+delegationRouter.get(
+  '/owners/invitations',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ query: invitationListQuerySchema }),
+  DelegationController.listOwnerInvitations
+);
+
+delegationRouter.post(
+  '/owners/invitations',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ body: inviteHostelOwnerSchema }),
+  DelegationController.inviteHostelOwner
+);
+
+delegationRouter.post(
+  '/owners/invitations/:invitationId/resend',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ params: invitationIdParamSchema }),
+  DelegationController.resendOwnerInvitation
+);
+
+delegationRouter.delete(
+  '/owners/invitations/:invitationId',
+  requireRole(ROLE_KEYS.PLATFORM_MANAGER),
+  validate({ params: invitationIdParamSchema }),
+  DelegationController.revokeOwnerInvitation
+);
+
 // Hostel Owner -> Hostel Warden Delegation (strictly owned-property scoped)
 delegationRouter.get(
   '/wardens/candidates',
@@ -52,6 +100,38 @@ delegationRouter.get(
   requirePermission(SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_VIEW),
   validate({ query: candidateSearchQuerySchema }),
   DelegationController.searchWardenCandidates
+);
+
+delegationRouter.get(
+  '/wardens/lookup',
+  requireRole(ROLE_KEYS.HOSTEL_OWNER),
+  requirePermission(SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_VIEW),
+  validate({ query: emailLookupQuerySchema }),
+  DelegationController.lookupWardenCandidate
+);
+
+delegationRouter.get(
+  '/wardens/invitations',
+  requireRole(ROLE_KEYS.HOSTEL_OWNER),
+  requirePermission(SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_VIEW),
+  validate({ query: invitationListQuerySchema }),
+  DelegationController.listWardenInvitations
+);
+
+delegationRouter.post(
+  '/wardens/invitations',
+  requireRole(ROLE_KEYS.HOSTEL_OWNER),
+  requirePermission(SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_MANAGE),
+  validate({ body: inviteWardenSchema }),
+  DelegationController.inviteWarden
+);
+
+delegationRouter.delete(
+  '/wardens/invitations/:invitationId',
+  requireRole(ROLE_KEYS.HOSTEL_OWNER),
+  requirePermission(SYSTEM_PERMISSIONS.STAFF_ASSIGNMENTS_MANAGE),
+  validate({ params: invitationIdParamSchema }),
+  DelegationController.revokeWardenInvitation
 );
 
 delegationRouter.get(

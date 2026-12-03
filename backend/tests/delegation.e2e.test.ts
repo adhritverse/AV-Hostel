@@ -2,8 +2,9 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import http from 'node:http';
-import mongoose, { Types } from 'mongoose';
+import mongoose, { ClientSession, Types } from 'mongoose';
 import { connectDatabase } from '../src/database';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import { apiRouter } from '../src/routes';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { AccessControlService } from '../src/modules/access-control/services/access-control.service';
@@ -107,6 +108,7 @@ describe('Role Delegation — Backend Integration, Security & E2E Journeys', () 
   }
 
   before(async () => {
+    setRequiredTransactionRunnerForTesting(async (op) => op(undefined as unknown as ClientSession));
     await connectDatabase();
     try {
       await AccessControlService.seedSystemRoles();
@@ -313,6 +315,7 @@ describe('Role Delegation — Backend Integration, Security & E2E Journeys', () 
   });
 
   after(async () => {
+    setRequiredTransactionRunnerForTesting(null);
     const assignments = await UserRoleAssignmentModel.find({
       userId: { $in: createdUserIds },
     }).select('_id');

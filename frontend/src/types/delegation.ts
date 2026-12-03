@@ -38,6 +38,52 @@ export interface DelegatedOwnerSummary {
     verificationStatus: string;
   };
   properties: ScopedPropertyOption[];
+  wardenCount?: number;
+}
+
+export interface DelegationInvitationSummary {
+  id: string;
+  email: string;
+  clerkInvitationId: string;
+  intendedRoleKey: 'hostel_owner' | 'property_manager_warden';
+  city?: string;
+  propertyIds: string[];
+  propertyNames?: string[];
+  businessName?: string;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
+  expiresAt: string;
+  acceptedAt?: string;
+  revokedAt?: string;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmailLookupResult {
+  found: boolean;
+  eligible: boolean;
+  ineligibleReason?: string;
+  candidate?: DelegationCandidate;
+  pendingInvitation?: DelegationInvitationSummary | null;
+}
+
+export interface ListInvitationsResponse {
+  invitations: DelegationInvitationSummary[];
+  pagination: DelegationPagination;
+}
+
+export interface InviteHostelOwnerPayload {
+  email: string;
+  city?: string;
+  propertyId?: string;
+  businessName?: string;
+  reason?: string;
+}
+
+export interface InviteWardenPayload {
+  email: string;
+  propertyIds: string[];
+  reason?: string;
 }
 
 export interface DelegatedWardenSummary {

@@ -10,6 +10,7 @@ import { standardApiRateLimiter } from './middleware/rateLimiter';
 import { getDatabaseHealth } from './database';
 import { sendSuccess, sendError } from './shared/response';
 import { apiRouter } from './routes';
+import { ClerkWebhookController } from './modules/delegation/controllers/clerk-webhook.controller';
 
 export const app: Application = express();
 
@@ -55,6 +56,13 @@ app.use(
 app.set('trust proxy', 1);
 app.use(requestIdMiddleware);
 app.use(requestLogger);
+
+// Clerk Webhook endpoint (must receive raw JSON body BEFORE express.json() for Svix signature verification)
+app.post(
+  '/api/v1/webhooks/clerk',
+  express.raw({ type: 'application/json', limit: '1mb' }),
+  ClerkWebhookController.handleWebhook
+);
 
 // JSON body parsing with 1mb limit
 app.use(express.json({ limit: '1mb' }));

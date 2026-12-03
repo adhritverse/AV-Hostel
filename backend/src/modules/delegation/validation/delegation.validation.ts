@@ -61,8 +61,49 @@ export const wardenUserIdParamSchema = z.object({
   userId: objectIdSchema,
 });
 
+export const ownerUserIdParamSchema = z.object({
+  userId: objectIdSchema,
+});
+
+export const invitationIdParamSchema = z.object({
+  invitationId: objectIdSchema,
+});
+
+export const emailLookupQuerySchema = z.object({
+  email: z.string().trim().email('Please provide a valid email address.').max(255),
+});
+
+export const invitationListQuerySchema = z.object({
+  status: z.enum(['pending', 'accepted', 'revoked', 'expired', 'failed']).optional(),
+  city: z.string().trim().max(100).optional(),
+  search: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});
+
+export const inviteHostelOwnerSchema = z.object({
+  email: z.string().trim().email('Please provide a valid email address.').max(255),
+  city: z.string().trim().min(2, 'Target city is required.').max(100).optional(),
+  propertyId: objectIdSchema.optional(),
+  businessName: z.string().trim().min(2).max(160).optional(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const inviteWardenSchema = z.object({
+  email: z.string().trim().email('Please provide a valid email address.').max(255),
+  propertyIds: z
+    .array(objectIdSchema)
+    .min(1, 'Select at least one owned hostel/property to assign this warden to.')
+    .max(50),
+  reason: z.string().trim().max(500).optional(),
+});
+
 export type CandidateSearchQueryDto = z.infer<typeof candidateSearchQuerySchema>;
 export type DelegationListQueryDto = z.infer<typeof delegationListQuerySchema>;
 export type AssignHostelOwnerDto = z.infer<typeof assignHostelOwnerSchema>;
 export type AssignWardenDto = z.infer<typeof assignWardenSchema>;
 export type UpdateWardenPropertiesDto = z.infer<typeof updateWardenPropertiesSchema>;
+export type EmailLookupQueryDto = z.infer<typeof emailLookupQuerySchema>;
+export type InvitationListQueryDto = z.infer<typeof invitationListQuerySchema>;
+export type InviteHostelOwnerDto = z.infer<typeof inviteHostelOwnerSchema>;
+export type InviteWardenDto = z.infer<typeof inviteWardenSchema>;

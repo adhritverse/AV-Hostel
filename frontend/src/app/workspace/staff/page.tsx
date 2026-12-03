@@ -8,6 +8,8 @@ import { delegationApi } from '@/lib/delegation-api';
 import {
   DelegatedWardenSummary,
   DelegationCandidate,
+  DelegationInvitationSummary,
+  EmailLookupResult,
   ScopedPropertyOption,
 } from '@/types/delegation';
 import { ROLE_KEYS } from '@/types/auth';
@@ -33,18 +35,26 @@ export default function OwnerWardenStaffPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Assign Modal State
+  // Assign / Invite Modal State
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [onboardingMode, setOnboardingMode] = useState<'assign' | 'invite'>('assign');
   const [candidates, setCandidates] = useState<DelegationCandidate[]>([]);
   const [candidateSearch, setCandidateSearch] = useState('');
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [lookupMode, setLookupMode] = useState<'select' | 'email'>('select');
   const [selectedUserId, setSelectedUserId] = useState('');
   const [lookupEmail, setLookupEmail] = useState('');
+  const [lookupResult, setLookupResult] = useState<EmailLookupResult | null>(null);
+  const [isLookingUpEmail, setIsLookingUpEmail] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
   const [selectedPropertyIds, setSelectedPropertyIds] = useState<string[]>([]);
   const [reason, setReason] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Warden Invitations State
+  const [wardenInvitations, setWardenInvitations] = useState<DelegationInvitationSummary[]>([]);
+  const [revokingInvId, setRevokingInvId] = useState<string | null>(null);
 
   // Edit Warden Hostels Modal State
   const [editingWarden, setEditingWarden] = useState<DelegatedWardenSummary | null>(null);
@@ -82,9 +92,21 @@ export default function OwnerWardenStaffPage() {
     }
   }, [getToken, isOwner, search, propertyFilter, page, effectiveRole]);
 
+  const fetchWardenInvitations = useCallback(async () => {
+    if (!isOwner) return;
+    try {
+      const token = (await getToken()) || '';
+      const res = await delegationApi.listWardenInvitations(token, { limit: 20 }, effectiveRole);
+      setWardenInvitations(res.invitations);
+    } catch {
+      // Non-blocking
+    }
+  }, [getToken, isOwner, effectiveRole]);
+
   useEffect(() => {
     void fetchWardens();
-  }, [fetchWardens]);
+    void fetchWardenInvitations();
+  }, [fetchWardens, fetchWardenInvitations]);
 
   const loadCandidates = useCallback(
     async (queryText?: string) => {
@@ -117,17 +139,41 @@ export default function OwnerWardenStaffPage() {
     );
   };
 
-  const openAssignModal = () => {
+  const openAssignModal = (mode: 'assign' | 'invite' = 'assign') => {
     setModalError(null);
     setSuccessMsg(null);
+    setOnboardingMode(mode);
     setLookupMode('select');
     setSelectedUserId('');
     setLookupEmail('');
+    setLookupResult(null);
+    setInviteEmail('');
     setSelectedPropertyIds(ownedProperties.length === 1 ? [ownedProperties[0].id] : []);
     setReason('');
     setCandidateSearch('');
     setShowAssignModal(true);
-    void loadCandidates();
+    if (mode === 'assign') {
+      void loadCandidates();
+    }
+  };
+
+  const handleLookupByEmail = async () => {
+    if (!lookupEmail.trim()) {
+      setModalError('Enter an email address to look up.');
+      return;
+    }
+    setModalError(null);
+    setLookupResult(null);
+    setIsLookingUpEmail(true);
+    try {
+      const token = (await getToken()) || '';
+      const res = await delegationApi.lookupWardenByEmail(token, lookupEmail.trim(), effectiveRole);
+      setLookupResult(res);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Failed to look up email.');
+    } finally {
+      setIsLookingUpEmail(false);
+    }
   };
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
@@ -135,16 +181,45 @@ export default function OwnerWardenStaffPage() {
     if (isSubmitting) return;
 
     setModalError(null);
+    if (selectedPropertyIds.length === 0) {
+      setModalError('Select at least one owned hostel for this warden.');
+      return;
+    }
+
+    if (onboardingMode === 'invite') {
+      if (!inviteEmail.trim()) {
+        setModalError('Please enter the email address to invite via Clerk.');
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        const token = (await getToken()) || '';
+        const res = await delegationApi.inviteWarden(
+          token,
+          {
+            email: inviteEmail.trim(),
+            propertyIds: selectedPropertyIds,
+            reason: reason.trim() || undefined,
+          },
+          effectiveRole
+        );
+        setShowAssignModal(false);
+        setSuccessMsg(res.message);
+        await fetchWardenInvitations();
+      } catch (err) {
+        setModalError(err instanceof Error ? err.message : 'Failed to send Warden invitation.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     if (lookupMode === 'select' && !selectedUserId) {
       setModalError('Please select a registered user to assign as Hostel Warden.');
       return;
     }
     if (lookupMode === 'email' && !lookupEmail.trim()) {
       setModalError('Please enter the user’s registered email address.');
-      return;
-    }
-    if (selectedPropertyIds.length === 0) {
-      setModalError('Select at least one owned hostel for this warden.');
       return;
     }
 
@@ -168,6 +243,23 @@ export default function OwnerWardenStaffPage() {
       setModalError(err instanceof Error ? err.message : 'Failed to assign Hostel Warden.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleRevokeInvitation = async (inv: DelegationInvitationSummary) => {
+    if (revokingInvId) return;
+    setRevokingInvId(inv.id);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const token = (await getToken()) || '';
+      await delegationApi.revokeWardenInvitation(token, inv.id, effectiveRole);
+      setSuccessMsg(`Revoked Warden invitation for ${inv.email}.`);
+      await fetchWardenInvitations();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to revoke Warden invitation.');
+    } finally {
+      setRevokingInvId(null);
     }
   };
 
@@ -251,12 +343,20 @@ export default function OwnerWardenStaffPage() {
             Refresh
           </Button>
           <Button
+            variant="secondary"
+            size="sm"
+            disabled={ownedProperties.length === 0}
+            onClick={() => openAssignModal('invite')}
+          >
+            + Invite Warden
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             disabled={ownedProperties.length === 0}
-            onClick={openAssignModal}
+            onClick={() => openAssignModal('assign')}
           >
-            + Assign Hostel Warden
+            + Assign Existing User
           </Button>
         </div>
       </div>
@@ -359,7 +459,7 @@ export default function OwnerWardenStaffPage() {
             </p>
             {ownedProperties.length > 0 && (
               <div>
-                <Button variant="primary" size="sm" onClick={openAssignModal}>
+                <Button variant="primary" size="sm" onClick={() => openAssignModal('assign')}>
                   Assign First Warden
                 </Button>
               </div>
@@ -453,13 +553,63 @@ export default function OwnerWardenStaffPage() {
         )}
       </Card>
 
-      {/* Assign Warden Modal */}
+      {/* Pending / Tracked Warden Invitations */}
+      {wardenInvitations.length > 0 && (
+        <Card variant="base" padding="md" rounded="card" className="space-y-3">
+          <h2 className="text-sm font-bold text-slate-900">
+            Warden Clerk Invitations ({wardenInvitations.length})
+          </h2>
+          <div className="divide-y divide-slate-100 text-xs">
+            {wardenInvitations.map((inv) => (
+              <div
+                key={inv.id}
+                className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-slate-900">{inv.email}</span>
+                    <Badge
+                      variant={
+                        inv.status === 'accepted'
+                          ? 'lime'
+                          : inv.status === 'pending'
+                          ? 'brand'
+                          : 'neutral'
+                      }
+                    >
+                      {inv.status.toUpperCase()}
+                    </Badge>
+                  </div>
+                  <div className="text-slate-500">
+                    Hostels: {(inv.propertyNames || inv.propertyIds).join(', ')} • Expires{' '}
+                    {formatDate(inv.expiresAt)}
+                  </div>
+                </div>
+                {inv.status === 'pending' && (
+                  <button
+                    type="button"
+                    disabled={revokingInvId === inv.id}
+                    onClick={() => void handleRevokeInvitation(inv)}
+                    className="text-xs font-semibold text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg self-start sm:self-auto"
+                  >
+                    {revokingInvId === inv.id ? 'Revoking...' : 'Revoke'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Assign / Invite Warden Modal */}
       {showAssignModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Assign Hostel Warden</h2>
+                <h2 className="text-base font-bold text-slate-900">
+                  {onboardingMode === 'assign' ? 'Assign Hostel Warden' : 'Invite New Warden via Clerk'}
+                </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Grant operational warden access strictly to selected hostels you own.
                 </p>
@@ -475,88 +625,187 @@ export default function OwnerWardenStaffPage() {
             </div>
 
             <form onSubmit={(e) => void handleAssignSubmit(e)} className="p-6 space-y-4">
+              <div className="flex gap-2 border-b border-slate-100 pb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOnboardingMode('assign');
+                    setModalError(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                    onboardingMode === 'assign'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Assign Existing User
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOnboardingMode('invite');
+                    setModalError(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                    onboardingMode === 'invite'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Invite New Warden (Clerk)
+                </button>
+              </div>
+
               {modalError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                   {modalError}
                 </div>
               )}
 
-              <div className="flex gap-2 border-b border-slate-100 pb-3">
-                <button
-                  type="button"
-                  onClick={() => setLookupMode('select')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                    lookupMode === 'select'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  Select Registered User
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLookupMode('email')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                    lookupMode === 'email'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  Lookup by Email
-                </button>
-              </div>
-
-              {lookupMode === 'select' ? (
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Search & Select User
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={candidateSearch}
-                      onChange={(e) => setCandidateSearch(e.target.value)}
-                      placeholder="Filter users by name or email..."
-                      className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void loadCandidates(candidateSearch)}
-                    >
-                      Search
-                    </Button>
-                  </div>
-                  <select
-                    value={selectedUserId}
-                    onChange={(e) => setSelectedUserId(e.target.value)}
-                    disabled={loadingCandidates}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">
-                      {loadingCandidates ? 'Loading candidates...' : '-- Select a registered user --'}
-                    </option>
-                    {candidates.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.displayName} ({c.email}) — {c.currentRoleName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
+              {onboardingMode === 'invite' ? (
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700">
-                    Registered User Email Address
+                    New Warden Email Address *
                   </label>
                   <input
                     type="email"
-                    value={lookupEmail}
-                    onChange={(e) => setLookupEmail(e.target.value)}
-                    placeholder="e.g. warden.candidate@example.com"
+                    required
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="e.g. new.warden@example.com"
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setLookupMode('select')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                        lookupMode === 'select'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      Select Registered User
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLookupMode('email')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                        lookupMode === 'email'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      Lookup by Email
+                    </button>
+                  </div>
+
+                  {lookupMode === 'select' ? (
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Search &amp; Select User
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={candidateSearch}
+                          onChange={(e) => setCandidateSearch(e.target.value)}
+                          placeholder="Filter users by name or email..."
+                          className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void loadCandidates(candidateSearch)}
+                        >
+                          Search
+                        </Button>
+                      </div>
+                      <select
+                        value={selectedUserId}
+                        onChange={(e) => setSelectedUserId(e.target.value)}
+                        disabled={loadingCandidates}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">
+                          {loadingCandidates ? 'Loading candidates...' : '-- Select a registered user --'}
+                        </option>
+                        {candidates.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.displayName} ({c.email}) — {c.currentRoleName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Registered User Email Address
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="email"
+                          value={lookupEmail}
+                          onChange={(e) => {
+                            setLookupEmail(e.target.value);
+                            setLookupResult(null);
+                          }}
+                          placeholder="e.g. warden.candidate@example.com"
+                          className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={isLookingUpEmail}
+                          onClick={() => void handleLookupByEmail()}
+                        >
+                          {isLookingUpEmail ? 'Checking...' : 'Lookup'}
+                        </Button>
+                      </div>
+                      {lookupResult && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+                          {lookupResult.found && lookupResult.candidate ? (
+                            <>
+                              <div className="font-bold text-slate-900">
+                                {lookupResult.candidate.displayName} ({lookupResult.candidate.email})
+                              </div>
+                              <div className="text-slate-600">
+                                Current Role: {lookupResult.candidate.currentRoleName}
+                              </div>
+                              {!lookupResult.eligible && lookupResult.ineligibleReason && (
+                                <div className="text-rose-700 font-semibold">
+                                  {lookupResult.ineligibleReason}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="space-y-2">
+                              <p className="text-slate-700">
+                                No registered account found for <strong>{lookupEmail}</strong>.
+                              </p>
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                onClick={() => {
+                                  setInviteEmail(lookupEmail.trim());
+                                  setOnboardingMode('invite');
+                                }}
+                              >
+                                Switch to Invite New Warden →
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Owned Hostels Checkboxes */}

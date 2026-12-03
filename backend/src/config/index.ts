@@ -29,6 +29,7 @@ export interface AppConfig {
   mongodbUri: string;
   clerkSecretKey: string;
   clerkPublishableKey: string;
+  clerkWebhookSigningSecret: string;
   cloudinaryCloudName: string;
   cloudinaryApiKey: string;
   cloudinaryApiSecret: string;
@@ -114,6 +115,7 @@ export const config: AppConfig = {
   mongodbUri: parseMongodbUri(process.env.MONGODB_URI, nodeEnv),
   clerkSecretKey: parseClerkSecretKey(process.env.CLERK_SECRET_KEY, nodeEnv),
   clerkPublishableKey: parseClerkPublishableKey(process.env.CLERK_PUBLISHABLE_KEY),
+  clerkWebhookSigningSecret: parseOptionalString(process.env.CLERK_WEBHOOK_SIGNING_SECRET),
   cloudinaryCloudName: parseOptionalString(process.env.CLOUDINARY_CLOUD_NAME),
   cloudinaryApiKey: parseOptionalString(process.env.CLOUDINARY_API_KEY),
   cloudinaryApiSecret: parseOptionalString(process.env.CLOUDINARY_API_SECRET),
