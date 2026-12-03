@@ -2,14 +2,16 @@ import { UserModel } from '../../../database/models/users/User';
 import {
   RoleModel,
   UserRoleAssignmentModel,
+  DelegationInvitationModel,
   IRole,
 } from '../../../database/models/access-control';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { BookingModel } from '../../../database/models/bookings/Booking';
 import { OwnerProfileModel } from '../../../database/models/owners/OwnerProfile';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { ROLE_KEYS } from '../../../authorization/types';
-import { SuperAdminDashboardData } from '../types';
+import { DashboardActivityItem, SuperAdminDashboardData } from '../types';
 
 export class AdminDashboardService {
   /**
@@ -27,6 +29,9 @@ export class AdminDashboardService {
       bedAggregation,
       bookingAggregation,
       ownerKycAggregation,
+      pendingInvitationsCount,
+      recentAdminLogs,
+      securityLogs,
     ] = await Promise.all([
       UserModel.aggregate<{ _id: string; count: number }>([
         {
@@ -82,6 +87,23 @@ export class AdminDashboardService {
           },
         },
       ]),
+      DelegationInvitationModel.countDocuments({ status: 'pending' }).catch(() => 0),
+      AuditLogModel.find()
+        .sort({ occurredAt: -1 })
+        .limit(10)
+        .select('_id actorId activeRole action entityType entityId reason occurredAt')
+        .lean()
+        .catch(() => []),
+      AuditLogModel.find({
+        action: {
+          $regex: /^(admin\.|platform_manager\.|delegation\.|owner\.kyc\.|property\.verification\.|session\.)/i,
+        },
+      })
+        .sort({ occurredAt: -1 })
+        .limit(10)
+        .select('_id actorId activeRole action entityType entityId reason occurredAt')
+        .lean()
+        .catch(() => []),
     ]);
 
     // 2. Parse User status metrics
@@ -108,6 +130,7 @@ export class AdminDashboardService {
     let activeOwners = 0;
     let totalPMs = 0;
     let activePMs = 0;
+    let activeWardens = 0;
 
     let superAdminUsers = 0;
     let platformManagerUsers = 0;
@@ -170,6 +193,9 @@ export class AdminDashboardService {
           superAdminUsers += item.userCount;
         } else if (itemRoleIdStr === wardenRoleIdStr) {
           wardenUsers += item.userCount;
+          if (isActive) {
+            activeWardens += item.userCount;
+          }
         } else if (itemRoleIdStr === studentRoleIdStr) {
           studentTenantUsers += item.userCount;
         }
@@ -221,11 +247,26 @@ export class AdminDashboardService {
 
     // 7. Parse Owner KYC verification queue
     let pendingOwnerKyc = 0;
+    let approvedOwnerKyc = 0;
     for (const item of ownerKycAggregation) {
       if (item._id === 'pending') {
         pendingOwnerKyc += item.count;
+      } else if (item._id === 'verified') {
+        approvedOwnerKyc += item.count;
       }
     }
+
+    const mapActivity = (logs: any[]): DashboardActivityItem[] =>
+      (logs || []).map((log) => ({
+        id: log._id?.toString() || '',
+        actorId: log.actorId?.toString() || '',
+        activeRole: log.activeRole,
+        action: log.action,
+        entityType: log.entityType,
+        entityId: log.entityId,
+        reason: log.reason,
+        occurredAt: log.occurredAt,
+      }));
 
     // 8. Assemble authoritative dashboard payload
     return {
@@ -252,6 +293,11 @@ export class AdminDashboardService {
         platformManagers: {
           total: totalPMs,
           active: activePMs,
+          status: 'available',
+        },
+        wardens: {
+          total: wardenUsers,
+          active: activeWardens,
           status: 'available',
         },
         properties: {
@@ -287,7 +333,14 @@ export class AdminDashboardService {
           count: pendingBookingRequests,
           status: 'available',
         },
+        pendingInvitations: {
+          count: pendingInvitationsCount,
+          status: 'available',
+        },
       },
+      approvedOwnerKyc,
+      recentAdministrativeActivities: mapActivity(recentAdminLogs),
+      securityGovernanceEvents: mapActivity(securityLogs),
       generatedAt: new Date().toISOString(),
     };
   }

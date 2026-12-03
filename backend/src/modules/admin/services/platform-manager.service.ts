@@ -17,6 +17,8 @@ import {
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { PermissionResolutionService } from '../../../authorization/permission-resolution.service';
 import { CityModel } from '../../../database/models/cities/City';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { SessionService } from '../../sessions/services/session.service';
 import {
   PlatformManagerSummary,
   PlatformManagerPermissionGrant,
@@ -352,6 +354,23 @@ export class PlatformManagerService {
       });
     }
 
+    await AuditLogModel.create({
+      actorId: new Types.ObjectId(adminContext.internalUserId),
+      activeRole: adminContext.activeRole,
+      action: 'platform_manager.created',
+      entityType: 'user',
+      entityId: user._id.toString(),
+      scope: 'platform_all',
+      reason: `Created Platform Manager (${scopeType})`,
+      after: {
+        roleKey: ROLE_KEYS.PLATFORM_MANAGER,
+        scopeType,
+        scopeIds,
+        permissionsCount: createdGrants.length,
+      },
+      occurredAt: new Date(),
+    });
+
     return {
       id: user._id.toString(),
       clerkUserId: user.clerkUserId,
@@ -486,10 +505,20 @@ export class PlatformManagerService {
       }
     }
 
+    const previousStatus = user.status;
+    const previousIsActive = assignment.isActive;
+    const previousScopeIds = [...(assignment.scopeIds || [])];
+
     // 3. Apply updates to User status
     if (dto.status) {
       user.status = dto.status;
       await user.save();
+      if (dto.status === 'suspended') {
+        await SessionService.revokeAllUserSessions(
+          user._id.toString(),
+          'PLATFORM_MANAGER_SUSPENDED'
+        );
+      }
     }
 
     // 4. Apply updates to Assignment scope and isActive
@@ -504,6 +533,12 @@ export class PlatformManagerService {
 
     if (dto.isActive !== undefined) {
       assignment.isActive = dto.isActive;
+      if (dto.isActive === false) {
+        await SessionService.revokeAllUserSessions(
+          user._id.toString(),
+          'PLATFORM_MANAGER_DEACTIVATED'
+        );
+      }
     }
 
     await assignment.save();
@@ -561,6 +596,35 @@ export class PlatformManagerService {
       effect: g.effect,
       cityId: g.cityId || undefined,
     }));
+
+    const auditAction =
+      dto.status === 'suspended' || dto.isActive === false
+        ? 'platform_manager.suspended'
+        : dto.status === 'active' && previousStatus === 'suspended'
+        ? 'platform_manager.reactivated'
+        : 'platform_manager.updated';
+
+    await AuditLogModel.create({
+      actorId: new Types.ObjectId(adminContext.internalUserId),
+      activeRole: adminContext.activeRole,
+      action: auditAction,
+      entityType: 'user',
+      entityId: user._id.toString(),
+      scope: 'platform_all',
+      reason: `Updated Platform Manager governance state`,
+      before: {
+        status: previousStatus,
+        isActive: previousIsActive,
+        scopeIds: previousScopeIds,
+      },
+      after: {
+        status: user.status,
+        isActive: assignment.isActive,
+        scopeIds: assignment.scopeIds || [],
+        permissionsCount: formattedGrants.length,
+      },
+      occurredAt: new Date(),
+    });
 
     return {
       id: user._id.toString(),

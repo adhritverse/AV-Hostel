@@ -36,6 +36,7 @@ function AuditContent() {
   });
 
   // Filter inputs
+  const [actorIdQuery, setActorIdQuery] = useState('');
   const [actionQuery, setActionQuery] = useState('');
   const [entityTypeQuery, setEntityTypeQuery] = useState('');
   const [entityIdQuery, setEntityIdQuery] = useState('');
@@ -64,6 +65,7 @@ function AuditContent() {
         const query: AuditLogQueryOptions = {
           page,
           limit: 20,
+          actorId: actorIdQuery.trim() || undefined,
           action: actionQuery.trim() || undefined,
           entityType: entityTypeQuery.trim() || undefined,
           entityId: entityIdQuery.trim() || undefined,
@@ -80,7 +82,7 @@ function AuditContent() {
         setIsLoading(false);
       }
     },
-    [getToken, activeRoleKey, isAuthorized, actionQuery, entityTypeQuery, entityIdQuery, startDateQuery, endDateQuery]
+    [getToken, activeRoleKey, isAuthorized, actorIdQuery, actionQuery, entityTypeQuery, entityIdQuery, startDateQuery, endDateQuery]
   );
 
   useEffect(() => {
@@ -95,6 +97,7 @@ function AuditContent() {
   };
 
   const handleResetFilters = () => {
+    setActorIdQuery('');
     setActionQuery('');
     setEntityTypeQuery('');
     setEntityIdQuery('');
@@ -153,7 +156,18 @@ function AuditContent() {
 
       {/* Filter toolbar */}
       <form onSubmit={handleFilterSubmit} className="bg-white p-4 rounded-xl border border-[#E2E8F0] space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+          <div>
+            <label className="block font-semibold text-[#64748B] mb-1">Actor ID:</label>
+            <input
+              type="text"
+              value={actorIdQuery}
+              onChange={(e) => setActorIdQuery(e.target.value)}
+              placeholder="Actor User ID"
+              className="w-full p-2 border border-[#E2E8F0] rounded-lg bg-[#FAFDFB]"
+            />
+          </div>
+
           <div>
             <label className="block font-semibold text-[#64748B] mb-1">Action:</label>
             <input

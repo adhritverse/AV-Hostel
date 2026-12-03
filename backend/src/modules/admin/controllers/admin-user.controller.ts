@@ -185,7 +185,7 @@ export class AdminUserController {
   public static async updateStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const { status } = (req.validated?.body || req.body) as UpdateUserStatusDto;
+      const { status, reason } = (req.validated?.body || req.body) as UpdateUserStatusDto;
       const adminContext = req.userContext;
 
       if (!adminContext) {
@@ -193,7 +193,12 @@ export class AdminUserController {
         return;
       }
 
-      const updatedUser = await AdminUserService.updateUserStatus(userId, status, adminContext);
+      const updatedUser = await AdminUserService.updateUserStatus(
+        userId,
+        status,
+        adminContext,
+        reason
+      );
 
       sendSuccess(res, {
         message: `Account status updated to ${status}.`,

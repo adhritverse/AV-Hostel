@@ -12,6 +12,11 @@ export interface UserRoleAssignmentSummary {
 
 export interface AdminUserListItem extends SanitizedUser {
   roleAssignments: UserRoleAssignmentSummary[];
+  relatedSummary?: {
+    ownedPropertiesCount: number;
+    assignedPropertiesCount: number;
+    invitationsCount: number;
+  };
 }
 
 export interface PlatformManagerPermissionGrant {
@@ -107,6 +112,11 @@ export interface SuperAdminDashboardKpis {
   users: UsersKpiSummary;
   owners: OwnersKpiSummary;
   platformManagers: PlatformManagersKpiSummary;
+  wardens?: {
+    total: number;
+    active: number;
+    status: 'available';
+  };
   properties: PropertiesKpiSummary;
   beds: BedsKpiSummary;
   bookings: BookingsKpiSummary;
@@ -117,10 +127,25 @@ export interface SuperAdminDashboardPendingQueues {
   propertyVerifications: PendingQueueItem<number>;
   ownerOnboarding: PendingQueueItem<number>;
   bookingRequests: PendingQueueItem<number>;
+  pendingInvitations?: PendingQueueItem<number>;
+}
+
+export interface DashboardActivityItem {
+  id: string;
+  actorId: string;
+  activeRole: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  reason?: string;
+  occurredAt: Date;
 }
 
 export interface SuperAdminDashboardData {
   kpis: SuperAdminDashboardKpis;
   pendingQueues: SuperAdminDashboardPendingQueues;
+  approvedOwnerKyc?: number;
+  recentAdministrativeActivities?: DashboardActivityItem[];
+  securityGovernanceEvents?: DashboardActivityItem[];
   generatedAt: string;
 }

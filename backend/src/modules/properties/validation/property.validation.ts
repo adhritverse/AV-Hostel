@@ -230,6 +230,11 @@ export const propertyQuerySchema = z
       .trim()
       .max(100, 'Search query cannot exceed 100 characters')
       .optional(),
+    verificationStatus: z
+      .enum(['unverified', 'submitted', 'under_review', 'changes_requested', 'verified', 'rejected'])
+      .optional(),
+    createdFrom: z.string().trim().optional(),
+    createdTo: z.string().trim().optional(),
   })
   .strict();
 

@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { AuditLogModel, IAuditLog } from '../../../database/models/audit/AuditLog';
 import { UserAuthorizationContext, ROLE_KEYS } from '../../../authorization/types';
+import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
 import {
   SanitizedAuditLog,
   AuditLogListResponse,
@@ -227,7 +228,7 @@ export class AuditService {
       // allowed
     } else if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {
       const assignedCities = userContext.activeRoleAssignment?.scopeIds || [];
-      if (!log.scope || !assignedCities.includes(log.scope)) {
+      if (!log.scope || !isCityInAssignedScope(log.scope, assignedCities)) {
         throw new AuditLogNotFoundError(); // Anti-probing 404
       }
     } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {

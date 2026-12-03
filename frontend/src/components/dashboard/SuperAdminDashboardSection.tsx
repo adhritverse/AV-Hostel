@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { adminApi } from '../../lib/admin-api';
 import { analyticsApi } from '../../lib/analytics-api';
@@ -170,6 +171,66 @@ export function SuperAdminDashboardSection() {
         {/* SECTION 4: Quick Actions (2 Frequent Shortcuts) */}
         <QuickActions />
       </div>
+
+      {/* SECTION 5: Governance Telemetry & Recent Administrative Activity */}
+      {data && (
+        <div className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-[0_1px_3px_rgb(0,0,0,0.02)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#102A43]">
+                Recent Administrative & Governance Activity
+              </h3>
+              <p className="text-xs text-[#64748B]">
+                Live audit feed across role changes, KYC reviews, suspensions, and delegations.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+                Active Wardens: {data.kpis.wardens?.active ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">
+                Approved Owner KYC: {data.approvedOwnerKyc ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700">
+                Pending Invitations: {data.pendingQueues.pendingInvitations?.count ?? 0}
+              </span>
+              <Link
+                href="/workspace/audit"
+                className="px-2.5 py-1 rounded-md border border-[#E2E8F0] text-[#2563EB] hover:bg-slate-50"
+              >
+                View All Audit Logs →
+              </Link>
+            </div>
+          </div>
+
+          {!data.recentAdministrativeActivities?.length ? (
+            <p className="text-xs text-[#64748B] py-3">
+              No recent administrative or security events recorded yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100 text-xs">
+              {data.recentAdministrativeActivities.slice(0, 6).map((evt) => (
+                <div
+                  key={evt.id}
+                  className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-[#102A43] shrink-0">
+                      {evt.action}
+                    </span>
+                    <span className="text-[#64748B] truncate">
+                      {evt.entityType} • {evt.reason || evt.entityId}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#64748B] shrink-0">
+                    {evt.activeRole} • {new Date(evt.occurredAt).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

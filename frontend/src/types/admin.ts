@@ -162,6 +162,22 @@ export interface SuperAdminDashboardKpis {
     status: 'available' | 'unavailable';
     message?: string;
   };
+  wardens?: {
+    total: number;
+    active: number;
+    status: 'available';
+  };
+}
+
+export interface DashboardActivityItem {
+  id: string;
+  actorId: string;
+  activeRole: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  reason?: string;
+  occurredAt: string;
 }
 
 export interface SuperAdminDashboardData {
@@ -171,6 +187,10 @@ export interface SuperAdminDashboardData {
     propertyVerifications: { count: number | null; status: 'available' | 'unavailable'; message?: string };
     ownerOnboarding: { count: number | null; status: 'available' | 'unavailable'; message?: string };
     bookingRequests: { count: number | null; status: 'available' | 'unavailable'; message?: string };
+    pendingInvitations?: { count: number; status: 'available' };
   };
+  approvedOwnerKyc?: number;
+  recentAdministrativeActivities?: DashboardActivityItem[];
+  securityGovernanceEvents?: DashboardActivityItem[];
   generatedAt: string;
 }

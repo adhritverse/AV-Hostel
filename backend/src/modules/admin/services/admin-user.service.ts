@@ -1,10 +1,17 @@
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { createClerkClient } from '@clerk/express';
 import { config } from '../../../config';
 import { UserModel, IUser } from '../../../database/models/users/User';
 import { normalizeEmail } from '../../../shared/email-normalization.utils';
-import { RoleModel, UserRoleAssignmentModel, PermissionGrantModel, IRole } from '../../../database/models/access-control';
+import {
+  RoleModel,
+  UserRoleAssignmentModel,
+  PermissionGrantModel,
+  DelegationInvitationModel,
+  IRole,
+} from '../../../database/models/access-control';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { withRequiredTransaction } from '../../../database/transaction';
 import { UserAuthorizationContext, RoleKey, ROLE_KEYS, SYSTEM_ROLES, ScopeType } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { sanitizeUser } from '../../users/services/user.service';
@@ -298,12 +305,60 @@ export class AdminUserService {
   }
 
   /**
-   * Suspend or reactivate an account with self-lockout safeguard.
+   * Ensure we never suspend, deactivate, delete, or demote the last remaining active Super Admin.
+   */
+  private static async assertNotLastActiveSuperAdmin(
+    targetUserId: Types.ObjectId,
+    session?: ClientSession
+  ): Promise<void> {
+    const superAdminRole = await RoleModel.findOne({ key: ROLE_KEYS.SUPER_ADMIN }).session(
+      session || null
+    );
+    if (!superAdminRole) return;
+
+    const isTargetSuperAdmin = await UserRoleAssignmentModel.findOne({
+      userId: targetUserId,
+      roleId: superAdminRole._id,
+      isActive: true,
+    }).session(session || null);
+
+    if (!isTargetSuperAdmin) return;
+
+    const otherActiveAssignments = await UserRoleAssignmentModel.find({
+      roleId: superAdminRole._id,
+      isActive: true,
+      userId: { $ne: targetUserId },
+    })
+      .select('userId')
+      .session(session || null)
+      .lean();
+
+    if (otherActiveAssignments.length === 0) {
+      throw new Error(
+        'Safety safeguard: Cannot suspend, delete, or demote the last remaining active Super Admin.'
+      );
+    }
+
+    const otherActiveUsersCount = await UserModel.countDocuments({
+      _id: { $in: otherActiveAssignments.map((a) => a.userId) },
+      status: 'active',
+    }).session(session || null);
+
+    if (otherActiveUsersCount === 0) {
+      throw new Error(
+        'Safety safeguard: Cannot suspend, delete, or demote the last remaining active Super Admin.'
+      );
+    }
+  }
+
+  /**
+   * Suspend or reactivate an account with self-lockout and last-Super-Admin safeguards.
    */
   public static async updateUserStatus(
     targetUserId: string,
     newStatus: 'active' | 'suspended',
-    adminContext: UserAuthorizationContext
+    adminContext: UserAuthorizationContext,
+    reason?: string
   ): Promise<SanitizedUser> {
     if (!Types.ObjectId.isValid(targetUserId)) {
       throw new UserNotFoundError('Invalid user ID.');
@@ -323,10 +378,47 @@ export class AdminUserService {
       throw new SelfSuspensionError();
     }
 
-    targetUser.status = newStatus;
-    await targetUser.save();
+    const prevStatus = targetUser.status;
+    const savedUser = await withRequiredTransaction(async (session) => {
+      if (newStatus === 'suspended') {
+        await this.assertNotLastActiveSuperAdmin(targetUser._id as Types.ObjectId, session);
+      }
 
-    return sanitizeUser(targetUser);
+      const lockedUser = await UserModel.findByIdAndUpdate(
+        targetUser._id,
+        { $set: { status: newStatus } },
+        { session, returnDocument: 'after' }
+      );
+      if (!lockedUser) {
+        throw new UserNotFoundError();
+      }
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(adminContext.internalUserId),
+            activeRole: adminContext.activeRole,
+            action: newStatus === 'suspended' ? 'admin.user.suspended' : 'admin.user.reactivated',
+            entityType: 'user',
+            entityId: lockedUser._id.toString(),
+            scope: 'platform_all',
+            reason: reason?.trim() || `Account status changed to ${newStatus}`,
+            before: { status: prevStatus },
+            after: { status: newStatus },
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+
+      return lockedUser;
+    });
+
+    if (newStatus === 'suspended') {
+      await SessionService.revokeAllUserSessions(savedUser._id.toString(), 'ADMIN_SUSPENDED');
+    }
+
+    return sanitizeUser(savedUser);
   }
 
   /**
@@ -382,13 +474,37 @@ export class AdminUserService {
       throw new Error('Self-lockout safeguard: Super Admin cannot revoke the Super Admin role from their own account.');
     }
 
-    // Delete the assignment
-    await UserRoleAssignmentModel.deleteOne({ _id: assignment._id });
+    await withRequiredTransaction(async (session) => {
+      if (roleKey === ROLE_KEYS.SUPER_ADMIN) {
+        await this.assertNotLastActiveSuperAdmin(targetUser._id as Types.ObjectId, session);
+      }
 
-    // If platform manager, clean up any associated permission grants
-    if (roleKey === ROLE_KEYS.PLATFORM_MANAGER) {
-      await PermissionGrantModel.deleteMany({ roleAssignmentId: assignment._id });
-    }
+      // Delete the assignment
+      await UserRoleAssignmentModel.deleteOne({ _id: assignment._id }).session(session);
+
+      // If platform manager, clean up any associated permission grants
+      if (roleKey === ROLE_KEYS.PLATFORM_MANAGER) {
+        await PermissionGrantModel.deleteMany({ roleAssignmentId: assignment._id }).session(session);
+      }
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(adminContext.internalUserId),
+            activeRole: adminContext.activeRole,
+            action: 'admin.user.role_removed',
+            entityType: 'user',
+            entityId: targetUser._id.toString(),
+            scope: 'platform_all',
+            reason: `Removed role '${roleKey || roleKeyOrAssignmentId}'`,
+            before: { roleKey, scopeIds: assignment.scopeIds || [] },
+            after: { removed: true },
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+    });
 
     return AdminUserService.getUserWithRoles(targetUser._id.toString());
   }
@@ -464,17 +580,23 @@ export class AdminUserService {
 
     if (oldAssignmentIds.length > 0) {
       await PermissionGrantModel.deleteMany({ roleAssignmentId: { $in: oldAssignmentIds } });
-      await UserRoleAssignmentModel.deleteMany({ userId: targetUser._id });
     }
 
-    const newAssignment = await UserRoleAssignmentModel.create({
-      userId: targetUser._id,
-      roleId: roleTyped._id,
-      scopeType: effectiveScope,
-      scopeIds,
-      isActive: true,
-      assignedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : undefined,
-    });
+    const newAssignment = await UserRoleAssignmentModel.findOneAndUpdate(
+      { userId: targetUser._id },
+      {
+        $set: {
+          roleId: roleTyped._id,
+          scopeType: effectiveScope,
+          scopeIds,
+          isActive: true,
+          assignedBy: adminContext?.internalUserId
+            ? new Types.ObjectId(adminContext.internalUserId)
+            : undefined,
+        },
+      },
+      { upsert: true, returnDocument: 'after' }
+    );
 
     // If assigned role is PLATFORM_MANAGER and no grants exist yet, seed standard baseline grants
     if (roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER) {
@@ -504,26 +626,23 @@ export class AdminUserService {
       }
     }
 
-    // Record audit log for authoritative role replacement
+    // Record audit log for authoritative role replacement (durable)
     if (adminContext?.internalUserId) {
-      try {
-        await AuditLogModel.create({
-          actorId: new Types.ObjectId(adminContext.internalUserId),
-          activeRole: adminContext.activeRole,
-          action: 'user.role.replaced',
-          entityType: 'user',
-          entityId: targetUser._id.toString(),
-          reason: 'Admin single role reassignment',
-          after: {
-            newRole: roleTyped.key,
-            scopeType: effectiveScope,
-            scopeIds,
-          },
-          occurredAt: new Date(),
-        });
-      } catch (err) {
-        // Continue even if audit write fails
-      }
+      await AuditLogModel.create({
+        actorId: new Types.ObjectId(adminContext.internalUserId),
+        activeRole: adminContext.activeRole,
+        action: 'user.role.replaced',
+        entityType: 'user',
+        entityId: targetUser._id.toString(),
+        scope: 'platform_all',
+        reason: 'Admin single role reassignment',
+        after: {
+          newRole: roleTyped.key,
+          scopeType: effectiveScope,
+          scopeIds,
+        },
+        occurredAt: new Date(),
+      });
     }
 
     return AdminUserService.getUserWithRoles(targetUser._id.toString());
@@ -595,6 +714,7 @@ export class AdminUserService {
 
   /**
    * Update user profile fields administratively.
+   * Never modifies roles as a side effect of profile updates.
    */
   public static async updateUser(
     targetUserId: string,
@@ -608,20 +728,74 @@ export class AdminUserService {
     const user = await UserModel.findById(targetUserId);
     if (!user) throw new UserNotFoundError();
 
-    const previousAvatarAssetId = user.avatarAssetId;
-    if (dto.displayName !== undefined) user.displayName = dto.displayName.trim();
-    if (dto.phone !== undefined) user.phone = dto.phone.trim();
-    if (dto.avatarAssetId !== undefined) {
-      user.avatarAssetId = dto.avatarAssetId ? dto.avatarAssetId.trim() : undefined;
+    if (
+      dto.status === 'suspended' &&
+      (user._id.toString() === adminContext.internalUserId ||
+        user.clerkUserId === adminContext.clerkUserId)
+    ) {
+      throw new SelfSuspensionError();
     }
-    if (dto.status !== undefined) user.status = dto.status;
 
-    await user.save();
+    const previousAvatarAssetId = user.avatarAssetId;
+    const beforeState = {
+      displayName: user.displayName,
+      phone: user.phone,
+      status: user.status,
+    };
+
+    const updatedUser = await withRequiredTransaction(async (session) => {
+      if (dto.status === 'suspended') {
+        await this.assertNotLastActiveSuperAdmin(user._id as Types.ObjectId, session);
+      }
+
+      const updateFields: Record<string, unknown> = {};
+      if (dto.displayName !== undefined) updateFields.displayName = dto.displayName.trim();
+      if (dto.phone !== undefined) updateFields.phone = dto.phone.trim();
+      if (dto.avatarAssetId !== undefined) {
+        updateFields.avatarAssetId = dto.avatarAssetId ? dto.avatarAssetId.trim() : undefined;
+      }
+      if (dto.status !== undefined) updateFields.status = dto.status;
+
+      const saved = await UserModel.findByIdAndUpdate(
+        user._id,
+        { $set: updateFields },
+        { session, returnDocument: 'after' }
+      );
+      if (!saved) throw new UserNotFoundError();
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(adminContext.internalUserId),
+            activeRole: adminContext.activeRole,
+            action: 'admin.user.updated',
+            entityType: 'user',
+            entityId: saved._id.toString(),
+            scope: 'platform_all',
+            reason: dto.reason?.trim() || 'Administrative user profile update',
+            before: beforeState,
+            after: {
+              displayName: saved.displayName,
+              phone: saved.phone,
+              status: saved.status,
+            },
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+
+      return saved;
+    });
+
+    if (dto.status === 'suspended') {
+      await SessionService.revokeAllUserSessions(updatedUser._id.toString(), 'ADMIN_SUSPENDED');
+    }
 
     if (
       dto.avatarAssetId !== undefined &&
       previousAvatarAssetId &&
-      previousAvatarAssetId !== user.avatarAssetId
+      previousAvatarAssetId !== updatedUser.avatarAssetId
     ) {
       await CloudinaryLifecycleService.enqueueAssetCleanup([
         {
@@ -629,25 +803,14 @@ export class AdminUserService {
           resourceType: 'image',
           deliveryType: 'public',
           entityType: 'user_avatar',
-          entityId: user._id.toString(),
+          entityId: updatedUser._id.toString(),
           reason: 'avatar_replaced',
           requestedBy: adminContext.internalUserId,
         },
       ]);
     }
 
-    // If roleKey is provided, atomically update role assignment
-    if (dto.roleKey !== undefined) {
-      await AdminUserService.assignRole(
-        targetUserId,
-        dto.roleKey,
-        dto.scopeType,
-        dto.scopeIds || [],
-        adminContext
-      );
-    }
-
-    return AdminUserService.getUserWithRoles(user._id.toString());
+    return AdminUserService.getUserWithRoles(updatedUser._id.toString());
   }
 
   /**
@@ -716,6 +879,18 @@ export class AdminUserService {
       await user.save();
       await UserRoleAssignmentModel.updateMany({ userId: user._id }, { isActive: false });
 
+      await AuditLogModel.create({
+        actorId: new Types.ObjectId(adminContext.internalUserId),
+        activeRole: adminContext.activeRole,
+        action: 'admin.user.deactivated',
+        entityType: 'user',
+        entityId: user._id.toString(),
+        scope: 'platform_all',
+        reason: `Deactivated account with ${linkedRecordsCount} linked records`,
+        after: { status: 'suspended', mode: 'deactivated', linkedRecordsCount },
+        occurredAt: new Date(),
+      });
+
       return {
         message: `Account has ${linkedRecordsCount} linked historical records (bookings, tenants, invoices, or properties). Account status set to suspended and active roles deactivated to preserve financial integrity.`,
         mode: 'deactivated',
@@ -756,6 +931,18 @@ export class AdminUserService {
       await UserRoleAssignmentModel.deleteMany({ userId: user._id });
       await UserModel.deleteOne({ _id: user._id });
 
+      await AuditLogModel.create({
+        actorId: new Types.ObjectId(adminContext.internalUserId),
+        activeRole: adminContext.activeRole,
+        action: 'admin.user.deleted',
+        entityType: 'user',
+        entityId: user._id.toString(),
+        scope: 'platform_all',
+        reason: 'Deleted account with zero linked operational/financial records',
+        after: { mode: 'deleted', linkedRecordsCount: 0 },
+        occurredAt: new Date(),
+      });
+
       if (assetsToCleanup.length > 0) {
         await CloudinaryLifecycleService.enqueueAssetCleanup(assetsToCleanup);
       }
@@ -785,10 +972,18 @@ export class AdminUserService {
     const user = await UserModel.findById(userId);
     if (!user) throw new UserNotFoundError();
 
-    const assignments = await UserRoleAssignmentModel.find({
-      userId: user._id,
-      isActive: true,
-    }).populate<{ roleId: IRole }>('roleId');
+    const [assignments, ownedPropertiesCount, invitationsCount] = await Promise.all([
+      UserRoleAssignmentModel.find({
+        userId: user._id,
+        isActive: true,
+      }).populate<{ roleId: IRole }>('roleId'),
+      PropertyModel.countDocuments({ ownerId: user._id, isDeleted: { $ne: true } }).catch(() => 0),
+      user.normalizedEmail
+        ? DelegationInvitationModel.countDocuments({ normalizedEmail: user.normalizedEmail }).catch(
+            () => 0
+          )
+        : Promise.resolve(0),
+    ]);
 
     const formattedAssignments = assignments
       .filter((a) => a.roleId)
@@ -804,9 +999,19 @@ export class AdminUserService {
         };
       });
 
+    const assignedPropertiesCount = formattedAssignments.reduce(
+      (sum, a) => sum + (a.scopeType === 'assigned_property' ? a.scopeIds.length : 0),
+      0
+    );
+
     return {
       ...sanitizeUser(user),
       roleAssignments: formattedAssignments,
+      relatedSummary: {
+        ownedPropertiesCount,
+        assignedPropertiesCount,
+        invitationsCount,
+      },
     };
   }
 }

@@ -325,6 +325,25 @@ export class PropertyService {
       mongoFilter.status = query.status;
     }
 
+    if (query.verificationStatus) {
+      mongoFilter.verificationStatus = query.verificationStatus;
+    }
+
+    if (query.createdFrom || query.createdTo) {
+      const dateFilter: Record<string, Date> = {};
+      if (query.createdFrom) {
+        const fromDate = new Date(query.createdFrom);
+        if (!isNaN(fromDate.getTime())) dateFilter.$gte = fromDate;
+      }
+      if (query.createdTo) {
+        const toDate = new Date(query.createdTo);
+        if (!isNaN(toDate.getTime())) dateFilter.$lte = toDate;
+      }
+      if (Object.keys(dateFilter).length > 0) {
+        mongoFilter.createdAt = dateFilter;
+      }
+    }
+
     if (query.city) {
       const requestedCity = query.city.trim();
       if (userContext.activeRole === ROLE_KEYS.PLATFORM_MANAGER) {

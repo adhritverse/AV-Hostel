@@ -69,6 +69,7 @@ export const updateUserStatusSchema = z
     status: z.enum(['active', 'suspended'], {
       errorMap: () => ({ message: "status must be either 'active' or 'suspended'" }),
     }),
+    reason: z.string().trim().max(500).optional(),
   })
   .strict({ message: 'Request contains unrecognized fields' });
 
@@ -99,9 +100,7 @@ export const updateAdminUserSchema = z
     phone: z.string().trim().optional(),
     avatarAssetId: z.string().trim().optional(),
     status: z.enum(['active', 'suspended', 'pending']).optional(),
-    roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]]).optional(),
-    scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
-    scopeIds: z.array(z.string().trim()).optional(),
+    reason: z.string().trim().max(500).optional(),
   })
   .strict();
 
