@@ -1,5 +1,8 @@
 name: CD Pipeline (Deploy)
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -18,6 +21,7 @@ jobs:
     name: Deploy Backend (Render Web Service)
     needs: [verify]
     runs-on: ubuntu-latest
+    environment: production
     env:
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
       BACKEND_URL: ${{ vars.BACKEND_URL || 'https://av-hostel.onrender.com' }}
@@ -77,6 +81,7 @@ jobs:
     name: Deploy Frontend (Vercel Production)
     needs: [verify]
     runs-on: ubuntu-latest
+    environment: production
     defaults:
       run:
         working-directory: frontend

@@ -35,8 +35,7 @@ export function errorHandler(
       res,
       'DUPLICATE_RESOURCE',
       `A resource with this ${fieldName} already exists.`,
-      409,
-      err.keyValue
+      409
     );
     return;
   }
