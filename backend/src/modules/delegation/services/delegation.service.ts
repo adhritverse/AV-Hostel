@@ -1042,6 +1042,12 @@ export class DelegationService {
         );
       }
 
+      if (targetUser.status !== 'active') {
+        throw new DelegationForbiddenError(
+          `Cannot assign Warden role to ${targetUser.status} user account.`
+        );
+      }
+
       const currentAssignment = await UserRoleAssignmentModel.findOne({
         userId: targetUser._id,
       })
@@ -1159,6 +1165,12 @@ export class DelegationService {
 
     const summary = await withRequiredTransaction(async (session) => {
       const targetUser = await this.resolveTargetUser({ userId: wardenUserId }, session);
+      if (targetUser.status !== 'active') {
+        throw new DelegationForbiddenError(
+          `Cannot update Warden property assignments for ${targetUser.status} user account.`
+        );
+      }
+
       const assignment = await UserRoleAssignmentModel.findOne({
         userId: targetUser._id,
         isActive: true,
@@ -1181,9 +1193,24 @@ export class DelegationService {
       }
 
       const previousScopeIds = [...existingIds];
-      assignment.scopeIds = verifiedIds;
-      assignment.assignedBy = new Types.ObjectId(ownerContext.internalUserId);
-      await assignment.save({ session });
+      const updatedAssignment = await UserRoleAssignmentModel.findOneAndUpdate(
+        {
+          _id: assignment._id,
+          userId: targetUser._id,
+          isActive: true,
+        },
+        {
+          $set: {
+            scopeIds: verifiedIds,
+            assignedBy: new Types.ObjectId(ownerContext.internalUserId),
+          },
+          $inc: { __v: 1 },
+        },
+        { session, returnDocument: 'after' }
+      );
+      if (!updatedAssignment) {
+        throw new DelegationNotFoundError('Active Hostel Warden assignment not found for this user.');
+      }
 
       const assignedProps = verifiedIds.map((id) => ownedMap.get(id)!);
       const propNames = assignedProps.map((p) => p.name).join(', ');

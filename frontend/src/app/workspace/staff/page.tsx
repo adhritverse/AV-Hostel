@@ -305,7 +305,9 @@ export default function OwnerWardenStaffPage() {
     try {
       const token = (await getToken()) || '';
       await delegationApi.removeWarden(token, warden.userId, effectiveRole);
-      setSuccessMsg(`Removed ${warden.displayName} as Hostel Warden.`);
+      setSuccessMsg(
+        `Revoked Hostel Warden access for ${warden.displayName}. Access to all assigned hostels has been invalidated immediately.`
+      );
       await fetchWardens();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to remove Hostel Warden.');
@@ -584,6 +586,9 @@ export default function OwnerWardenStaffPage() {
                     Hostels: {(inv.propertyNames || inv.propertyIds).join(', ')} • Expires{' '}
                     {formatDate(inv.expiresAt)}
                   </div>
+                  {inv.lastError && (inv.status === 'failed' || inv.status === 'expired') && (
+                    <div className="text-[11px] text-rose-700">{inv.lastError}</div>
+                  )}
                 </div>
                 {inv.status === 'pending' && (
                   <button
