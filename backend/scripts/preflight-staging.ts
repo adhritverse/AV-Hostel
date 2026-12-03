@@ -14,9 +14,50 @@ export interface PreflightReport {
   checks: PreflightCheckResult[];
 }
 
-export function evaluateStaticPreflight(env: NodeJS.ProcessEnv = process.env): PreflightCheckResult[] {
+export interface PreflightDeps {
+  env?: NodeJS.ProcessEnv;
+  allowedOrigins?: string[];
+  connect?: () => Promise<void>;
+  disconnect?: () => Promise<void>;
+  getHealth?: () => { status: string; readyState: number };
+  getDbName?: () => string;
+  runHello?: () => Promise<{ setName?: string }>;
+}
+
+const KNOWN_PRODUCTION_ORIGINS = new Set([
+  'https://av-hostels.vercel.app',
+  'https://av-hostels-23pk.vercel.app',
+]);
+
+function redactSensitive(message: string): string {
+  return message
+    .replace(/mongodb(\+srv)?:\/\/[^\s'"]+/gi, '[REDACTED_MONGODB_URI]')
+    .replace(/(sk|pk)_(live|test)_[A-Za-z0-9]+/g, '[REDACTED_CLERK_KEY]');
+}
+
+export function evaluateStaticPreflight(
+  env: NodeJS.ProcessEnv = process.env,
+  allowedOrigins: string[] = config.allowedOrigins
+): PreflightCheckResult[] {
   const checks: PreflightCheckResult[] = [];
 
+  // 1. Refuse NODE_ENV=production
+  const nodeEnv = (env.NODE_ENV || '').trim().toLowerCase();
+  if (nodeEnv === 'production') {
+    checks.push({
+      name: 'node_env_safety',
+      status: 'fail',
+      detail: 'Refusing to run staging preflight with NODE_ENV=production.',
+    });
+  } else {
+    checks.push({
+      name: 'node_env_safety',
+      status: 'pass',
+      detail: `NODE_ENV is '${nodeEnv || 'development'}' (non-production).`,
+    });
+  }
+
+  // 2. Required environment variables
   const requiredVars = [
     'MONGODB_URI',
     'CLERK_SECRET_KEY',
@@ -42,55 +83,130 @@ export function evaluateStaticPreflight(env: NodeJS.ProcessEnv = process.env): P
     });
   }
 
-  // Clerk staging vs production key separation check
+  // 3. MongoDB URI format check (without exposing URI)
+  const mongoUri = (env.MONGODB_URI || '').trim();
+  if (!mongoUri || (!mongoUri.startsWith('mongodb://') && !mongoUri.startsWith('mongodb+srv://'))) {
+    checks.push({
+      name: 'mongodb_uri_format',
+      status: 'fail',
+      detail: 'MONGODB_URI is missing or has an invalid scheme.',
+    });
+  } else {
+    checks.push({
+      name: 'mongodb_uri_format',
+      status: 'pass',
+      detail: 'MONGODB_URI scheme is valid.',
+    });
+  }
+
+  // 4. Clerk staging vs production key separation check (fail closed if missing or live)
   const clerkSecret = (env.CLERK_SECRET_KEY || '').trim();
   const clerkPub = (env.CLERK_PUBLISHABLE_KEY || '').trim();
-  if (clerkSecret.startsWith('sk_live_') || clerkPub.startsWith('pk_live_')) {
+  if (!clerkSecret || !clerkPub) {
+    checks.push({
+      name: 'clerk_separation',
+      status: 'fail',
+      detail: 'Clerk secret or publishable key is missing.',
+    });
+  } else if (clerkSecret.startsWith('sk_live_') || clerkPub.startsWith('pk_live_')) {
     checks.push({
       name: 'clerk_separation',
       status: 'fail',
       detail: 'Live Clerk keys detected (sk_live_/pk_live_). Staging must use test/staging Clerk keys.',
     });
-  } else if (clerkSecret && clerkPub) {
+  } else {
     checks.push({
       name: 'clerk_separation',
       status: 'pass',
       detail: 'Clerk keys are configured and not live production keys.',
     });
-  } else {
-    checks.push({
-      name: 'clerk_separation',
-      status: 'warn',
-      detail: 'Clerk keys not fully configured.',
-    });
   }
 
-  // Frontend/backend URL consistency
-  const frontendUrl = (env.FRONTEND_URL || '').trim();
-  if (!frontendUrl) {
+  // 5. CORS / FRONTEND_URL validation
+  const frontendUrlRaw = (env.FRONTEND_URL || '').trim();
+  if (!frontendUrlRaw) {
     checks.push({
       name: 'cors_frontend_url',
-      status: 'warn',
-      detail: 'FRONTEND_URL is not set; using default localhost/Vercel origins.',
+      status: 'fail',
+      detail: 'FRONTEND_URL is required for staging CORS validation.',
     });
   } else {
-    checks.push({
-      name: 'cors_frontend_url',
-      status: 'pass',
-      detail: `FRONTEND_URL configured (${frontendUrl.split(',')[0].trim()}).`,
+    const origins = frontendUrlRaw
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+
+    const hasWildcard = origins.some((o) => o === '*');
+    const invalidOrigin = origins.find((o) => {
+      try {
+        const parsed = new URL(o);
+        return parsed.protocol !== 'http:' && parsed.protocol !== 'https:';
+      } catch {
+        return true;
+      }
     });
+    const prodOrigin = origins.find((o) => KNOWN_PRODUCTION_ORIGINS.has(o));
+    const missingFromAllowed = origins.find((o) => !allowedOrigins.includes(o));
+
+    if (hasWildcard) {
+      checks.push({
+        name: 'cors_frontend_url',
+        status: 'fail',
+        detail: 'Wildcard (*) origin is not allowed when credentials are enabled.',
+      });
+    } else if (invalidOrigin) {
+      checks.push({
+        name: 'cors_frontend_url',
+        status: 'fail',
+        detail: 'FRONTEND_URL contains a malformed or non-HTTP(S) origin.',
+      });
+    } else if (prodOrigin) {
+      checks.push({
+        name: 'cors_frontend_url',
+        status: 'fail',
+        detail: `Production origin '${prodOrigin}' cannot be used as a staging FRONTEND_URL.`,
+      });
+    } else if (missingFromAllowed) {
+      checks.push({
+        name: 'cors_frontend_url',
+        status: 'fail',
+        detail: `Staging origin '${missingFromAllowed}' is not present in allowedOrigins.`,
+      });
+    } else {
+      checks.push({
+        name: 'cors_frontend_url',
+        status: 'pass',
+        detail: `FRONTEND_URL origin(s) validated against allowedOrigins (${origins.length} origin).`,
+      });
+    }
   }
 
   return checks;
 }
 
-export async function runStagingPreflight(): Promise<PreflightReport> {
-  const checks: PreflightCheckResult[] = evaluateStaticPreflight(process.env);
+export async function runStagingPreflight(deps: PreflightDeps = {}): Promise<PreflightReport> {
+  const env = deps.env ?? process.env;
+  const allowedOrigins = deps.allowedOrigins ?? config.allowedOrigins;
+  const connect = deps.connect ?? connectDatabase;
+  const disconnect = deps.disconnect ?? disconnectDatabase;
+  const getHealth = deps.getHealth ?? getDatabaseHealth;
+  const getDbName = deps.getDbName ?? (() => mongoose.connection.name || 'unknown');
+  const runHello =
+    deps.runHello ??
+    (async () => {
+      const db = mongoose.connection.db;
+      if (!db) {
+        throw new Error('Database handle unavailable.');
+      }
+      return db.admin().command({ hello: 1 }) as Promise<{ setName?: string }>;
+    });
+
+  const checks: PreflightCheckResult[] = evaluateStaticPreflight(env, allowedOrigins);
 
   try {
-    await connectDatabase();
-    const dbHealth = getDatabaseHealth();
-    const dbName = mongoose.connection.name || 'unknown';
+    await connect();
+    const dbHealth = getHealth();
+    const dbName = getDbName();
 
     if (dbName.toLowerCase().includes('prod') || dbName.toLowerCase().includes('production')) {
       checks.push({
@@ -106,38 +222,35 @@ export async function runStagingPreflight(): Promise<PreflightReport> {
       });
     }
 
-    // Non-destructive replica-set capability check
-    const db = mongoose.connection.db;
-    if (db) {
-      const hello = await db.admin().command({ hello: 1 });
-      if (hello.setName) {
-        checks.push({
-          name: 'mongodb_replica_set',
-          status: 'pass',
-          detail: `Replica set '${hello.setName}' active (transactions supported).`,
-        });
-      } else {
-        checks.push({
-          name: 'mongodb_replica_set',
-          status: 'fail',
-          detail: 'MongoDB is not running as a replica set; transactions will fail closed.',
-        });
-      }
+    const hello = await runHello();
+    if (hello.setName) {
+      checks.push({
+        name: 'mongodb_replica_set',
+        status: 'pass',
+        detail: `Replica set '${hello.setName}' active (transactions supported).`,
+      });
+    } else {
+      checks.push({
+        name: 'mongodb_replica_set',
+        status: 'fail',
+        detail: 'MongoDB is not running as a replica set; transactions will fail closed.',
+      });
     }
   } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : 'Unknown error';
     checks.push({
       name: 'mongodb_connectivity',
       status: 'fail',
-      detail: `MongoDB connection failed: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      detail: `MongoDB connection/check failed: ${redactSensitive(rawMsg)}`,
     });
   } finally {
-    await disconnectDatabase().catch(() => undefined);
+    await disconnect().catch(() => undefined);
   }
 
   const ok = checks.every((c) => c.status !== 'fail');
   return {
     ok,
-    environment: config.nodeEnv,
+    environment: (env.NODE_ENV || config.nodeEnv || 'development').trim(),
     checks,
   };
 }
@@ -149,7 +262,8 @@ if (require.main === module) {
       process.exit(report.ok ? 0 : 1);
     })
     .catch((err) => {
-      console.error('Preflight execution error:', err instanceof Error ? err.message : 'Unknown error');
+      const rawMsg = err instanceof Error ? err.message : 'Unknown error';
+      console.error('Preflight execution error:', redactSensitive(rawMsg));
       process.exit(1);
     });
 }
