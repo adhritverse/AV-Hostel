@@ -22,7 +22,7 @@ import {
 import { OwnerKycNotVerifiedError } from '../src/modules/properties/services/property.service';
 import { TransactionRequiredError } from '../src/database/transaction';
 import { OwnerProfileController } from '../src/modules/owners/controllers/owner-profile.controller';
-import { VerificationOperationsController } from '../src/modules/operations/controllers/operations.controller';
+import { OperationsController } from '../src/modules/operations/controllers/operations.controller';
 import { ListingController } from '../src/modules/properties/controllers/listing.controller';
 import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types';
 import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
@@ -152,7 +152,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       locality: 'Koramangala',
       city: 'Bengaluru',
       propertyType: 'hostel',
-      genderCategory: 'co_ed',
+      genderCategory: 'coed',
       status: 'draft',
       verificationStatus: 'verified',
       media: [{ category: 'image', assetId: 'prop_img_1', isCover: true }],
@@ -328,7 +328,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       }
     });
 
-    it('VerificationOperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED', async () => {
+    it('OperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED', async () => {
       const orig = VerificationOperationsService.makeVerificationDecision;
       VerificationOperationsService.makeVerificationDecision = async () => {
         throw new TransactionRequiredError();
@@ -340,7 +340,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
           userContext: createSuperAdminContext(),
         } as unknown as Request;
         const res = createMockRes();
-        await VerificationOperationsController.makeVerificationDecision(req, res, () => {});
+        await OperationsController.makeVerificationDecision(req, res, () => {});
         assert.equal(res.statusCode, 503);
         assert.equal((res.body.error as Record<string, unknown>).code, 'TRANSACTION_REQUIRED');
       } finally {
@@ -348,7 +348,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       }
     });
 
-    it('ListingController.publishListing returns HTTP 503 TRANSACTION_REQUIRED', async () => {
+    it('ListingController.publishProperty returns HTTP 503 TRANSACTION_REQUIRED', async () => {
       const orig = ListingService.publishListing;
       ListingService.publishListing = async () => {
         throw new TransactionRequiredError();
@@ -359,7 +359,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
           userContext: createSuperAdminContext(),
         } as unknown as Request;
         const res = createMockRes();
-        await ListingController.publishListing(req, res, () => {});
+        await ListingController.publishProperty(req, res, () => {});
         assert.equal(res.statusCode, 503);
         assert.equal((res.body.error as Record<string, unknown>).code, 'TRANSACTION_REQUIRED');
       } finally {
