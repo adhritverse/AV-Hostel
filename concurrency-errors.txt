@@ -1,0 +1,8 @@
+﻿node : Could not find 'tests/owner-kyc-concurrency.rs.test.ts'
+At line:1 char:1
++ node --import tsx --test --test-reporter=tap tests/owner-kyc-concurre ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Could not find ...ncy.rs.test.ts':String) [], RemoteEx 
+   ception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
