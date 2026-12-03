@@ -160,7 +160,12 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
     createdPropertyIds.push(property._id);
 
     const building = await BuildingModel.create({ propertyId: property._id, name: 'Block A' });
-    const floor = await FloorModel.create({ propertyId: property._id, buildingId: building._id, floorNumber: 1 });
+    const floor = await FloorModel.create({
+      propertyId: property._id,
+      buildingId: building._id,
+      level: 1,
+      name: 'Floor 1',
+    });
     const room = await RoomModel.create({
       propertyId: property._id,
       buildingId: building._id,

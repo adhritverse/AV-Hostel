@@ -4,95 +4,61 @@
         # Subtest: fails closed with exact TransactionRequiredError when MongoDB is disconnected
         ok 1 - fails closed with exact TransactionRequiredError when MongoDB is disconnected
           ---
-          duration_ms: 315.5048
+          duration_ms: 384.4757
           type: 'test'
           ...
         # Subtest: fails closed with exact TransactionRequiredError when session creation fails
         ok 2 - fails closed with exact TransactionRequiredError when session creation fails
           ---
-          duration_ms: 1.3368
+          duration_ms: 3.3493
           type: 'test'
           ...
         # Subtest: fails closed with exact TransactionRequiredError on standalone MongoDB unsupported error
         ok 3 - fails closed with exact TransactionRequiredError on standalone MongoDB unsupported error
           ---
-          duration_ms: 1.8154
+          duration_ms: 2.5299
           type: 'test'
           ...
         1..3
     ok 1 - 1. Fail-Closed Transaction Enforcement (Always Executed)
       ---
-      duration_ms: 319.8941
+      duration_ms: 393.6618
       type: 'suite'
       ...
     # Subtest: 2. HTTP 503 TRANSACTION_REQUIRED Controller Responses (Always Executed)
         # Subtest: OwnerProfileController.reviewOwnerKyc returns HTTP 503 TRANSACTION_REQUIRED
         ok 1 - OwnerProfileController.reviewOwnerKyc returns HTTP 503 TRANSACTION_REQUIRED
           ---
-          duration_ms: 2.2568
+          duration_ms: 3.2648
           type: 'test'
           ...
-        # Subtest: VerificationOperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED
-        not ok 2 - VerificationOperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED
+        # Subtest: OperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED
+        ok 2 - OperationsController.makeVerificationDecision returns HTTP 503 TRANSACTION_REQUIRED
           ---
-          duration_ms: 1.1069
+          duration_ms: 2.832
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:12167'
-          failureType: 'testCodeFailure'
-          error: "Cannot read properties of undefined (reading 'makeVerificationDecision')"
-          code: 'ERR_TEST_FAILURE'
-          name: 'TypeError'
-          stack: |-
-            TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:343:48)
-            Test.runInAsyncScope (node:async_hooks:214:14)
-            Test.run (node:internal/test_runner/test:1106:25)
-            Suite.processPendingSubtests (node:internal/test_runner/test:788:18)
-            Test.postRun (node:internal/test_runner/test:1235:19)
-            Test.run (node:internal/test_runner/test:1163:12)
-            process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-            async Promise.all (index 0)
-            async Suite.run (node:internal/test_runner/test:1518:7)
-            async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
           ...
-        # Subtest: ListingController.publishListing returns HTTP 503 TRANSACTION_REQUIRED
-        not ok 3 - ListingController.publishListing returns HTTP 503 TRANSACTION_REQUIRED
+        # Subtest: ListingController.publishProperty returns HTTP 503 TRANSACTION_REQUIRED
+        ok 3 - ListingController.publishProperty returns HTTP 503 TRANSACTION_REQUIRED
           ---
-          duration_ms: 0.5415
+          duration_ms: 2.2344
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:12995'
-          failureType: 'testCodeFailure'
-          error: 'import_listing2.ListingController.publishListing is not a function'
-          code: 'ERR_TEST_FAILURE'
-          name: 'TypeError'
-          stack: |-
-            TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:362:33)
-            Test.runInAsyncScope (node:async_hooks:214:14)
-            Test.run (node:internal/test_runner/test:1106:25)
-            Suite.processPendingSubtests (node:internal/test_runner/test:788:18)
-            Test.postRun (node:internal/test_runner/test:1235:19)
-            Test.run (node:internal/test_runner/test:1163:12)
-            process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-            async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
           ...
         1..3
-    not ok 2 - 2. HTTP 503 TRANSACTION_REQUIRED Controller Responses (Always Executed)
+    ok 2 - 2. HTTP 503 TRANSACTION_REQUIRED Controller Responses (Always Executed)
       ---
-      duration_ms: 4.5288
+      duration_ms: 9.5916
       type: 'suite'
-      location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:11112'
-      failureType: 'subtestsFailed'
-      error: '2 subtests failed'
-      code: 'ERR_TEST_FAILURE'
       ...
     # Subtest: 3. Real MongoDB Replica-Set Concurrency Interleavings (AΓÇôF)
         # Subtest: A. Concurrent publication and KYC revocation maintain consistent committed state
         not ok 1 - A. Concurrent publication and KYC revocation maintain consistent committed state
           ---
-          duration_ms: 222.8807
+          duration_ms: 745.0409
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:13772'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:13749'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -101,7 +67,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:374:55)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Promise.all (index 0)
@@ -110,11 +76,11 @@
         # Subtest: B. KYC revocation commits first -> subsequent publication fails with OwnerKycNotVerifiedError
         not ok 2 - B. KYC revocation commits first -> subsequent publication fails with OwnerKycNotVerifiedError
           ---
-          duration_ms: 151.0442
+          duration_ms: 369.2695
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:14749'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:14726'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -123,7 +89,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:401:55)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
@@ -131,11 +97,11 @@
         # Subtest: C. Publication commits first -> subsequent KYC revocation excludes property from marketplace
         not ok 3 - C. Publication commits first -> subsequent KYC revocation excludes property from marketplace
           ---
-          duration_ms: 108.1642
+          duration_ms: 290.1934
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:15371'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:15348'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -144,7 +110,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:418:55)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
@@ -152,11 +118,11 @@
         # Subtest: D. Concurrent property approval and KYC revocation never allow unverified-KYC approval
         not ok 4 - D. Concurrent property approval and KYC revocation never allow unverified-KYC approval
           ---
-          duration_ms: 78.3264
+          duration_ms: 253.987
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:16327'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:16304'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -165,7 +131,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:446:42)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
@@ -173,11 +139,11 @@
         # Subtest: E. Two administrators attempting conflicting KYC transitions: conditional update prevents stale writes
         not ok 5 - E. Two administrators attempting conflicting KYC transitions: conditional update prevents stale writes
           ---
-          duration_ms: 83.4981
+          duration_ms: 303.166
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:17203'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:17180'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -186,7 +152,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:471:32)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
@@ -194,11 +160,11 @@
         # Subtest: F. Forced AuditLog write failure rolls back OwnerProfile status change in MongoDB
         not ok 6 - F. Forced AuditLog write failure rolls back OwnerProfile status change in MongoDB
           ---
-          duration_ms: 78.167
+          duration_ms: 282.2125
           type: 'test'
-          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:18044'
+          location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:18021'
           failureType: 'testCodeFailure'
-          error: 'Property validation failed: genderCategory: `co_ed` is not a valid enum value for path `genderCategory`.'
+          error: 'Floor validation failed: level: Path `level` is required., name: Path `name` is required.'
           code: 'ERR_TEST_FAILURE'
           name: 'ValidationError'
           stack: |-
@@ -207,7 +173,7 @@
             async model.$__save (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:401:7)
             async maybeTracedSave (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:678:7)
             async model.create (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\node_modules\mongoose\lib\model.js:2809:5)
-            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:147:22)
+            async seedReadyProperty (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:163:19)
             async TestContext.<anonymous> (C:\Users\gamin\OneDrive\Desktop\AV-Hostel\backend\tests\owner-kyc-concurrency.rs.test.ts:497:32)
             async Test.run (node:internal/test_runner/test:1113:7)
             async Suite.processPendingSubtests (node:internal/test_runner/test:788:7)
@@ -215,9 +181,9 @@
         1..6
     not ok 3 - 3. Real MongoDB Replica-Set Concurrency Interleavings (AΓÇôF)
       ---
-      duration_ms: 723.8706
+      duration_ms: 2247.1846
       type: 'suite'
-      location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:13676'
+      location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:13653'
       failureType: 'subtestsFailed'
       error: '6 subtests failed'
       code: 'ERR_TEST_FAILURE'
@@ -225,10 +191,10 @@
     1..3
 not ok 1 - Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concurrency
   ---
-  duration_ms: 6258.7825
+  duration_ms: 7370.3448
   type: 'suite'
   location: 'C:\\Users\\gamin\\OneDrive\\Desktop\\AV-Hostel\\backend\\tests\\owner-kyc-concurrency.rs.test.ts:2:3692'
   failureType: 'subtestsFailed'
-  error: '2 subtests failed'
+  error: '1 subtest failed'
   code: 'ERR_TEST_FAILURE'
   ...
