@@ -173,8 +173,9 @@ describe('Single-Role Migration Safety Tests', () => {
     assert.equal(report.missingStudentRole, true);
     assert.equal(report.usersWithMultipleRoles, 1);
     assert.equal(report.usersWithNoRoles, 1);
-    assert.equal(report.redundantAssignmentsRemoved, 1);
-    assert.equal(report.redundantGrantsRemoved, 1);
+    assert.equal(report.ambiguousOrUnsupportedUsers.length, 1);
+    assert.equal(report.redundantAssignmentsRemoved, 0);
+    assert.equal(report.redundantGrantsRemoved, 0);
     assert.equal(report.canCreateUniqueIndex, false);
     assert.equal(report.uniqueIndexSynced, false);
     assert.equal(syncIndexesCalled, false);
@@ -320,5 +321,61 @@ describe('Single-Role Migration Safety Tests', () => {
     assert.equal(assignmentsDb.length, 1);
     assert.equal(auditsDb.length, 0);
     assert.equal(report.uniqueIndexSynced, true);
+  });
+
+  it('skips users with unknown or unsupported role keys and leaves them completely unchanged', async () => {
+    const unknownRoleId = new Types.ObjectId();
+    rolesDb.push({ _id: unknownRoleId, key: 'LEGACY_CUSTOM_ROLE', name: 'Legacy' });
+
+    const u1 = { _id: new Types.ObjectId(), email: 'unsupported@test.com' };
+    usersDb.push(u1);
+
+    const a1 = { _id: new Types.ObjectId(), userId: u1._id, roleId: unknownRoleId, isActive: true, updatedAt: new Date(1000) };
+    const a2 = { _id: new Types.ObjectId(), userId: u1._id, roleId: studentRoleId, isActive: true, updatedAt: new Date(2000) };
+    assignmentsDb.push(a1, a2);
+    grantsDb.push({ _id: new Types.ObjectId(), roleAssignmentId: a1._id });
+
+    const dryReport = await migrateToSingleRolePerUser(undefined, { dryRun: true });
+    assert.equal(dryReport.ambiguousOrUnsupportedUsers.length, 1);
+    assert.equal(dryReport.ambiguousOrUnsupportedUsers[0].userId, u1._id.toString());
+    assert.equal(dryReport.canCreateUniqueIndex, false);
+    assert.equal(dryReport.resolvedMultiRoleUsers.length, 0);
+
+    const liveReport = await migrateToSingleRolePerUser();
+    assert.equal(liveReport.ambiguousOrUnsupportedUsers.length, 1);
+    assert.equal(liveReport.failures.length, 1);
+    assert.equal(liveReport.resolvedMultiRoleUsers.length, 0);
+    assert.equal(liveReport.canCreateUniqueIndex, false);
+    assert.equal(liveReport.uniqueIndexSynced, false);
+    assert.equal(syncIndexesCalled, false);
+    assert.equal(assignmentsDb.length, 2);
+    assert.equal(grantsDb.length, 1);
+    assert.equal(auditsDb.length, 0);
+  });
+
+  it('skips users with a tie for the highest hierarchy score and leaves them completely unchanged', async () => {
+    const u1 = { _id: new Types.ObjectId(), email: 'tie@test.com' };
+    usersDb.push(u1);
+
+    const a1 = { _id: new Types.ObjectId(), userId: u1._id, roleId: ownerRoleId, isActive: true, updatedAt: new Date(1000) };
+    const a2 = { _id: new Types.ObjectId(), userId: u1._id, roleId: ownerRoleId, isActive: true, updatedAt: new Date(2000) };
+    assignmentsDb.push(a1, a2);
+    grantsDb.push({ _id: new Types.ObjectId(), roleAssignmentId: a1._id });
+
+    const dryReport = await migrateToSingleRolePerUser(undefined, { dryRun: true });
+    assert.equal(dryReport.ambiguousOrUnsupportedUsers.length, 1);
+    assert.equal(dryReport.canCreateUniqueIndex, false);
+    assert.equal(dryReport.resolvedMultiRoleUsers.length, 0);
+
+    const liveReport = await migrateToSingleRolePerUser();
+    assert.equal(liveReport.ambiguousOrUnsupportedUsers.length, 1);
+    assert.equal(liveReport.failures.length, 1);
+    assert.equal(liveReport.resolvedMultiRoleUsers.length, 0);
+    assert.equal(liveReport.canCreateUniqueIndex, false);
+    assert.equal(liveReport.uniqueIndexSynced, false);
+    assert.equal(syncIndexesCalled, false);
+    assert.equal(assignmentsDb.length, 2);
+    assert.equal(grantsDb.length, 1);
+    assert.equal(auditsDb.length, 0);
   });
 });

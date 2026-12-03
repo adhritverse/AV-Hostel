@@ -155,13 +155,21 @@ export async function migrateToSingleRolePerUser(
       if (hasUnsupportedRole || hasAmbiguousTie) {
         const reason = hasUnsupportedRole
           ? 'Contains unsupported or missing role key'
-          : 'Multiple assignments share the highest hierarchy score (tie-broken by updatedAt)';
+          : 'Multiple assignments share the highest hierarchy score';
         report.ambiguousOrUnsupportedUsers.push({
           userId: userId.toString(),
           email: user.email,
           roles: roleKeys,
           reason,
         });
+        report.failures.push({
+          userId: userId.toString(),
+          email: user.email,
+          phase: 'multi_role_migration',
+          error: `Skipped for manual review: ${reason}`,
+        });
+        report.errors.push(`User ${userId.toString()} skipped: ${reason}`);
+        continue;
       }
 
       const discardedAssignments = sorted.slice(1);
@@ -314,10 +322,16 @@ export async function migrateToSingleRolePerUser(
   report.canCreateUniqueIndex =
     report.errors.length === 0 &&
     report.failures.length === 0 &&
+    report.ambiguousOrUnsupportedUsers.length === 0 &&
     (dryRun ? report.usersWithMultipleRoles === 0 : true);
 
-  // Ensure unique index is built cleanly only when not in dryRun and no errors occurred
-  if (!dryRun && report.errors.length === 0 && report.failures.length === 0) {
+  // Ensure unique index is built cleanly only when not in dryRun and no errors/unresolved users remain
+  if (
+    !dryRun &&
+    report.errors.length === 0 &&
+    report.failures.length === 0 &&
+    report.ambiguousOrUnsupportedUsers.length === 0
+  ) {
     try {
       await UserRoleAssignmentModel.syncIndexes();
       report.uniqueIndexSynced = true;
