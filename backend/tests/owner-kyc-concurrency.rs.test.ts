@@ -295,6 +295,7 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       const res: Record<string, unknown> = {
         statusCode: 200,
         body: null,
+        locals: {},
         status(code: number) {
           this.statusCode = code;
           return this;
