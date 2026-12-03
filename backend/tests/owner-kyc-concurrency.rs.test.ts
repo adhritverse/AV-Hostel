@@ -205,6 +205,8 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
       } finally {
         if (origReadyState) {
           Object.defineProperty(mongoose.connection, 'readyState', origReadyState);
+        } else {
+          delete (mongoose.connection as unknown as Record<string, unknown>).readyState;
         }
       }
     });
@@ -244,6 +246,8 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
         OwnerProfileModel.findOne = origOwnerFindOne;
         if (origReadyState) {
           Object.defineProperty(mongoose.connection, 'readyState', origReadyState);
+        } else {
+          delete (mongoose.connection as unknown as Record<string, unknown>).readyState;
         }
       }
     });
@@ -290,6 +294,8 @@ describe('Functionality 02: Transaction Safety, Fail-Closed & Replica-Set Concur
         OwnerProfileModel.findOne = origOwnerFindOne;
         if (origReadyState) {
           Object.defineProperty(mongoose.connection, 'readyState', origReadyState);
+        } else {
+          delete (mongoose.connection as unknown as Record<string, unknown>).readyState;
         }
       }
     });
