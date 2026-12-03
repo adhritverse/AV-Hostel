@@ -80,7 +80,10 @@ const bedSchema = new Schema<IBed>(
   }
 );
 
-bedSchema.index({ roomId: 1, bedCode: 1 });
+bedSchema.index(
+  { roomId: 1, bedCode: 1 },
+  { unique: true, partialFilterExpression: { isDeleted: false } }
+);
 bedSchema.index({ propertyId: 1, status: 1 });
 bedSchema.index({ propertyId: 1, status: 1, rentAmountMinor: 1 });
 

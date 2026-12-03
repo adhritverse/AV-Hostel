@@ -1092,18 +1092,28 @@ export default function InventoryBuilderPage() {
                           </label>
                           <select
                             value={editBedStatus}
+                            disabled={editingBed.status === 'occupied'}
                             onChange={(e) => setEditBedStatus(e.target.value as BedStatus)}
-                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
+                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                           >
                             <option value="available">Available</option>
                             <option value="held">Held</option>
                             <option value="reserved">Reserved</option>
-                            <option value="booked">Booked</option>
-                            <option value="occupied">Occupied</option>
+                            <option value="booked" disabled={editingBed.status !== 'booked'}>
+                              Booked
+                            </option>
+                            <option value="occupied" disabled>
+                              Occupied (Managed via Allocation)
+                            </option>
                             <option value="notice_period">Notice Period</option>
                             <option value="maintenance">Maintenance</option>
                             <option value="blocked">Blocked</option>
                           </select>
+                          {editingBed.status === 'occupied' && (
+                            <p className="text-[10px] text-amber-800 mt-1">
+                              Occupied bed status is locked until allocation ends or transfers.
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -1213,8 +1223,14 @@ export default function InventoryBuilderPage() {
                               <span className="text-gray-300">•</span>
                               <button
                                 type="button"
+                                disabled={b.status === 'occupied' || b.status === 'booked'}
+                                title={
+                                  b.status === 'occupied' || b.status === 'booked'
+                                    ? 'Resolve active allocation or booking before deleting this bed'
+                                    : 'Delete bed'
+                                }
                                 onClick={() => handleDeleteBed(b.id)}
-                                className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold"
+                                className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold disabled:text-slate-400 disabled:cursor-not-allowed"
                               >
                                 Delete
                               </button>

@@ -107,10 +107,12 @@ export class UserService {
               (claims.name as string) || (claims.given_name as string) || existingByEmail.displayName;
           }
           await existingByEmail.save();
-          try {
-            await TenantService.reconcileUserTenancies(existingByEmail);
-          } catch (reconcileErr) {
-            console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+          if (claims?.email_verified === true) {
+            try {
+              await TenantService.reconcileUserTenancies(existingByEmail);
+            } catch (reconcileErr) {
+              console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+            }
           }
           return existingByEmail;
         }
@@ -177,12 +179,12 @@ export class UserService {
       } catch (delegationErr) {
         console.warn('[DELEGATION_RECONCILE] Non-fatal error reconciling invitation:', delegationErr);
       }
-    }
 
-    try {
-      await TenantService.reconcileUserTenancies(user);
-    } catch (reconcileErr) {
-      console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+      try {
+        await TenantService.reconcileUserTenancies(user);
+      } catch (reconcileErr) {
+        console.error('[TENANT_RECONCILE] Non-fatal error reconciling user tenancies:', reconcileErr);
+      }
     }
 
     return user;

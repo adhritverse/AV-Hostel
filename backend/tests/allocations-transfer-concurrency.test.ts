@@ -1,8 +1,9 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { connectDatabase } from '../src/database';
 import { runCompleteSeed } from '../src/database/seed';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import {
   AllocationService,
   TenantAlreadyAllocatedError,
@@ -30,6 +31,7 @@ describe('Comprehensive Bed Allocation, Transfer, Concurrency & RBAC Test Suite'
   let unauthorizedWardenContext: UserAuthorizationContext;
 
   before(async () => {
+    setRequiredTransactionRunnerForTesting(async (op) => op(undefined as unknown as ClientSession));
     await connectDatabase();
     await runCompleteSeed();
 
@@ -83,6 +85,7 @@ describe('Comprehensive Bed Allocation, Transfer, Concurrency & RBAC Test Suite'
   });
 
   after(async () => {
+    setRequiredTransactionRunnerForTesting(null);
     const mongoose = await import('mongoose');
     await mongoose.default.disconnect();
   });

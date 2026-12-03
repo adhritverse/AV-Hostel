@@ -5,6 +5,7 @@ import {
   HierarchyConflictError,
   DeletionIntegrityError,
 } from '../services/inventory.service';
+import { TransactionRequiredError } from '../../../database/transaction';
 import { sendSuccess, sendError } from '../../../shared/response';
 import {
   CreateBuildingDto,
@@ -36,6 +37,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -51,6 +64,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -70,6 +95,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -86,6 +123,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -134,6 +183,10 @@ export class InventoryController {
         sendError(res, 'HIERARCHY_CONFLICT', error.message, 400);
         return;
       }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -149,6 +202,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -168,6 +233,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -184,6 +261,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -232,6 +321,10 @@ export class InventoryController {
         sendError(res, 'HIERARCHY_CONFLICT', error.message, 400);
         return;
       }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -247,6 +340,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -266,6 +371,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -282,6 +399,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -330,6 +459,10 @@ export class InventoryController {
         sendError(res, 'HIERARCHY_CONFLICT', error.message, 400);
         return;
       }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -347,6 +480,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -362,6 +507,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);
@@ -382,6 +539,18 @@ export class InventoryController {
         sendError(res, 'NOT_FOUND', error.message, 404);
         return;
       }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
       next(error);
     }
   }
@@ -397,6 +566,18 @@ export class InventoryController {
     } catch (error) {
       if (error instanceof InventoryNotFoundError) {
         sendError(res, 'NOT_FOUND', error.message, 404);
+        return;
+      }
+      if (error instanceof DeletionIntegrityError) {
+        sendError(res, 'DELETION_INTEGRITY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof HierarchyConflictError) {
+        sendError(res, 'HIERARCHY_CONFLICT', error.message, 409);
+        return;
+      }
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
       next(error);

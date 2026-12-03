@@ -20,6 +20,7 @@ import { NoticeModel } from '../../../database/models/operations/Notice';
 import { MoveOutRequestModel } from '../../../database/models/operations/MoveOutRequest';
 import { NotificationService } from '../../notifications/services/notification.service';
 import { AllocationService } from './allocation.service';
+import { normalizeEmail } from '../../../shared/email-normalization.utils';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   SanitizedTenant,
@@ -664,9 +665,11 @@ export class TenantService {
    * Links userId, transitions invitationStatus to 'accepted', and notifies user.
    */
   public static async reconcileUserTenancies(user: { _id: Types.ObjectId | string; email: string }): Promise<number> {
-    const normalizedEmail = user.email.trim().toLowerCase();
+    const normalizedEmail = normalizeEmail(user.email);
+    const trimmedLowerEmail = user.email.trim().toLowerCase();
+    const emailCandidates = Array.from(new Set([normalizedEmail, trimmedLowerEmail]));
     const unlinkedTenants = await TenantModel.find({
-      'profileSnapshot.email': normalizedEmail,
+      'profileSnapshot.email': { $in: emailCandidates },
       $or: [{ userId: { $exists: false } }, { userId: null }],
       isDeleted: { $ne: true },
     });
@@ -731,8 +734,10 @@ export class TenantService {
     if (!tenant) {
       // Check if there is an unlinked pending invitation matching this user's email
       if (user?.email) {
+        const normalizedEmail = normalizeEmail(user.email);
+        const trimmedLowerEmail = user.email.trim().toLowerCase();
         const pendingInvitation = await TenantModel.findOne({
-          'profileSnapshot.email': user.email.trim().toLowerCase(),
+          'profileSnapshot.email': { $in: Array.from(new Set([normalizedEmail, trimmedLowerEmail])) },
           invitationStatus: 'pending',
           isDeleted: { $ne: true },
         }).lean();

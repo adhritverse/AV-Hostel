@@ -7,7 +7,7 @@ import { RoomModel } from '../../../database/models/inventory/Room';
 import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { BookingModel } from '../../../database/models/bookings/Booking';
 import { NotificationService } from '../../notifications/services/notification.service';
-import { withTransaction } from '../../../database/transaction';
+import { withRequiredTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   SanitizedAllocation,
@@ -188,7 +188,7 @@ export class AllocationService {
       );
     }
 
-    return await withTransaction(async (session) => {
+    const result = await withRequiredTransaction(async (session) => {
       // 4. Single active allocation per bed check (SRS §9.1)
       const activeBedAlloc = await AllocationModel.findOne({
         bedId: bedObjId,
@@ -262,42 +262,45 @@ export class AllocationService {
         );
       }
 
-      // 10. Audit event for check-in / allocation
-      try {
-        await AuditLogModel.create({
-          actorId: new Types.ObjectId(userContext.internalUserId),
-          activeRole: userContext.activeRole,
-          action: 'tenant.checkin_allocation',
-          entityType: 'allocation',
-          entityId: allocation._id.toString(),
-          scope: userContext.activeRoleAssignment.scopeType,
-          reason: dto.notes || 'Bed allocation and resident check-in performed.',
-          after: {
-            allocationId: allocation._id.toString(),
-            tenantId: tenantObjId.toString(),
-            bedId: bedObjId.toString(),
-            propertyId: tenant.propertyId.toString(),
-            checkInAt: allocation.checkInAt,
+      // 10. Audit event for check-in / allocation (durable inside transaction)
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: 'tenant.checkin_allocation',
+            entityType: 'allocation',
+            entityId: allocation._id.toString(),
+            scope: userContext.activeRoleAssignment.scopeType,
+            reason: dto.notes || 'Bed allocation and resident check-in performed.',
+            after: {
+              allocationId: allocation._id.toString(),
+              tenantId: tenantObjId.toString(),
+              bedId: bedObjId.toString(),
+              propertyId: tenant.propertyId.toString(),
+              checkInAt: allocation.checkInAt,
+            },
+            occurredAt: new Date(),
           },
-          occurredAt: new Date(),
-        });
-      } catch {
-        // Non-fatal
-      }
-
-      if (tenant.userId) {
-        void NotificationService.notifyUser(
-          tenant.userId,
-          'booking',
-          'Bed Allocation Assigned',
-          `You have been allocated a bed at ${property.name}. Check-in scheduled for ${new Date(dto.startDate).toLocaleDateString()}.`,
-          'allocation',
-          allocation._id
-        );
-      }
+        ],
+        { session }
+      );
 
       return this.sanitizeAllocation(allocation, bed, tenant);
     });
+
+    if (tenant.userId) {
+      void NotificationService.notifyUser(
+        tenant.userId,
+        'booking',
+        'Bed Allocation Assigned',
+        `You have been allocated a bed at ${property.name}. Check-in scheduled for ${new Date(dto.startDate).toLocaleDateString()}.`,
+        'allocation',
+        result.id
+      );
+    }
+
+    return result;
   }
 
   /**
@@ -385,7 +388,7 @@ export class AllocationService {
 
     const transferDate = dto.transferDate ? new Date(dto.transferDate) : new Date();
 
-    return await withTransaction(async (session) => {
+    const result = await withRequiredTransaction(async (session) => {
       // 5. Check if new bed has an active allocation inside transaction
       const activeNewBedAlloc = await AllocationModel.findOne({
         bedId: newBedObjId,
@@ -449,34 +452,37 @@ export class AllocationService {
 
       await newAllocation.save({ session });
 
-      // 8. Audit log for transfer
-      try {
-        await AuditLogModel.create({
-          actorId: new Types.ObjectId(userContext.internalUserId),
-          activeRole: userContext.activeRole,
-          action: 'tenant.transfer_bed',
-          entityType: 'allocation',
-          entityId: newAllocation._id.toString(),
-          scope: userContext.activeRoleAssignment.scopeType,
-          reason: dto.notes || 'Resident bed transfer completed.',
-          before: {
-            allocationId: currentOldAlloc._id.toString(),
-            bedId: currentOldAlloc.bedId.toString(),
+      // 8. Audit log for transfer (durable inside transaction)
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: 'tenant.transfer_bed',
+            entityType: 'allocation',
+            entityId: newAllocation._id.toString(),
+            scope: userContext.activeRoleAssignment.scopeType,
+            reason: dto.notes || 'Resident bed transfer completed.',
+            before: {
+              allocationId: currentOldAlloc._id.toString(),
+              bedId: currentOldAlloc.bedId.toString(),
+            },
+            after: {
+              allocationId: newAllocation._id.toString(),
+              bedId: newBedObjId.toString(),
+              transferDate,
+            },
+            occurredAt: new Date(),
           },
-          after: {
-            allocationId: newAllocation._id.toString(),
-            bedId: newBedObjId.toString(),
-            transferDate,
-          },
-          occurredAt: new Date(),
-        });
-      } catch {
-        // Non-fatal
-      }
+        ],
+        { session }
+      );
 
       const tenant = await TenantModel.findById(currentOldAlloc.tenantId).session(session).lean();
       return this.sanitizeAllocation(newAllocation, updatedNewBed, tenant);
     });
+
+    return result;
   }
 
   /**
@@ -541,7 +547,7 @@ export class AllocationService {
 
     const checkOutAt = dto.checkOutAt ? new Date(dto.checkOutAt) : new Date();
 
-    return await withTransaction(async (session) => {
+    const result = await withRequiredTransaction(async (session) => {
       // Re-verify allocation status inside transaction to prevent repeat check-outs
       const currentAlloc = await AllocationModel.findOne({
         _id: allocObjId,
@@ -594,46 +600,53 @@ export class AllocationService {
         }
       }
 
-      // Record checkout audit log
-      try {
-        await AuditLogModel.create({
-          actorId: new Types.ObjectId(userContext.internalUserId),
-          activeRole: userContext.activeRole,
-          action: 'tenant.checkout',
-          entityType: 'allocation',
-          entityId: currentAlloc._id.toString(),
-          scope: userContext.activeRoleAssignment.scopeType,
-          reason: dto.notes || 'Checkout recorded and bed released.',
-          after: {
-            allocationId: currentAlloc._id.toString(),
-            tenantId: currentAlloc.tenantId.toString(),
-            bedId: currentAlloc.bedId.toString(),
-            checkOutAt,
+      // Record checkout audit log (durable inside transaction)
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: 'tenant.checkout',
+            entityType: 'allocation',
+            entityId: currentAlloc._id.toString(),
+            scope: userContext.activeRoleAssignment.scopeType,
+            reason: dto.notes || 'Checkout recorded and bed released.',
+            after: {
+              allocationId: currentAlloc._id.toString(),
+              tenantId: currentAlloc.tenantId.toString(),
+              bedId: currentAlloc.bedId.toString(),
+              checkOutAt,
+            },
+            occurredAt: new Date(),
           },
-          occurredAt: new Date(),
-        });
-      } catch {
-        // Non-fatal
-      }
+        ],
+        { session }
+      );
 
       const [bed, tenant] = await Promise.all([
         BedModel.findById(currentAlloc.bedId).session(session).lean(),
         TenantModel.findById(currentAlloc.tenantId).session(session).lean(),
       ]);
 
-      if (tenant?.userId) {
-        void NotificationService.notifyUser(
-          tenant.userId,
-          'booking',
-          'Check-out Completed',
-          `Your check-out from ${property.name} has been processed.`,
-          'allocation',
-          currentAlloc._id
-        );
-      }
-
-      return this.sanitizeAllocation(currentAlloc, bed, tenant);
+      return {
+        sanitized: this.sanitizeAllocation(currentAlloc, bed, tenant),
+        tenantUserId: tenant?.userId,
+        allocationId: currentAlloc._id,
+      };
     });
+
+    if (result.tenantUserId) {
+      void NotificationService.notifyUser(
+        result.tenantUserId,
+        'booking',
+        'Check-out Completed',
+        `Your check-out from ${property.name} has been processed.`,
+        'allocation',
+        result.allocationId
+      );
+    }
+
+    return result.sanitized;
   }
 
   /**

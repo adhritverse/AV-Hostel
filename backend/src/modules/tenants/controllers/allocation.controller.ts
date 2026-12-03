@@ -16,6 +16,7 @@ import {
   AllocationIdParamDto,
 } from '../validation/allocation.validation';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { TransactionRequiredError } from '../../../database/transaction';
 
 export class AllocationController {
   /**
@@ -68,6 +69,11 @@ export class AllocationController {
 
       if (error instanceof UnauthorizedAllocationAccessError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 
@@ -131,6 +137,11 @@ export class AllocationController {
         return;
       }
 
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
+
       next(error);
     }
   }
@@ -178,6 +189,11 @@ export class AllocationController {
 
       if (error instanceof UnauthorizedAllocationAccessError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 

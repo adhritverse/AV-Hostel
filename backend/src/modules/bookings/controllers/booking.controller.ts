@@ -18,6 +18,7 @@ import {
   BookingIdParamDto,
 } from '../validation/booking.validation';
 import { sendSuccess, sendError } from '../../../shared/response';
+import { TransactionRequiredError } from '../../../database/transaction';
 
 export class BookingController {
   /**
@@ -80,6 +81,11 @@ export class BookingController {
         return;
       }
 
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
+
       next(error);
     }
   }
@@ -109,6 +115,11 @@ export class BookingController {
         ...(result.filterOptions ? { filterOptions: result.filterOptions } : {}),
       });
     } catch (error) {
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
+
       next(error);
     }
   }
@@ -137,6 +148,11 @@ export class BookingController {
     } catch (error) {
       if (error instanceof BookingNotFoundError) {
         sendError(res, 'BOOKING_NOT_FOUND', error.message, 404);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 
@@ -190,8 +206,18 @@ export class BookingController {
         return;
       }
 
+      if (error instanceof BedUnavailableError) {
+        sendError(res, 'BED_UNAVAILABLE', error.message, 400);
+        return;
+      }
+
       if (error instanceof UnauthorizedBookingAccessError) {
         sendError(res, 'FORBIDDEN', error.message, 403);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 
@@ -240,6 +266,21 @@ export class BookingController {
         return;
       }
 
+      if (error instanceof BedUnavailableError) {
+        sendError(res, 'BED_UNAVAILABLE', error.message, 400);
+        return;
+      }
+
+      if (error instanceof BookingConflictError) {
+        sendError(res, 'BOOKING_CONFLICT', error.message, 409);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
+        return;
+      }
+
       next(error);
     }
   }
@@ -282,6 +323,21 @@ export class BookingController {
 
       if (error instanceof InvalidBookingWorkflowStateError) {
         sendError(res, 'INVALID_WORKFLOW_STATE', error.message, 400);
+        return;
+      }
+
+      if (error instanceof BedUnavailableError) {
+        sendError(res, 'BED_UNAVAILABLE', error.message, 400);
+        return;
+      }
+
+      if (error instanceof BookingConflictError) {
+        sendError(res, 'BOOKING_CONFLICT', error.message, 409);
+        return;
+      }
+
+      if (error instanceof TransactionRequiredError) {
+        sendError(res, 'TRANSACTION_REQUIRED', error.message, 503);
         return;
       }
 

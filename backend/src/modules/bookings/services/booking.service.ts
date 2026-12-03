@@ -1,15 +1,17 @@
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { BookingModel, IBooking, BookingStatus } from '../../../database/models/bookings/Booking';
 import { BookingEventModel, IBookingEvent } from '../../../database/models/bookings/BookingEvent';
 import { PropertyModel } from '../../../database/models/properties/Property';
 import { BedModel } from '../../../database/models/inventory/Bed';
 import { RoomModel } from '../../../database/models/inventory/Room';
+import { AllocationModel } from '../../../database/models/tenants/Allocation';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
 import { EnquiryModel } from '../../../database/models/enquiries/Enquiry';
 import { VisitModel } from '../../../database/models/enquiries/Visit';
 import { UserModel } from '../../../database/models/users/User';
 import { NotificationService } from '../../notifications/services/notification.service';
-import { withTransaction } from '../../../database/transaction';
-import { buildCitiesRegex, escapeRegex } from '../../../shared/city-scope.utils';
+import { withRequiredTransaction } from '../../../database/transaction';
+import { buildCitiesRegex, escapeRegex, isCityInAssignedScope } from '../../../shared/city-scope.utils';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import {
   BookingCheckInStatus,
@@ -279,106 +281,172 @@ export class BookingService {
       throw new Error('Invalid booking dates: requestedEnd must be strictly after requestedStart.');
     }
 
-    // 6. Concurrency & Overlapping Booking Conflict Prevention with Atomic Transaction (SRS §8.5, §9.2)
-    const createdBooking = await withTransaction(async (session) => {
-      // Concurrency lock strategy: Atomically acquire a write intent lock on the target Bed document
-      // within the current transaction session. This forces MongoDB to sequence competing concurrent booking
-      // transactions trying to reserve the exact same bed, preventing write-skew anomalies!
-      const lockedBed = await BedModel.findOneAndUpdate(
-        {
-          _id: bedObjId,
-          status: { $nin: ['maintenance', 'blocked'] },
-          isDeleted: { $ne: true },
-        },
-        { $inc: { __v: 1 } },
-        { session, new: true }
-      );
+    // 6. Concurrency & Overlapping Booking Conflict Prevention with Mandatory Atomic Transaction (SRS §8.5, §9.2)
+    let createdBooking: SanitizedBooking;
+    try {
+      createdBooking = await withRequiredTransaction(async (session) => {
+        // Re-check idempotency inside transaction before acquiring lock
+        if (dto.idempotencyKey) {
+          const existingIdempotent = await BookingModel.findOne({
+            studentId: studentObjId,
+            idempotencyKey: dto.idempotencyKey,
+            isDeleted: { $ne: true },
+          })
+            .session(session)
+            .lean();
 
-      if (!lockedBed) {
-        throw new BedUnavailableError('Target bed could not be acquired or is under maintenance.');
-      }
+          if (existingIdempotent) {
+            return this.sanitizeBooking(existingIdempotent, property, bed);
+          }
+        }
 
-      // Re-verify conflicts inside session with serialized write isolation
-      const conflictingBooking = await BookingModel.findOne({
-        bedId: bedObjId,
-        status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
-        isDeleted: { $ne: true },
-        requestedStart: { $lt: requestedEnd },
-        requestedEnd: { $gt: requestedStart },
-      })
-        .session(session)
-        .lean();
-
-      if (conflictingBooking) {
-        throw new BookingConflictError(
-          'Bed is already requested or booked for the specified dates. Overlapping reservations are not permitted.'
-        );
-      }
-
-
-      // 7. Atomic Creation of Booking and Initial Timeline Event (SRS Table 10, Table 26)
-      const booking = new BookingModel({
-        studentId: studentObjId,
-        ownerId: property.ownerId,
-        propertyId: propObjId,
-        bedId: bedObjId,
-        requestedStart,
-        requestedEnd,
-        status: 'requested',
-        idempotencyKey: dto.idempotencyKey,
-        enquiryId: dto.enquiryId ? new Types.ObjectId(dto.enquiryId) : undefined,
-        visitId: dto.visitId ? new Types.ObjectId(dto.visitId) : undefined,
-        notes: dto.notes,
-        isDeleted: false,
-      });
-
-      await booking.save({ session });
-
-      const [event] = await BookingEventModel.create(
-        [
+        // Concurrency lock strategy: Atomically acquire a write intent lock on the target Bed document
+        // within the current transaction session, requiring status === 'available'.
+        const lockedBed = await BedModel.findOneAndUpdate(
           {
-            bookingId: booking._id,
-            fromStatus: 'requested',
-            toStatus: 'requested',
-            actorId: studentObjId,
-            reason: dto.notes || 'Booking request submitted by student',
-            occurredAt: new Date(),
+            _id: bedObjId,
+            status: 'available',
+            isDeleted: { $ne: true },
           },
-        ],
-        { session }
-      );
+          { $inc: { __v: 1 } },
+          { session, new: true }
+        );
 
-      const timeline: SanitizedBookingEvent[] = [
-        {
-          id: event._id.toString(),
-          bookingId: event.bookingId.toString(),
-          fromStatus: event.fromStatus,
-          toStatus: event.toStatus,
-          actorId: event.actorId.toString(),
-          reason: event.reason,
-          occurredAt: event.occurredAt,
-        },
-      ];
+        if (!lockedBed) {
+          throw new BedUnavailableError('Target bed is not available for booking.');
+        }
 
-      let bedWithRoom: any = bed;
-      if (bed && bed.roomId) {
-        const roomDoc = await RoomModel.findById(bed.roomId)
-          .select('_id roomNumber sharingType capacity')
+        // Reject if an active tenant allocation already occupies this bed
+        const activeAllocation = await AllocationModel.findOne({
+          bedId: bedObjId,
+          status: 'active',
+          isDeleted: { $ne: true },
+        })
           .session(session)
           .lean();
-        if (roomDoc) {
-          bedWithRoom = {
-            ...bed,
-            roomNumber: roomDoc.roomNumber,
-            sharingType: roomDoc.sharingType,
-          };
+
+        if (activeAllocation) {
+          throw new BedUnavailableError('Target bed already has an active tenant allocation.');
+        }
+
+        // Re-verify overlapping booking conflicts inside session with serialized write isolation
+        const conflictingBooking = await BookingModel.findOne({
+          bedId: bedObjId,
+          status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
+          isDeleted: { $ne: true },
+          requestedStart: { $lt: requestedEnd },
+          requestedEnd: { $gt: requestedStart },
+        })
+          .session(session)
+          .lean();
+
+        if (conflictingBooking) {
+          throw new BookingConflictError(
+            'Bed is already requested or booked for the specified dates. Overlapping reservations are not permitted.'
+          );
+        }
+
+        // 7. Atomic Creation of Booking, Timeline Event, and Audit Log (SRS Table 10, Table 26)
+        const now = new Date();
+        const booking = new BookingModel({
+          studentId: studentObjId,
+          ownerId: property.ownerId,
+          propertyId: propObjId,
+          bedId: bedObjId,
+          requestedStart,
+          requestedEnd,
+          status: 'requested',
+          idempotencyKey: dto.idempotencyKey,
+          enquiryId: dto.enquiryId ? new Types.ObjectId(dto.enquiryId) : undefined,
+          visitId: dto.visitId ? new Types.ObjectId(dto.visitId) : undefined,
+          notes: dto.notes,
+          isDeleted: false,
+        });
+
+        await booking.save({ session });
+
+        const [event] = await BookingEventModel.create(
+          [
+            {
+              bookingId: booking._id,
+              fromStatus: 'requested',
+              toStatus: 'requested',
+              actorId: studentObjId,
+              reason: dto.notes || 'Booking request submitted by student',
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+
+        await AuditLogModel.create(
+          [
+            {
+              actorId: studentObjId,
+              activeRole: ROLE_KEYS.STUDENT_TENANT,
+              action: 'BOOKING_CREATED',
+              entityType: 'Booking',
+              entityId: booking._id.toString(),
+              after: {
+                status: 'requested',
+                propertyId: propObjId.toString(),
+                bedId: bedObjId.toString(),
+                requestedStart,
+                requestedEnd,
+              },
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+
+        const timeline: SanitizedBookingEvent[] = [
+          {
+            id: event._id.toString(),
+            bookingId: event.bookingId.toString(),
+            fromStatus: event.fromStatus,
+            toStatus: event.toStatus,
+            actorId: event.actorId.toString(),
+            reason: event.reason,
+            occurredAt: event.occurredAt,
+          },
+        ];
+
+        let bedWithRoom: any = bed;
+        if (bed && bed.roomId) {
+          const roomDoc = await RoomModel.findById(bed.roomId)
+            .select('_id roomNumber sharingType capacity')
+            .session(session)
+            .lean();
+          if (roomDoc) {
+            bedWithRoom = {
+              ...bed,
+              roomNumber: roomDoc.roomNumber,
+              sharingType: roomDoc.sharingType,
+            };
+          }
+        }
+
+        return this.sanitizeBooking(booking, property, bedWithRoom, undefined, timeline);
+      });
+    } catch (error: any) {
+      // Idempotency race fallback: if two identical requests with the same idempotencyKey raced,
+      // return the already-persisted booking record.
+      if (error?.code === 11000 && dto.idempotencyKey) {
+        const existingIdempotent = await BookingModel.findOne({
+          studentId: studentObjId,
+          idempotencyKey: dto.idempotencyKey,
+          isDeleted: { $ne: true },
+        }).lean();
+
+        if (existingIdempotent) {
+          return this.sanitizeBooking(existingIdempotent, property, bed);
         }
       }
+      throw error;
+    }
 
-      return this.sanitizeBooking(booking, property, bedWithRoom, undefined, timeline);
-    });
-
-    // Notify hostel owner of the new booking request
+    // Notify hostel owner of the new booking request (post-commit)
     void NotificationService.notifyUser(
       property.ownerId,
       'booking_request',
@@ -389,6 +457,49 @@ export class BookingService {
     );
 
     return createdBooking;
+  }
+
+  /**
+   * Release a bed back to 'available' when a booking is rejected/cancelled,
+   * only if the bed is currently 'booked' and has no active allocations or other active bookings.
+   */
+  private static async releaseBedIfNoActiveCommitments(
+    bedId: Types.ObjectId,
+    excludeBookingId: Types.ObjectId,
+    session: ClientSession
+  ): Promise<void> {
+    const [activeAllocation, otherActiveBooking] = await Promise.all([
+      AllocationModel.findOne({
+        bedId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean(),
+      BookingModel.findOne({
+        _id: { $ne: excludeBookingId },
+        bedId,
+        status: { $in: ['accepted', 'confirmed', 'checked_in'] },
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean(),
+    ]);
+
+    if (!activeAllocation && !otherActiveBooking) {
+      await BedModel.findOneAndUpdate(
+        {
+          _id: bedId,
+          status: 'booked',
+          isDeleted: { $ne: true },
+        },
+        {
+          $set: { status: 'available' },
+          $inc: { __v: 1 },
+        },
+        { session }
+      );
+    }
   }
 
   /**
@@ -1048,7 +1159,7 @@ export class BookingService {
           throw new BookingNotFoundError();
         }
       } else {
-        if (!scopeIds.includes(property.city)) {
+        if (!isCityInAssignedScope(property.city, scopeIds)) {
           throw new BookingNotFoundError();
         }
       }
@@ -1074,58 +1185,169 @@ export class BookingService {
     const actorId = new Types.ObjectId(userContext.internalUserId);
     const now = new Date();
 
-    if (dto.decision === 'accept') {
-      // Check for concurrent acceptance conflicts on the same bed and dates
-      const conflict = await BookingModel.findOne({
-        _id: { $ne: booking._id },
-        bedId: booking.bedId,
-        status: { $in: ['accepted', 'confirmed', 'checked_in'] },
-        isDeleted: { $ne: true },
-        requestedStart: { $lt: booking.requestedEnd },
-        requestedEnd: { $gt: booking.requestedStart },
-      }).lean();
+    const updatedBooking = await withRequiredTransaction(async (session) => {
+      const lockedBooking = await BookingModel.findOneAndUpdate(
+        {
+          _id: booking._id,
+          status: 'requested',
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, new: true }
+      );
 
-      if (conflict) {
-        throw new BookingConflictError(
-          'Cannot accept booking: bed has already been accepted or confirmed for overlapping dates.'
+      if (!lockedBooking) {
+        throw new InvalidBookingWorkflowStateError(
+          `Cannot decide on booking in status '${booking.status}'. Only 'requested' bookings can be accepted or rejected.`
         );
       }
 
-      booking.status = 'accepted';
-      booking.decisionBy = actorId;
-      booking.decidedAt = now;
-      await booking.save();
+      if (dto.decision === 'accept') {
+        // Acquire write lock on the target bed and transition it to 'booked'
+        const lockedBed = await BedModel.findOneAndUpdate(
+          {
+            _id: lockedBooking.bedId,
+            status: { $in: ['available', 'booked'] },
+            isDeleted: { $ne: true },
+          },
+          {
+            $set: { status: 'booked' },
+            $inc: { __v: 1 },
+          },
+          { session, new: true }
+        );
 
-      await BookingEventModel.create({
-        bookingId: booking._id,
-        fromStatus: prevStatus,
-        toStatus: 'accepted',
-        actorId,
-        reason: dto.reason || 'Booking request accepted by owner/staff',
-        occurredAt: now,
-      });
-    } else {
-      // Reject
-      booking.status = 'rejected';
-      booking.decisionBy = actorId;
-      booking.decidedAt = now;
-      booking.rejectionReason = dto.reason;
-      await booking.save();
+        if (!lockedBed) {
+          throw new BedUnavailableError('Target bed is no longer available for booking acceptance.');
+        }
 
-      await BookingEventModel.create({
-        bookingId: booking._id,
-        fromStatus: prevStatus,
-        toStatus: 'rejected',
-        actorId,
-        reason: dto.reason || 'Booking request rejected by owner/staff',
-        occurredAt: now,
-      });
-    }
+        // Ensure no active allocation occupies the bed
+        const activeAllocation = await AllocationModel.findOne({
+          bedId: lockedBooking.bedId,
+          status: 'active',
+          isDeleted: { $ne: true },
+        })
+          .session(session)
+          .lean();
+
+        if (activeAllocation) {
+          throw new BookingConflictError(
+            'Cannot accept booking: bed already has an active tenant allocation.'
+          );
+        }
+
+        // Check for concurrent acceptance conflicts on the same bed and dates
+        const conflict = await BookingModel.findOne({
+          _id: { $ne: lockedBooking._id },
+          bedId: lockedBooking.bedId,
+          status: { $in: ['accepted', 'confirmed', 'checked_in'] },
+          isDeleted: { $ne: true },
+          requestedStart: { $lt: lockedBooking.requestedEnd },
+          requestedEnd: { $gt: lockedBooking.requestedStart },
+        })
+          .session(session)
+          .lean();
+
+        if (conflict) {
+          throw new BookingConflictError(
+            'Cannot accept booking: bed has already been accepted or confirmed for overlapping dates.'
+          );
+        }
+
+        lockedBooking.status = 'accepted';
+        lockedBooking.decisionBy = actorId;
+        lockedBooking.decidedAt = now;
+        await lockedBooking.save({ session });
+
+        await BookingEventModel.create(
+          [
+            {
+              bookingId: lockedBooking._id,
+              fromStatus: prevStatus,
+              toStatus: 'accepted',
+              actorId,
+              reason: dto.reason || 'Booking request accepted by owner/staff',
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+
+        await AuditLogModel.create(
+          [
+            {
+              actorId,
+              activeRole: userContext.activeRole,
+              action: 'BOOKING_ACCEPTED',
+              entityType: 'Booking',
+              entityId: lockedBooking._id.toString(),
+              scope: userContext.activeRoleAssignment?.scopeType,
+              reason: dto.reason || 'Booking accepted',
+              before: { status: prevStatus },
+              after: {
+                status: 'accepted',
+                propertyId: lockedBooking.propertyId.toString(),
+                bedId: lockedBooking.bedId.toString(),
+              },
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+      } else {
+        // Reject
+        lockedBooking.status = 'rejected';
+        lockedBooking.decisionBy = actorId;
+        lockedBooking.decidedAt = now;
+        lockedBooking.rejectionReason = dto.reason;
+        await lockedBooking.save({ session });
+
+        await BookingEventModel.create(
+          [
+            {
+              bookingId: lockedBooking._id,
+              fromStatus: prevStatus,
+              toStatus: 'rejected',
+              actorId,
+              reason: dto.reason || 'Booking request rejected by owner/staff',
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+
+        await this.releaseBedIfNoActiveCommitments(lockedBooking.bedId, lockedBooking._id, session);
+
+        await AuditLogModel.create(
+          [
+            {
+              actorId,
+              activeRole: userContext.activeRole,
+              action: 'BOOKING_REJECTED',
+              entityType: 'Booking',
+              entityId: lockedBooking._id.toString(),
+              scope: userContext.activeRoleAssignment?.scopeType,
+              reason: dto.reason,
+              before: { status: prevStatus },
+              after: {
+                status: 'rejected',
+                propertyId: lockedBooking.propertyId.toString(),
+                reason: dto.reason,
+              },
+              occurredAt: now,
+            },
+          ],
+          { session }
+        );
+      }
+
+      return lockedBooking;
+    });
 
     const [bed, student, rawEvents] = await Promise.all([
-      BedModel.findById(booking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
-      UserModel.findById(booking.studentId).select('_id displayName email phone').lean(),
-      BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
+      BedModel.findById(updatedBooking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
+      UserModel.findById(updatedBooking.studentId).select('_id displayName email phone').lean(),
+      BookingEventModel.find({ bookingId: updatedBooking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
     let bedWithRoom = bed as any;
@@ -1150,28 +1372,28 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
-    // Notify student of owner decision
+    // Notify student of owner decision (post-commit)
     if (dto.decision === 'accept') {
       void NotificationService.notifyUser(
-        booking.studentId,
+        updatedBooking.studentId,
         'booking_confirmed',
         'Booking Request Accepted',
         `Your reservation request for ${property.name} (Bed: ${bed?.bedCode || 'Reserved'}) has been accepted by the hostel owner!`,
         'booking',
-        booking._id
+        updatedBooking._id
       );
     } else {
       void NotificationService.notifyUser(
-        booking.studentId,
+        updatedBooking.studentId,
         'booking_cancelled',
         'Booking Request Rejected',
         `Your reservation request for ${property.name} was rejected${dto.reason ? ': ' + dto.reason : '.'}`,
         'booking',
-        booking._id
+        updatedBooking._id
       );
     }
 
-    return this.sanitizeBooking(booking, property, bedWithRoom, student, timeline);
+    return this.sanitizeBooking(updatedBooking, property, bedWithRoom, student, timeline);
   }
 
   /**
@@ -1222,7 +1444,7 @@ export class BookingService {
             throw new BookingNotFoundError();
           }
         } else {
-          if (!scopeIds.includes(property.city)) {
+          if (!isCityInAssignedScope(property.city, scopeIds)) {
             throw new BookingNotFoundError();
           }
         }
@@ -1250,26 +1472,75 @@ export class BookingService {
     const actorId = new Types.ObjectId(userContext.internalUserId);
     const now = new Date();
 
-    booking.status = 'cancelled';
-    booking.cancelledBy = actorId;
-    booking.cancelledAt = now;
-    booking.cancellationReason = dto.reason;
-    await booking.save();
+    const updatedBooking = await withRequiredTransaction(async (session) => {
+      const lockedBooking = await BookingModel.findOneAndUpdate(
+        {
+          _id: booking._id,
+          status: { $in: cancellableStatuses },
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, new: true }
+      );
 
-    await BookingEventModel.create({
-      bookingId: booking._id,
-      fromStatus: prevStatus,
-      toStatus: 'cancelled',
-      actorId,
-      reason: dto.reason,
-      occurredAt: now,
+      if (!lockedBooking) {
+        throw new InvalidBookingWorkflowStateError(
+          `Cannot cancel booking in terminal status '${booking.status}'.`
+        );
+      }
+
+      lockedBooking.status = 'cancelled';
+      lockedBooking.cancelledBy = actorId;
+      lockedBooking.cancelledAt = now;
+      lockedBooking.cancellationReason = dto.reason;
+      await lockedBooking.save({ session });
+
+      await BookingEventModel.create(
+        [
+          {
+            bookingId: lockedBooking._id,
+            fromStatus: prevStatus,
+            toStatus: 'cancelled',
+            actorId,
+            reason: dto.reason,
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
+
+      await this.releaseBedIfNoActiveCommitments(lockedBooking.bedId, lockedBooking._id, session);
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId,
+            activeRole: userContext.activeRole,
+            action: 'BOOKING_CANCELLED',
+            entityType: 'Booking',
+            entityId: lockedBooking._id.toString(),
+            scope: userContext.activeRoleAssignment?.scopeType,
+            reason: dto.reason,
+            before: { status: prevStatus },
+            after: {
+              status: 'cancelled',
+              propertyId: lockedBooking.propertyId.toString(),
+              reason: dto.reason,
+            },
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
+
+      return lockedBooking;
     });
 
     const [property, bed, student, rawEvents] = await Promise.all([
-      PropertyModel.findById(booking.propertyId).select('_id name slug city locality address').lean(),
-      BedModel.findById(booking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
-      UserModel.findById(booking.studentId).select('_id displayName email phone').lean(),
-      BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
+      PropertyModel.findById(updatedBooking.propertyId).select('_id name slug city locality address').lean(),
+      BedModel.findById(updatedBooking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
+      UserModel.findById(updatedBooking.studentId).select('_id displayName email phone').lean(),
+      BookingEventModel.find({ bookingId: updatedBooking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
     let bedWithRoom = bed as any;
@@ -1294,20 +1565,31 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
-    // Notify owner that student finalized/confirmed booking
-    void NotificationService.notifyUser(
-      booking.ownerId,
-      'booking_confirmed',
-      'Booking Confirmed by Resident',
-      `Student has finalized and confirmed their reservation for ${property?.name || 'Property'}.`,
-      'booking',
-      booking._id
-    );
-
     const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
 
+    // Notify counterparty of booking cancellation (post-commit)
+    if (isStudentCaller) {
+      void NotificationService.notifyUser(
+        updatedBooking.ownerId,
+        'booking_cancelled',
+        'Booking Cancelled by Resident',
+        `Resident cancelled their booking for ${property?.name || 'Property'}${dto.reason ? ': ' + dto.reason : '.'}`,
+        'booking',
+        updatedBooking._id
+      );
+    } else {
+      void NotificationService.notifyUser(
+        updatedBooking.studentId,
+        'booking_cancelled',
+        'Booking Cancelled',
+        `Your booking for ${property?.name || 'Property'} was cancelled${dto.reason ? ': ' + dto.reason : '.'}`,
+        'booking',
+        updatedBooking._id
+      );
+    }
+
     return this.sanitizeBooking(
-      booking,
+      updatedBooking,
       property,
       bedWithRoom,
       isStudentCaller ? undefined : student,
@@ -1373,26 +1655,104 @@ export class BookingService {
     const actorId = new Types.ObjectId(userContext.internalUserId);
     const now = new Date();
 
-    booking.status = 'confirmed';
-    if (dto.notes) {
-      booking.notes = dto.notes;
-    }
-    await booking.save();
+    const updatedBooking = await withRequiredTransaction(async (session) => {
+      const lockedBooking = await BookingModel.findOneAndUpdate(
+        {
+          _id: booking._id,
+          status: 'accepted',
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, new: true }
+      );
 
-    await BookingEventModel.create({
-      bookingId: booking._id,
-      fromStatus: prevStatus,
-      toStatus: 'confirmed',
-      actorId,
-      reason: dto.notes || 'Booking confirmed',
-      occurredAt: now,
+      if (!lockedBooking) {
+        throw new InvalidBookingWorkflowStateError(
+          `Cannot confirm booking in status '${booking.status}'. Only 'accepted' bookings can be confirmed.`
+        );
+      }
+
+      const lockedBed = await BedModel.findOneAndUpdate(
+        {
+          _id: lockedBooking.bedId,
+          status: { $in: ['available', 'booked'] },
+          isDeleted: { $ne: true },
+        },
+        {
+          $set: { status: 'booked' },
+          $inc: { __v: 1 },
+        },
+        { session, new: true }
+      );
+
+      if (!lockedBed) {
+        throw new BedUnavailableError('Target bed is no longer available for booking confirmation.');
+      }
+
+      const activeAllocation = await AllocationModel.findOne({
+        bedId: lockedBooking.bedId,
+        status: 'active',
+        isDeleted: { $ne: true },
+      })
+        .session(session)
+        .lean();
+
+      if (activeAllocation) {
+        throw new BookingConflictError(
+          'Cannot confirm booking: bed already has an active tenant allocation.'
+        );
+      }
+
+      lockedBooking.status = 'confirmed';
+      if (dto.notes) {
+        lockedBooking.notes = dto.notes;
+      }
+      await lockedBooking.save({ session });
+
+      await BookingEventModel.create(
+        [
+          {
+            bookingId: lockedBooking._id,
+            fromStatus: prevStatus,
+            toStatus: 'confirmed',
+            actorId,
+            reason: dto.notes || 'Booking confirmed',
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId,
+            activeRole: userContext.activeRole,
+            action: 'BOOKING_CONFIRMED',
+            entityType: 'Booking',
+            entityId: lockedBooking._id.toString(),
+            scope: userContext.activeRoleAssignment?.scopeType,
+            reason: dto.notes || 'Booking confirmed',
+            before: { status: prevStatus },
+            after: {
+              status: 'confirmed',
+              propertyId: lockedBooking.propertyId.toString(),
+              bedId: lockedBooking.bedId.toString(),
+            },
+            occurredAt: now,
+          },
+        ],
+        { session }
+      );
+
+      return lockedBooking;
     });
 
     const [property, bed, student, rawEvents] = await Promise.all([
-      PropertyModel.findById(booking.propertyId).select('_id name slug city locality address').lean(),
-      BedModel.findById(booking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
-      UserModel.findById(booking.studentId).select('_id displayName email phone').lean(),
-      BookingEventModel.find({ bookingId: booking._id }).sort({ occurredAt: 1 }).lean(),
+      PropertyModel.findById(updatedBooking.propertyId).select('_id name slug city locality address').lean(),
+      BedModel.findById(updatedBooking.bedId).select('_id bedCode roomId rentAmountMinor depositAmountMinor').lean(),
+      UserModel.findById(updatedBooking.studentId).select('_id displayName email phone').lean(),
+      BookingEventModel.find({ bookingId: updatedBooking._id }).sort({ occurredAt: 1 }).lean(),
     ]);
 
     let bedWithRoom = bed as any;
@@ -1417,20 +1777,20 @@ export class BookingService {
       occurredAt: e.occurredAt,
     }));
 
-    // Notify owner that student finalized/confirmed booking
+    // Notify owner that student finalized/confirmed booking (post-commit)
     void NotificationService.notifyUser(
-      booking.ownerId,
+      updatedBooking.ownerId,
       'booking_confirmed',
       'Booking Confirmed by Resident',
       `Student has finalized and confirmed their reservation for ${property?.name || 'Property'}.`,
       'booking',
-      booking._id
+      updatedBooking._id
     );
 
     const isStudentCaller = userContext.activeRole === ROLE_KEYS.STUDENT_TENANT;
 
     return this.sanitizeBooking(
-      booking,
+      updatedBooking,
       property,
       bedWithRoom,
       isStudentCaller ? undefined : student,

@@ -1,9 +1,10 @@
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import express from 'express';
 import { apiRouter } from '../src/routes';
 import { errorHandler } from '../src/middleware/errorHandler';
+import { setRequiredTransactionRunnerForTesting } from '../src/database/transaction';
 import { TenantModel, ITenant } from '../src/database/models/tenants/Tenant';
 import { PropertyModel } from '../src/database/models/properties/Property';
 import { UserModel } from '../src/database/models/users/User';
@@ -29,6 +30,14 @@ import { ROLE_KEYS, UserAuthorizationContext } from '../src/authorization/types'
 import { SYSTEM_PERMISSIONS } from '../src/authorization/permissions';
 
 describe('Manual Tenant Registration & Student Account Linking Master Test Suite', () => {
+  before(() => {
+    setRequiredTransactionRunnerForTesting(async (op) => op(undefined as unknown as ClientSession));
+  });
+
+  after(() => {
+    setRequiredTransactionRunnerForTesting(null);
+  });
+
   const ownerUserId = new Types.ObjectId('609b1f77bcf86cd799439022').toString();
   const ownerClerkId = 'clerk_owner_indore_1';
 

@@ -10,6 +10,10 @@ import {
   BedModel,
   IBed,
 } from '../../../database/models/inventory';
+import { AllocationModel } from '../../../database/models/tenants/Allocation';
+import { BookingModel } from '../../../database/models/bookings/Booking';
+import { AuditLogModel } from '../../../database/models/audit/AuditLog';
+import { withRequiredTransaction } from '../../../database/transaction';
 import { ROLE_KEYS, UserAuthorizationContext } from '../../../authorization/types';
 import { SYSTEM_PERMISSIONS } from '../../../authorization/permissions';
 import { isCityInAssignedScope } from '../../../shared/city-scope.utils';
@@ -573,23 +577,37 @@ export class InventoryService {
       throw new InventoryNotFoundError('Room not found.');
     }
 
-    const room = await RoomModel.findOne({
-      _id: new Types.ObjectId(roomId),
-      propertyId: new Types.ObjectId(propertyId),
-      isDeleted: { $ne: true },
+    return withRequiredTransaction(async (session) => {
+      const room = await RoomModel.findOne({
+        _id: new Types.ObjectId(roomId),
+        propertyId: new Types.ObjectId(propertyId),
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (!room) {
+        throw new InventoryNotFoundError('Room not found.');
+      }
+
+      if (dto.capacity !== undefined) {
+        const activeBedCount = await BedModel.countDocuments({
+          roomId: room._id,
+          isDeleted: { $ne: true },
+        }).session(session);
+        if (dto.capacity < activeBedCount) {
+          throw new HierarchyConflictError(
+            `Cannot reduce room capacity to ${dto.capacity}: ${activeBedCount} active bed(s) already exist in this room.`
+          );
+        }
+        room.capacity = dto.capacity;
+      }
+
+      if (dto.roomNumber !== undefined) room.roomNumber = dto.roomNumber.trim();
+      if (dto.sharingType !== undefined) room.sharingType = dto.sharingType.trim();
+      if (dto.amenities !== undefined) room.amenities = dto.amenities;
+
+      await room.save({ session });
+      return sanitizeRoom(room);
     });
-
-    if (!room) {
-      throw new InventoryNotFoundError('Room not found.');
-    }
-
-    if (dto.roomNumber !== undefined) room.roomNumber = dto.roomNumber.trim();
-    if (dto.sharingType !== undefined) room.sharingType = dto.sharingType.trim();
-    if (dto.capacity !== undefined) room.capacity = dto.capacity;
-    if (dto.amenities !== undefined) room.amenities = dto.amenities;
-
-    await room.save();
-    return sanitizeRoom(room);
   }
 
   public static async deleteRoom(
@@ -639,38 +657,99 @@ export class InventoryService {
   ): Promise<SanitizedBed> {
     await this.verifyPropertyAccess(propertyId, userContext);
 
-    // Validate Room belongs to Property
-    const room = await RoomModel.findOne({
-      _id: new Types.ObjectId(dto.roomId),
-      propertyId: new Types.ObjectId(propertyId),
-      isDeleted: { $ne: true },
-    });
+    const normalizedCode = dto.bedCode.trim();
+    const roomObjId = new Types.ObjectId(dto.roomId);
+    const propObjId = new Types.ObjectId(propertyId);
 
-    if (!room) {
-      throw new HierarchyConflictError('Room does not belong to the specified property or does not exist.');
-    }
-
-    const existingBedsCount = await BedModel.countDocuments({
-      roomId: room._id,
-      isDeleted: { $ne: true },
-    });
-
-    if (existingBedsCount >= room.capacity) {
-      throw new HierarchyConflictError(
-        `Room capacity limit reached (${room.capacity} ${room.capacity === 1 ? 'bed' : 'beds'}). Cannot add more beds to this room.`
+    return withRequiredTransaction(async (session) => {
+      // Acquire atomic write lock on the Room document so concurrent bed creations serialize
+      const lockedRoom = await RoomModel.findOneAndUpdate(
+        {
+          _id: roomObjId,
+          propertyId: propObjId,
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, returnDocument: 'after' }
       );
-    }
 
-    const bed = await BedModel.create({
-      propertyId: new Types.ObjectId(propertyId),
-      roomId: room._id,
-      bedCode: dto.bedCode.trim(),
-      status: dto.status || 'available',
-      rentAmountMinor: dto.rentAmountMinor,
-      depositAmountMinor: dto.depositAmountMinor,
+      if (!lockedRoom) {
+        throw new HierarchyConflictError(
+          'Room does not belong to the specified property or does not exist.'
+        );
+      }
+
+      const existingBedsCount = await BedModel.countDocuments({
+        roomId: lockedRoom._id,
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (existingBedsCount >= lockedRoom.capacity) {
+        throw new HierarchyConflictError(
+          `Room capacity limit reached (${lockedRoom.capacity} ${lockedRoom.capacity === 1 ? 'bed' : 'beds'}). Cannot add more beds to this room.`
+        );
+      }
+
+      const duplicateCode = await BedModel.exists({
+        roomId: lockedRoom._id,
+        bedCode: normalizedCode,
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (duplicateCode) {
+        throw new HierarchyConflictError(
+          `Bed code '${normalizedCode}' already exists in this room.`
+        );
+      }
+
+      try {
+        const [bed] = await BedModel.create(
+          [
+            {
+              propertyId: propObjId,
+              roomId: lockedRoom._id,
+              bedCode: normalizedCode,
+              status: dto.status || 'available',
+              rentAmountMinor: dto.rentAmountMinor,
+              depositAmountMinor: dto.depositAmountMinor,
+              isDeleted: false,
+            },
+          ],
+          { session }
+        );
+
+        await AuditLogModel.create(
+          [
+            {
+              actorId: new Types.ObjectId(userContext.internalUserId),
+              activeRole: userContext.activeRole,
+              action: 'inventory.bed.created',
+              entityType: 'bed',
+              entityId: bed._id.toString(),
+              scope: userContext.activeRoleAssignment.scopeType,
+              after: {
+                propertyId,
+                roomId: lockedRoom._id.toString(),
+                bedCode: bed.bedCode,
+                status: bed.status,
+              },
+              occurredAt: new Date(),
+            },
+          ],
+          { session }
+        );
+
+        return sanitizeBed(bed);
+      } catch (err: unknown) {
+        const mongoErr = err as { code?: number };
+        if (mongoErr?.code === 11000) {
+          throw new HierarchyConflictError(
+            `Bed code '${normalizedCode}' already exists in this room.`
+          );
+        }
+        throw err;
+      }
     });
-
-    return sanitizeBed(bed);
   }
 
   public static async listBeds(
@@ -744,23 +823,102 @@ export class InventoryService {
       throw new InventoryNotFoundError('Bed not found.');
     }
 
-    const bed = await BedModel.findOne({
-      _id: new Types.ObjectId(bedId),
-      propertyId: new Types.ObjectId(propertyId),
-      isDeleted: { $ne: true },
+    return withRequiredTransaction(async (session) => {
+      const bed = await BedModel.findOne({
+        _id: new Types.ObjectId(bedId),
+        propertyId: new Types.ObjectId(propertyId),
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (!bed) {
+        throw new InventoryNotFoundError('Bed not found.');
+      }
+
+      const previousStatus = bed.status;
+      const previousBedCode = bed.bedCode;
+
+      if (dto.status !== undefined && dto.status !== bed.status) {
+        const [activeAlloc, activeBooking] = await Promise.all([
+          AllocationModel.exists({
+            bedId: bed._id,
+            status: 'active',
+            isDeleted: { $ne: true },
+          }).session(session),
+          BookingModel.exists({
+            bedId: bed._id,
+            status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
+            isDeleted: { $ne: true },
+          }).session(session),
+        ]);
+
+        if (bed.status === 'occupied' || activeAlloc) {
+          if (['available', 'maintenance', 'blocked'].includes(dto.status)) {
+            throw new HierarchyConflictError(
+              'Cannot manually change bed status while bed is occupied or has an active allocation. End or transfer the allocation first.'
+            );
+          }
+        }
+
+        if (activeBooking && ['available', 'maintenance', 'blocked'].includes(dto.status)) {
+          throw new HierarchyConflictError(
+            'Cannot manually mark bed as available, maintenance, or blocked while active or future bookings exist. Resolve the booking first.'
+          );
+        }
+      }
+
+      if (dto.bedCode !== undefined && dto.bedCode.trim() !== bed.bedCode) {
+        const normalizedCode = dto.bedCode.trim();
+        const duplicateCode = await BedModel.exists({
+          _id: { $ne: bed._id },
+          roomId: bed.roomId,
+          bedCode: normalizedCode,
+          isDeleted: { $ne: true },
+        }).session(session);
+        if (duplicateCode) {
+          throw new HierarchyConflictError(
+            `Bed code '${normalizedCode}' already exists in this room.`
+          );
+        }
+        bed.bedCode = normalizedCode;
+      }
+
+      if (dto.status !== undefined) bed.status = dto.status;
+      if (dto.rentAmountMinor !== undefined) bed.rentAmountMinor = dto.rentAmountMinor;
+      if (dto.depositAmountMinor !== undefined) bed.depositAmountMinor = dto.depositAmountMinor;
+
+      try {
+        await bed.save({ session });
+      } catch (err: unknown) {
+        const mongoErr = err as { code?: number };
+        if (mongoErr?.code === 11000) {
+          throw new HierarchyConflictError(
+            `Bed code '${bed.bedCode}' already exists in this room.`
+          );
+        }
+        throw err;
+      }
+
+      if (previousStatus !== bed.status || previousBedCode !== bed.bedCode) {
+        await AuditLogModel.create(
+          [
+            {
+              actorId: new Types.ObjectId(userContext.internalUserId),
+              activeRole: userContext.activeRole,
+              action: 'inventory.bed.updated',
+              entityType: 'bed',
+              entityId: bed._id.toString(),
+              scope: userContext.activeRoleAssignment.scopeType,
+              before: { status: previousStatus, bedCode: previousBedCode },
+              after: { status: bed.status, bedCode: bed.bedCode, propertyId },
+              occurredAt: new Date(),
+            },
+          ],
+          { session }
+        );
+      }
+
+      return sanitizeBed(bed);
     });
-
-    if (!bed) {
-      throw new InventoryNotFoundError('Bed not found.');
-    }
-
-    if (dto.bedCode !== undefined) bed.bedCode = dto.bedCode.trim();
-    if (dto.status !== undefined) bed.status = dto.status;
-    if (dto.rentAmountMinor !== undefined) bed.rentAmountMinor = dto.rentAmountMinor;
-    if (dto.depositAmountMinor !== undefined) bed.depositAmountMinor = dto.depositAmountMinor;
-
-    await bed.save();
-    return sanitizeBed(bed);
   }
 
   public static async deleteBed(
@@ -774,19 +932,67 @@ export class InventoryService {
       throw new InventoryNotFoundError('Bed not found.');
     }
 
-    const bed = await BedModel.findOne({
-      _id: new Types.ObjectId(bedId),
-      propertyId: new Types.ObjectId(propertyId),
-      isDeleted: { $ne: true },
+    return withRequiredTransaction(async (session) => {
+      const bed = await BedModel.findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(bedId),
+          propertyId: new Types.ObjectId(propertyId),
+          isDeleted: { $ne: true },
+        },
+        { $inc: { __v: 1 } },
+        { session, returnDocument: 'after' }
+      );
+
+      if (!bed) {
+        throw new InventoryNotFoundError('Bed not found.');
+      }
+
+      const [activeAlloc, activeBooking] = await Promise.all([
+        AllocationModel.exists({
+          bedId: bed._id,
+          status: 'active',
+          isDeleted: { $ne: true },
+        }).session(session),
+        BookingModel.exists({
+          bedId: bed._id,
+          status: { $in: ['requested', 'accepted', 'confirmed', 'checked_in'] },
+          isDeleted: { $ne: true },
+        }).session(session),
+      ]);
+
+      if (bed.status === 'occupied' || activeAlloc) {
+        throw new DeletionIntegrityError(
+          'Cannot delete bed: bed is currently occupied or has an active resident allocation.'
+        );
+      }
+
+      if (activeBooking) {
+        throw new DeletionIntegrityError(
+          'Cannot delete bed: active or upcoming bookings depend on this bed.'
+        );
+      }
+
+      bed.isDeleted = true;
+      await bed.save({ session });
+
+      await AuditLogModel.create(
+        [
+          {
+            actorId: new Types.ObjectId(userContext.internalUserId),
+            activeRole: userContext.activeRole,
+            action: 'inventory.bed.deleted',
+            entityType: 'bed',
+            entityId: bed._id.toString(),
+            scope: userContext.activeRoleAssignment.scopeType,
+            before: { status: bed.status, bedCode: bed.bedCode, propertyId },
+            after: { isDeleted: true },
+            occurredAt: new Date(),
+          },
+        ],
+        { session }
+      );
+
+      return { success: true, message: 'Bed deleted successfully.' };
     });
-
-    if (!bed) {
-      throw new InventoryNotFoundError('Bed not found.');
-    }
-
-    bed.isDeleted = true;
-    await bed.save();
-
-    return { success: true, message: 'Bed deleted successfully.' };
   }
 }
