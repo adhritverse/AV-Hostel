@@ -29,7 +29,12 @@ const ROLE_HIERARCHY: Record<string, number> = {
   [ROLE_KEYS.STUDENT_TENANT]: 1,
 };
 
+export interface MigrationOptions {
+  dryRun?: boolean;
+}
+
 export interface MigrationReport {
+  dryRun: boolean;
   totalUsersChecked: number;
   usersWithMultipleRoles: number;
   usersWithNoRoles: number;
@@ -49,8 +54,13 @@ export interface MigrationReport {
   errors: string[];
 }
 
-export async function migrateToSingleRolePerUser(actingAdminId?: string): Promise<MigrationReport> {
+export async function migrateToSingleRolePerUser(
+  actingAdminId?: string,
+  options: MigrationOptions = {}
+): Promise<MigrationReport> {
+  const dryRun = Boolean(options.dryRun);
   const report: MigrationReport = {
+    dryRun,
     totalUsersChecked: 0,
     usersWithMultipleRoles: 0,
     usersWithNoRoles: 0,
@@ -69,7 +79,7 @@ export async function migrateToSingleRolePerUser(actingAdminId?: string): Promis
   const roleMapByKey = new Map<string, any>(roles.map((r: any) => [r.key, r]));
 
   let studentRole = roleMapByKey.get(ROLE_KEYS.STUDENT_TENANT);
-  if (!studentRole) {
+  if (!studentRole && !dryRun) {
     studentRole = await RoleModel.create({
       key: ROLE_KEYS.STUDENT_TENANT,
       name: 'Student / Tenant',
@@ -107,22 +117,31 @@ export async function migrateToSingleRolePerUser(actingAdminId?: string): Promis
       const discardedAssignments = sorted.slice(1);
       const discardedIds = discardedAssignments.map((a) => a._id);
 
-      // Clean up grants attached to discarded role assignments
-      const grantDeleteResult = await PermissionGrantModel.deleteMany({
-        roleAssignmentId: { $in: discardedIds },
-      });
-      report.redundantGrantsRemoved += grantDeleteResult.deletedCount || 0;
+      if (!dryRun) {
+        try {
+          // Clean up grants attached to discarded role assignments
+          const grantDeleteResult = await PermissionGrantModel.deleteMany({
+            roleAssignmentId: { $in: discardedIds },
+          });
+          report.redundantGrantsRemoved += grantDeleteResult.deletedCount || 0;
 
-      // Delete discarded role assignments
-      const assignDeleteResult = await UserRoleAssignmentModel.deleteMany({
-        _id: { $in: discardedIds },
-      });
-      report.redundantAssignmentsRemoved += assignDeleteResult.deletedCount || 0;
+          // Delete discarded role assignments
+          const assignDeleteResult = await UserRoleAssignmentModel.deleteMany({
+            _id: { $in: discardedIds },
+          });
+          report.redundantAssignmentsRemoved += assignDeleteResult.deletedCount || 0;
 
-      // Ensure primary is active
-      if (!primaryAssignment.isActive) {
-        primaryAssignment.isActive = true;
-        await primaryAssignment.save();
+          // Ensure primary is active
+          if (!primaryAssignment.isActive) {
+            primaryAssignment.isActive = true;
+            await primaryAssignment.save();
+          }
+        } catch (err: any) {
+          report.errors.push(`User ${userId.toString()} multi-role cleanup failed: ${err.message}`);
+          continue;
+        }
+      } else {
+        report.redundantAssignmentsRemoved += discardedIds.length;
       }
 
       report.resolvedMultiRoleUsers.push({
@@ -133,32 +152,41 @@ export async function migrateToSingleRolePerUser(actingAdminId?: string): Promis
       });
 
       // Record immutable audit event
-      try {
-        await AuditLogModel.create({
-          actorId: actingAdminId ? new Types.ObjectId(actingAdminId) : userId,
-          activeRole: ROLE_KEYS.SUPER_ADMIN,
-          action: 'user.role.migration_single_role_enforced',
-          entityType: 'user',
-          entityId: userId.toString(),
-          reason: 'System single-role architecture migration',
-          before: { previousRoles: assignments.map((a: any) => (a.roleId as IRole)?.key) },
-          after: { retainedRole: primaryRoleKey },
-          occurredAt: new Date(),
-        });
-      } catch (err: any) {
-        // Audit failures should not halt migration
+      if (!dryRun) {
+        try {
+          await AuditLogModel.create({
+            actorId: actingAdminId ? new Types.ObjectId(actingAdminId) : userId,
+            activeRole: ROLE_KEYS.SUPER_ADMIN,
+            action: 'user.role.migration_single_role_enforced',
+            entityType: 'user',
+            entityId: userId.toString(),
+            reason: 'System single-role architecture migration',
+            before: { previousRoles: assignments.map((a: any) => (a.roleId as IRole)?.key) },
+            after: { retainedRole: primaryRoleKey },
+            occurredAt: new Date(),
+          });
+        } catch (err: any) {
+          report.errors.push(`Audit log failed for user ${userId.toString()}: ${err.message}`);
+        }
       }
     } else if (assignments.length === 0) {
       report.usersWithNoRoles++;
 
-      // User has zero roles: provision default student_tenant
-      await UserRoleAssignmentModel.create({
-        userId,
-        roleId: studentRole._id,
-        scopeType: 'own_record',
-        scopeIds: [],
-        isActive: true,
-      });
+      if (!dryRun) {
+        try {
+          // User has zero roles: provision default student_tenant
+          await UserRoleAssignmentModel.create({
+            userId,
+            roleId: studentRole._id,
+            scopeType: 'own_record',
+            scopeIds: [],
+            isActive: true,
+          });
+        } catch (err: any) {
+          report.errors.push(`User ${userId.toString()} default role assignment failed: ${err.message}`);
+          continue;
+        }
+      }
 
       report.resolvedNoRoleUsers.push({
         userId: userId.toString(),
@@ -166,28 +194,32 @@ export async function migrateToSingleRolePerUser(actingAdminId?: string): Promis
         assignedRole: ROLE_KEYS.STUDENT_TENANT,
       });
 
-      try {
-        await AuditLogModel.create({
-          actorId: actingAdminId ? new Types.ObjectId(actingAdminId) : userId,
-          activeRole: ROLE_KEYS.SUPER_ADMIN,
-          action: 'user.role.migration_default_role_assigned',
-          entityType: 'user',
-          entityId: userId.toString(),
-          reason: 'System default role assignment during migration',
-          after: { assignedRole: ROLE_KEYS.STUDENT_TENANT },
-          occurredAt: new Date(),
-        });
-      } catch (err: any) {
-        // Audit log fallback
+      if (!dryRun) {
+        try {
+          await AuditLogModel.create({
+            actorId: actingAdminId ? new Types.ObjectId(actingAdminId) : userId,
+            activeRole: ROLE_KEYS.SUPER_ADMIN,
+            action: 'user.role.migration_default_role_assigned',
+            entityType: 'user',
+            entityId: userId.toString(),
+            reason: 'System default role assignment during migration',
+            after: { assignedRole: ROLE_KEYS.STUDENT_TENANT },
+            occurredAt: new Date(),
+          });
+        } catch (err: any) {
+          report.errors.push(`Audit log failed for user ${userId.toString()}: ${err.message}`);
+        }
       }
     }
   }
 
-  // Ensure unique index is built cleanly
-  try {
-    await UserRoleAssignmentModel.syncIndexes();
-  } catch (err: any) {
-    report.errors.push(`syncIndexes error: ${err.message}`);
+  // Ensure unique index is built cleanly only when not in dryRun and no errors occurred
+  if (!dryRun && report.errors.length === 0) {
+    try {
+      await UserRoleAssignmentModel.syncIndexes();
+    } catch (err: any) {
+      report.errors.push(`syncIndexes error: ${err.message}`);
+    }
   }
 
   return report;

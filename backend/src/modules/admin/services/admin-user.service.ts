@@ -523,129 +523,156 @@ export class AdminUserService {
       throw new UserNotFoundError('Invalid user ID.');
     }
 
-    const targetUser = await UserModel.findById(targetUserId);
-    if (!targetUser) {
-      throw new UserNotFoundError();
-    }
-
-    let role = await RoleModel.findOne({ key: roleKey as any });
-    if (!role) {
-      // Create role if system role definition exists
-      const sysRole = SYSTEM_ROLES[roleKey as RoleKey];
-      if (sysRole) {
-        role = await RoleModel.create({
-          key: roleKey as any,
-          name: sysRole.name,
-          description: sysRole.description,
-          isSystemRole: true,
-        });
-      } else {
-        throw new Error(`Role "${roleKey}" does not exist in the system.`);
+    const resolvedUserId = await withRequiredTransaction(async (session) => {
+      const targetUser = await UserModel.findById(targetUserId).session(session);
+      if (!targetUser) {
+        throw new UserNotFoundError();
       }
-    }
 
-    const roleTyped = role as unknown as IRole & { _id: Types.ObjectId };
-
-    // Default scope mapping
-    const defaultScope: ScopeType =
-      roleTyped.key === ROLE_KEYS.SUPER_ADMIN
-        ? 'platform_all'
-        : roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER
-        ? 'assigned_city'
-        : roleTyped.key === ROLE_KEYS.HOSTEL_OWNER
-        ? 'owned_property'
-        : roleTyped.key === ROLE_KEYS.PROPERTY_MANAGER_WARDEN
-        ? 'assigned_property'
-        : 'own_record';
-
-    const effectiveScope = scopeType || defaultScope;
-
-    // Self-demotion / modification safeguard: acting user cannot modify their own privileged role
-    if (
-      adminContext &&
-      (targetUser._id.toString() === adminContext.internalUserId ||
-        targetUser.clerkUserId === adminContext.clerkUserId)
-    ) {
-      const currentAssignment = await UserRoleAssignmentModel.findOne({ userId: targetUser._id }).populate<{ roleId: IRole }>('roleId');
-      const currentRoleKey = (currentAssignment?.roleId as IRole)?.key;
-      if (currentRoleKey === ROLE_KEYS.SUPER_ADMIN && roleTyped.key !== ROLE_KEYS.SUPER_ADMIN) {
-        throw new Error('Self-lockout safeguard: Super Admin cannot demote their own account.');
+      let role = await RoleModel.findOne({ key: roleKey as any }).session(session);
+      if (!role) {
+        // Create role if system role definition exists
+        const sysRole = SYSTEM_ROLES[roleKey as RoleKey];
+        if (sysRole) {
+          const [createdRole] = await RoleModel.create(
+            [
+              {
+                key: roleKey as any,
+                name: sysRole.name,
+                description: sysRole.description,
+                isSystemRole: true,
+              },
+            ],
+            { session }
+          );
+          role = createdRole;
+        } else {
+          throw new Error(`Role "${roleKey}" does not exist in the system.`);
+        }
       }
-    }
 
-    // STRICT SINGLE ROLE ENFORCEMENT:
-    // Atomic role replacement: remove any existing role assignment and grants before establishing the new one.
-    const oldAssignments = await UserRoleAssignmentModel.find({ userId: targetUser._id });
-    const oldAssignmentIds = oldAssignments.map((a) => a._id);
+      const roleTyped = role as unknown as IRole & { _id: Types.ObjectId };
 
-    if (oldAssignmentIds.length > 0) {
-      await PermissionGrantModel.deleteMany({ roleAssignmentId: { $in: oldAssignmentIds } });
-    }
+      // Default scope mapping
+      const defaultScope: ScopeType =
+        roleTyped.key === ROLE_KEYS.SUPER_ADMIN
+          ? 'platform_all'
+          : roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER
+          ? 'assigned_city'
+          : roleTyped.key === ROLE_KEYS.HOSTEL_OWNER
+          ? 'owned_property'
+          : roleTyped.key === ROLE_KEYS.PROPERTY_MANAGER_WARDEN
+          ? 'assigned_property'
+          : 'own_record';
 
-    const newAssignment = await UserRoleAssignmentModel.findOneAndUpdate(
-      { userId: targetUser._id },
-      {
-        $set: {
-          roleId: roleTyped._id,
-          scopeType: effectiveScope,
-          scopeIds,
-          isActive: true,
-          assignedBy: adminContext?.internalUserId
-            ? new Types.ObjectId(adminContext.internalUserId)
-            : undefined,
-        },
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
+      const effectiveScope = scopeType || defaultScope;
 
-    // If assigned role is PLATFORM_MANAGER and no grants exist yet, seed standard baseline grants
-    if (roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER) {
-      const pmBaselinePermissions = [
-        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_VIEW,
-        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_APPROVE,
-        SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT,
-        SYSTEM_PERMISSIONS.OWNER_ONBOARDING_VIEW,
-        SYSTEM_PERMISSIONS.OWNER_ONBOARDING_MANAGE,
-        SYSTEM_PERMISSIONS.COMPLAINTS_VIEW,
-        SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE,
-        SYSTEM_PERMISSIONS.AUDIT_LOGS_VIEW,
-        SYSTEM_PERMISSIONS.REPORTS_VIEW,
-        SYSTEM_PERMISSIONS.MARKETPLACE_LISTINGS_VIEW,
-      ];
-      for (const permKey of pmBaselinePermissions) {
-        await PermissionGrantModel.findOneAndUpdate(
-          { roleAssignmentId: newAssignment._id, permissionKey: permKey },
-          {
-            roleAssignmentId: newAssignment._id,
-            permissionKey: permKey,
-            effect: 'allow',
-            grantedBy: adminContext?.internalUserId ? new Types.ObjectId(adminContext.internalUserId) : targetUser._id,
-          },
-          { upsert: true, new: true }
+      // Self-demotion / modification safeguard: acting user cannot modify their own privileged role
+      if (
+        adminContext &&
+        (targetUser._id.toString() === adminContext.internalUserId ||
+          targetUser.clerkUserId === adminContext.clerkUserId)
+      ) {
+        const currentAssignment = await UserRoleAssignmentModel.findOne({ userId: targetUser._id })
+          .populate<{ roleId: IRole }>('roleId')
+          .session(session);
+        const currentRoleKey = (currentAssignment?.roleId as IRole)?.key;
+        if (currentRoleKey === ROLE_KEYS.SUPER_ADMIN && roleTyped.key !== ROLE_KEYS.SUPER_ADMIN) {
+          throw new Error('Self-lockout safeguard: Super Admin cannot demote their own account.');
+        }
+      }
+
+      // Last-active-Super-Admin safeguard: cannot demote the last remaining active Super Admin
+      if (roleTyped.key !== ROLE_KEYS.SUPER_ADMIN) {
+        await AdminUserService.assertNotLastActiveSuperAdmin(targetUser._id, session);
+      }
+
+      // STRICT SINGLE ROLE ENFORCEMENT:
+      // Atomic role replacement: remove any existing role assignment and grants before establishing the new one.
+      const oldAssignments = await UserRoleAssignmentModel.find({ userId: targetUser._id }).session(session);
+      const oldAssignmentIds = oldAssignments.map((a) => a._id);
+
+      if (oldAssignmentIds.length > 0) {
+        await PermissionGrantModel.deleteMany(
+          { roleAssignmentId: { $in: oldAssignmentIds } },
+          { session }
         );
       }
-    }
 
-    // Record audit log for authoritative role replacement (durable)
-    if (adminContext?.internalUserId) {
-      await AuditLogModel.create({
-        actorId: new Types.ObjectId(adminContext.internalUserId),
-        activeRole: adminContext.activeRole,
-        action: 'user.role.replaced',
-        entityType: 'user',
-        entityId: targetUser._id.toString(),
-        scope: 'platform_all',
-        reason: 'Admin single role reassignment',
-        after: {
-          newRole: roleTyped.key,
-          scopeType: effectiveScope,
-          scopeIds,
+      const newAssignment = await UserRoleAssignmentModel.findOneAndUpdate(
+        { userId: targetUser._id },
+        {
+          $set: {
+            roleId: roleTyped._id,
+            scopeType: effectiveScope,
+            scopeIds,
+            isActive: true,
+            assignedBy: adminContext?.internalUserId
+              ? new Types.ObjectId(adminContext.internalUserId)
+              : undefined,
+          },
         },
-        occurredAt: new Date(),
-      });
-    }
+        { upsert: true, returnDocument: 'after', session }
+      );
 
-    return AdminUserService.getUserWithRoles(targetUser._id.toString());
+      // If assigned role is PLATFORM_MANAGER and no grants exist yet, seed standard baseline grants
+      if (roleTyped.key === ROLE_KEYS.PLATFORM_MANAGER) {
+        const pmBaselinePermissions = [
+          SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_VIEW,
+          SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_APPROVE,
+          SYSTEM_PERMISSIONS.PROPERTY_VERIFICATION_REJECT,
+          SYSTEM_PERMISSIONS.OWNER_ONBOARDING_VIEW,
+          SYSTEM_PERMISSIONS.OWNER_ONBOARDING_MANAGE,
+          SYSTEM_PERMISSIONS.COMPLAINTS_VIEW,
+          SYSTEM_PERMISSIONS.COMPLAINTS_MANAGE,
+          SYSTEM_PERMISSIONS.AUDIT_LOGS_VIEW,
+          SYSTEM_PERMISSIONS.REPORTS_VIEW,
+          SYSTEM_PERMISSIONS.MARKETPLACE_LISTINGS_VIEW,
+        ];
+        for (const permKey of pmBaselinePermissions) {
+          await PermissionGrantModel.findOneAndUpdate(
+            { roleAssignmentId: newAssignment._id, permissionKey: permKey },
+            {
+              roleAssignmentId: newAssignment._id,
+              permissionKey: permKey,
+              effect: 'allow',
+              grantedBy: adminContext?.internalUserId
+                ? new Types.ObjectId(adminContext.internalUserId)
+                : targetUser._id,
+            },
+            { upsert: true, returnDocument: 'after', session }
+          );
+        }
+      }
+
+      // Record audit log for authoritative role replacement (durable)
+      if (adminContext?.internalUserId) {
+        await AuditLogModel.create(
+          [
+            {
+              actorId: new Types.ObjectId(adminContext.internalUserId),
+              activeRole: adminContext.activeRole,
+              action: 'user.role.replaced',
+              entityType: 'user',
+              entityId: targetUser._id.toString(),
+              scope: 'platform_all',
+              reason: 'Admin single role reassignment',
+              after: {
+                newRole: roleTyped.key,
+                scopeType: effectiveScope,
+                scopeIds,
+              },
+              occurredAt: new Date(),
+            },
+          ],
+          { session }
+        );
+      }
+
+      return targetUser._id.toString();
+    });
+
+    return AdminUserService.getUserWithRoles(resolvedUserId);
   }
 
   /**
