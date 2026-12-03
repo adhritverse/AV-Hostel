@@ -170,4 +170,25 @@ describe('P0 Financial & Lifecycle Integrity', () => {
     assert.equal(redacted?.bankDetailsForRefund, '[REDACTED]');
     assert.equal(redacted?.idProofNumber, '[REDACTED]');
   });
+
+  it('InvoiceService and AgreementService audit action mappings are distinct and accurate', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const invoiceSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/modules/finance/services/invoice.service.ts'),
+      'utf8'
+    );
+    const agreementSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/modules/tenants/services/agreement.service.ts'),
+      'utf8'
+    );
+
+    assert.match(invoiceSrc, /action:\s*'INVOICE_CREATED'/);
+    assert.match(invoiceSrc, /action:\s*'INVOICE_DRAFT_UPDATED'/);
+    assert.match(invoiceSrc, /action:\s*'INVOICE_ISSUED'/);
+    assert.match(invoiceSrc, /action:\s*'INVOICE_VOIDED'/);
+    assert.match(agreementSrc, /action:\s*'AGREEMENT_CREATED'/);
+    assert.match(agreementSrc, /action:\s*'AGREEMENT_UPDATED'/);
+    assert.match(agreementSrc, /action:\s*'AGREEMENT_TERMINATED'/);
+  });
 });

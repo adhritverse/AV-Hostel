@@ -592,6 +592,7 @@ export class AgreementService {
       );
     }
 
+    const prevStatus = agreement.status;
     agreement.status = 'terminated';
     agreement.terminationReason = dto.reason;
     agreement.terminatedAt = new Date();
@@ -602,13 +603,15 @@ export class AgreementService {
       {
         actorId: userContext.internalUserId,
         activeRole: userContext.activeRole,
-        action: 'AGREEMENT_UPDATED',
+        action: 'AGREEMENT_TERMINATED',
         entityType: 'Agreement',
         entityId: agreement._id.toString(),
         scope: agreement.propertyId.toString(),
+        reason: dto.reason,
+        before: { status: prevStatus },
         after: {
           status: agreement.status,
-          endDate: agreement.endDate,
+          terminatedAt: agreement.terminatedAt,
         },
       },
       session

@@ -555,9 +555,9 @@ export class InvoiceService {
         entityId: invoice._id.toString(),
         scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
         after: {
+          status: invoice.status,
           totalMinor: invoice.totalMinor,
           balanceMinor: invoice.balanceMinor,
-          status: invoice.status,
         },
       },
       session
@@ -606,14 +606,16 @@ export class InvoiceService {
       {
         actorId: userContext.internalUserId,
         activeRole: userContext.activeRole,
-        action: 'INVOICE_DRAFT_UPDATED',
+        action: 'INVOICE_ISSUED',
         entityType: 'Invoice',
         entityId: invoice._id.toString(),
         scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
+        before: { status: 'draft' },
         after: {
+          status: 'issued',
+          issuedAt: invoice.issuedAt,
           totalMinor: invoice.totalMinor,
           balanceMinor: invoice.balanceMinor,
-          status: invoice.status,
         },
       },
       session
@@ -670,6 +672,7 @@ export class InvoiceService {
       );
     }
 
+    const prevStatus = invoice.status;
     invoice.status = 'void';
     invoice.voidedAt = new Date();
     invoice.voidReason = dto.voidReason;
@@ -680,14 +683,17 @@ export class InvoiceService {
       {
         actorId: userContext.internalUserId,
         activeRole: userContext.activeRole,
-        action: 'INVOICE_DRAFT_UPDATED',
+        action: 'INVOICE_VOIDED',
         entityType: 'Invoice',
         entityId: invoice._id.toString(),
         scope: (invoice.propertyId as any)?._id?.toString() || invoice.propertyId.toString(),
+        reason: dto.voidReason,
+        before: { status: prevStatus },
         after: {
+          status: 'void',
+          voidedAt: invoice.voidedAt,
           totalMinor: invoice.totalMinor,
           balanceMinor: invoice.balanceMinor,
-          status: invoice.status,
         },
       },
       session
