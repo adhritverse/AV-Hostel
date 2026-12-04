@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const supportTicketIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Support Ticket ID is required.' })
+      .string({ error: 'Support Ticket ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Support Ticket ID format.' }),
   })
   .strict();
@@ -13,12 +13,12 @@ export const supportTicketIdParamSchema = z
 export const createSupportTicketSchema = z
   .object({
     subject: z
-      .string({ required_error: 'Subject is required.' })
+      .string({ error: 'Subject is required.' })
       .trim()
       .min(3, 'Subject must be at least 3 characters.')
       .max(200, 'Subject cannot exceed 200 characters.'),
     description: z
-      .string({ required_error: 'Description is required.' })
+      .string({ error: 'Description is required.' })
       .trim()
       .min(5, 'Description must be at least 5 characters.')
       .max(3000, 'Description cannot exceed 3000 characters.'),

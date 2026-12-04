@@ -37,7 +37,7 @@ jobs:
         run: npm ci
 
       - name: Start MongoDB 7.0 Replica Set
-        uses: supercharge/mongodb-github-action@1.12.0
+        uses: supercharge/mongodb-github-action@26595b6c4a46b28f07f78175d4f7b1b2b337f011 # 1.12.0
         with:
           mongodb-version: '7.0'
           mongodb-replica-set: rs0
@@ -57,7 +57,7 @@ jobs:
           CLOUDINARY_API_SECRET: secret_test_key_abcdef123456789
 
       - name: Dependency Vulnerability Scan
-        run: npm audit --omit=dev --audit-level=critical
+        run: npm audit --audit-level=high
 
       - name: Build Backend (TypeScript compilation)
         run: npm run build
@@ -91,6 +91,9 @@ jobs:
 
       - name: TypeScript Typecheck
         run: npm run typecheck
+
+      - name: Dependency Vulnerability Scan
+        run: npm audit --audit-level=high
 
       - name: Run Frontend Tests
         run: npm test

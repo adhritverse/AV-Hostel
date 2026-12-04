@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const bookingIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Booking ID is required.' })
+      .string({ error: 'Booking ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Booking ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -74,7 +74,7 @@ export const createBookingSchema = z
     return val;
   }, z.object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format. Must be a 24-character hexadecimal ObjectId.' }),
     roomId: z
       .string()
@@ -83,7 +83,7 @@ export const createBookingSchema = z
       .max(100)
       .optional(),
     bedId: z
-      .string({ required_error: 'Bed ID or code is required.' })
+      .string({ error: 'Bed ID or code is required.' })
       .trim()
       .min(1, 'Bed identifier cannot be empty.')
       .max(100, 'Bed identifier cannot exceed 100 characters.'),
@@ -128,7 +128,7 @@ export type CreateBookingDto = z.infer<typeof createBookingSchema>;
 export const bookingDecisionSchema = z
   .object({
     decision: z.enum(['accept', 'reject'], {
-      required_error: 'Decision is required (must be either "accept" or "reject").',
+      error: 'Decision is required (must be either "accept" or "reject").',
     }),
     reason: z
       .string()
@@ -143,7 +143,7 @@ export type BookingDecisionDto = z.infer<typeof bookingDecisionSchema>;
 export const bookingCancelSchema = z
   .object({
     reason: z
-      .string({ required_error: 'Cancellation reason is required.' })
+      .string({ error: 'Cancellation reason is required.' })
       .trim()
       .min(3, 'Cancellation reason must be at least 3 characters.')
       .max(1000, 'Cancellation reason cannot exceed 1000 characters.'),

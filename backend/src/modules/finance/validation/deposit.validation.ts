@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const depositIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Deposit ID is required.' })
+      .string({ error: 'Deposit ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Deposit ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,10 +15,10 @@ export type DepositIdParamDto = z.infer<typeof depositIdParamSchema>;
 export const createDepositSchema = z
   .object({
     tenantId: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     allocationId: z
       .string()
@@ -33,7 +33,7 @@ export const createDepositSchema = z
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Booking ID format.' })
       .optional(),
     amountMinor: z
-      .number({ required_error: 'Deposit amountMinor is required.' })
+      .number({ error: 'Deposit amountMinor is required.' })
       .int('amountMinor must be an integer.')
       .min(0, 'Deposit amountMinor cannot be negative.'),
     status: z
@@ -49,12 +49,12 @@ export type CreateDepositDto = z.infer<typeof createDepositSchema>;
 export const depositDeductionItemSchema = z
   .object({
     reason: z
-      .string({ required_error: 'Deduction reason is required.' })
+      .string({ error: 'Deduction reason is required.' })
       .trim()
       .min(3, 'Deduction reason must be at least 3 characters.')
       .max(500, 'Deduction reason cannot exceed 500 characters.'),
     amountMinor: z
-      .number({ required_error: 'Deduction amountMinor is required.' })
+      .number({ error: 'Deduction amountMinor is required.' })
       .int('amountMinor must be an integer.')
       .min(1, 'Deduction amountMinor must be at least 1 minor unit.'),
     evidenceAssetId: z.string().trim().optional(),
@@ -66,9 +66,8 @@ export const recordDepositSettlementSchema = z
     deductions: z.array(depositDeductionItemSchema).default([]),
     settlementNotes: z.string().trim().max(1000).optional(),
     action: z
-      .enum(['settle', 'refund', 'forfeit'], {
-        description: 'Settlement action type',
-      })
+      .enum(['settle', 'refund', 'forfeit'])
+      .describe('Settlement action type')
       .default('settle'),
   })
   .strict();

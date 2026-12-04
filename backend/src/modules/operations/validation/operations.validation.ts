@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const verificationIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Verification property ID parameter is required' })
+      .string({ error: 'Verification property ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid property ID format: must be a 24-character hexadecimal ObjectId'),
   })
@@ -34,9 +34,7 @@ export const verificationQueueQuerySchema = z
       }),
     status: z
       .enum(['submitted', 'under_review', 'changes_requested', 'verified', 'rejected'], {
-        errorMap: () => ({
-          message: "status must be 'submitted', 'under_review', 'changes_requested', 'verified', or 'rejected'",
-        }),
+        error: "status must be 'submitted', 'under_review', 'changes_requested', 'verified', or 'rejected'",
       })
       .optional(),
     city: z
@@ -52,9 +50,7 @@ export type VerificationQueueQueryDto = z.infer<typeof verificationQueueQuerySch
 export const verificationDecisionSchema = z
   .object({
     decision: z.enum(['approve', 'reject', 'request_changes'], {
-      errorMap: () => ({
-        message: "decision must be one of: 'approve', 'reject', or 'request_changes'",
-      }),
+      error: "decision must be one of: 'approve', 'reject', or 'request_changes'",
     }),
     reason: z
       .string()
@@ -62,6 +58,6 @@ export const verificationDecisionSchema = z
       .max(1000, 'Decision reason cannot exceed 1000 characters')
       .optional(),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' });
+  .strict();
 
 export type VerificationDecisionDto = z.infer<typeof verificationDecisionSchema>;

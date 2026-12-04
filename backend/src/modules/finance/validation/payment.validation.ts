@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const paymentIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Payment ID is required.' })
+      .string({ error: 'Payment ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Payment ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,7 +15,7 @@ export type PaymentIdParamDto = z.infer<typeof paymentIdParamSchema>;
 export const recordManualPaymentSchema = z
   .object({
     amountMinor: z
-      .number({ required_error: 'Payment amountMinor is required.' })
+      .number({ error: 'Payment amountMinor is required.' })
       .int('amountMinor must be an integer.')
       .min(1, 'Payment amountMinor must be at least 1 minor unit (1 paisa).'),
     mode: z
@@ -35,7 +35,7 @@ export type RecordManualPaymentDto = z.infer<typeof recordManualPaymentSchema>;
 export const verifyPaymentSchema = z
   .object({
     action: z.enum(['verify', 'reject'], {
-      required_error: 'Verification action is required (verify or reject).',
+      error: 'Verification action is required (verify or reject).',
     }),
     rejectionReason: z.string().trim().max(500).optional(),
     verificationNote: z.string().trim().max(500).optional(),
@@ -59,7 +59,7 @@ export type VerifyPaymentDto = z.infer<typeof verifyPaymentSchema>;
 export const reversePaymentSchema = z
   .object({
     reversalReason: z
-      .string({ required_error: 'Reversal reason is required.' })
+      .string({ error: 'Reversal reason is required.' })
       .trim()
       .min(3, 'Reversal reason must be at least 3 characters.')
       .max(500, 'Reversal reason cannot exceed 500 characters.'),

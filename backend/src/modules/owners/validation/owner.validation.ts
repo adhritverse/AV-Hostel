@@ -54,19 +54,19 @@ export const ownerContactSchema = z
       .optional()
       .nullable(),
   })
-  .strict({ message: 'Contact contains unrecognized fields' });
+  .strict();
 
 export type OwnerContactDto = z.infer<typeof ownerContactSchema>;
 
 export const documentRefInputSchema = z
   .object({
     assetId: z
-      .string({ required_error: 'assetId is required' })
+      .string({ error: 'assetId is required' })
       .trim()
       .min(1, 'assetId cannot be empty')
       .max(255, 'assetId cannot exceed 255 characters'),
     documentType: z
-      .string({ required_error: 'documentType is required' })
+      .string({ error: 'documentType is required' })
       .trim()
       .min(1, 'documentType cannot be empty')
       .max(100, 'documentType cannot exceed 100 characters'),
@@ -78,7 +78,7 @@ export const documentRefInputSchema = z
     resourceType: z.enum(['image', 'raw']).optional(),
     accessMode: z.enum(['public', 'authenticated']).optional(),
   })
-  .strict({ message: 'Document reference contains unrecognized fields' });
+  .strict();
 
 export type DocumentRefInputDto = z.infer<typeof documentRefInputSchema>;
 
@@ -88,7 +88,7 @@ export type DocumentRefInputDto = z.infer<typeof documentRefInputSchema>;
 export const createOwnerProfileSchema = z
   .object({
     businessName: z
-      .string({ required_error: 'businessName is required' })
+      .string({ error: 'businessName is required' })
       .trim()
       .min(2, 'businessName must be at least 2 characters')
       .max(150, 'businessName cannot exceed 150 characters'),
@@ -98,7 +98,7 @@ export const createOwnerProfileSchema = z
       .optional()
       .default([]),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' });
+  .strict();
 
 export type CreateOwnerProfileDto = z.infer<typeof createOwnerProfileSchema>;
 
@@ -118,7 +118,7 @@ export const updateOwnerProfileSchema = z
       .array(documentRefInputSchema)
       .optional(),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' })
+  .strict()
   .refine(
     (data) => {
       return (

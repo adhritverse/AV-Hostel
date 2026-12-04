@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const visitorIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Visitor ID is required.' })
+      .string({ error: 'Visitor ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Visitor ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -13,10 +13,10 @@ export const visitorIdParamSchema = z
 export const createVisitorSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     tenantId: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
     visitorName: z.string().min(2).max(100).trim(),
     purpose: z.string().min(2).max(255).trim(),

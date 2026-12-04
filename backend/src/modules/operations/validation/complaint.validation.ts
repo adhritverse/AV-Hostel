@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const complaintIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Complaint ID is required.' })
+      .string({ error: 'Complaint ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Complaint ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -58,25 +58,25 @@ export const createComplaintSchema = z
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Bed ID format.' })
       .optional(),
     title: z
-      .string({ required_error: 'Issue Summary is required.' })
+      .string({ error: 'Issue Summary is required.' })
       .trim()
       .min(1, 'Issue Summary is required.')
       .min(3, 'Issue Summary must be at least 3 characters.')
       .max(200, 'Issue Summary cannot exceed 200 characters.'),
     description: z
-      .string({ required_error: 'Detailed Description is required.' })
+      .string({ error: 'Detailed Description is required.' })
       .trim()
       .min(1, 'Detailed Description is required.')
       .min(5, 'Detailed Description must be at least 5 characters.')
       .max(2000, 'Detailed Description cannot exceed 2000 characters.'),
     category: z
       .enum(COMPLAINT_CATEGORY_VALUES, {
-        errorMap: () => ({ message: 'Unsupported complaint category.' }),
+        error: 'Unsupported complaint category.',
       })
       .default('other'),
     priority: z
       .enum(COMPLAINT_PRIORITY_VALUES, {
-        errorMap: () => ({ message: 'Unsupported complaint priority.' }),
+        error: 'Unsupported complaint priority.',
       })
       .default('medium'),
     attachments: z.array(complaintAttachmentSchema).default([]).optional(),
@@ -103,7 +103,7 @@ export type UpdateComplaintDto = z.infer<typeof updateComplaintSchema>;
 export const addComplaintEventSchema = z
   .object({
     note: z
-      .string({ required_error: 'Note is required.' })
+      .string({ error: 'Note is required.' })
       .trim()
       .min(1, 'Note cannot be empty.')
       .max(1000, 'Note cannot exceed 1000 characters.'),

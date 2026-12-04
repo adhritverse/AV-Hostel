@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const moveOutRequestIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Move-Out Request ID is required.' })
+      .string({ error: 'Move-Out Request ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Move-Out Request ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();

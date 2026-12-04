@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const propertyIdParamSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID parameter is required' })
+      .string({ error: 'Property ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid property ID format: must be a 24-character hexadecimal ObjectId'),
   })
@@ -15,12 +15,12 @@ export type PropertyIdParamDto = z.infer<typeof propertyIdParamSchema>;
 
 export const geoInputSchema = z
   .object({
-    type: z.literal('Point', { errorMap: () => ({ message: "Geo type must be 'Point'" }) }),
+    type: z.literal('Point', { error: "Geo type must be 'Point'" }),
     coordinates: z
       .tuple([
         z.number().min(-180, 'Longitude must be between -180 and 180').max(180, 'Longitude must be between -180 and 180'),
         z.number().min(-90, 'Latitude must be between -90 and 90').max(90, 'Latitude must be between -90 and 90'),
-      ], { errorMap: () => ({ message: 'Coordinates must be [longitude, latitude]' }) }),
+      ], { error: 'Coordinates must be [longitude, latitude]' }),
   })
   .strict();
 
@@ -29,22 +29,22 @@ export type GeoInputDto = z.infer<typeof geoInputSchema>;
 export const createPropertySchema = z
   .object({
     name: z
-      .string({ required_error: 'Property name is required' })
+      .string({ error: 'Property name is required' })
       .trim()
       .min(2, 'Property name must be at least 2 characters')
       .max(150, 'Property name cannot exceed 150 characters'),
     address: z
-      .string({ required_error: 'Property address is required' })
+      .string({ error: 'Property address is required' })
       .trim()
       .min(2, 'Property address must be at least 2 characters')
       .max(300, 'Property address cannot exceed 300 characters'),
     locality: z
-      .string({ required_error: 'Locality is required' })
+      .string({ error: 'Locality is required' })
       .trim()
       .min(2, 'Locality must be at least 2 characters')
       .max(100, 'Locality cannot exceed 100 characters'),
     city: z
-      .string({ required_error: 'City is required' })
+      .string({ error: 'City is required' })
       .trim()
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters'),
@@ -56,13 +56,13 @@ export const createPropertySchema = z
     geo: geoInputSchema.optional(),
     propertyType: z
       .enum(['hostel', 'pg', 'apartment', 'co_living'], {
-        errorMap: () => ({ message: "propertyType must be 'hostel', 'pg', 'apartment', or 'co_living'" }),
+        error: "propertyType must be 'hostel', 'pg', 'apartment', or 'co_living'",
       })
       .optional()
       .default('hostel'),
     genderCategory: z
       .enum(['boys', 'girls', 'coed'], {
-        errorMap: () => ({ message: "genderCategory must be 'boys', 'girls', or 'coed'" }),
+        error: "genderCategory must be 'boys', 'girls', or 'coed'",
       })
       .optional()
       .default('coed'),
@@ -82,7 +82,7 @@ export const createPropertySchema = z
       .optional()
       .default([]),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' });
+  .strict();
 
 export type CreatePropertyDto = z.infer<typeof createPropertySchema>;
 
@@ -120,12 +120,12 @@ export const updatePropertySchema = z
     geo: geoInputSchema.optional(),
     propertyType: z
       .enum(['hostel', 'pg', 'apartment', 'co_living'], {
-        errorMap: () => ({ message: "propertyType must be 'hostel', 'pg', 'apartment', or 'co_living'" }),
+        error: "propertyType must be 'hostel', 'pg', 'apartment', or 'co_living'",
       })
       .optional(),
     genderCategory: z
       .enum(['boys', 'girls', 'coed'], {
-        errorMap: () => ({ message: "genderCategory must be 'boys', 'girls', or 'coed'" }),
+        error: "genderCategory must be 'boys', 'girls', or 'coed'",
       })
       .optional(),
     description: z
@@ -142,7 +142,7 @@ export const updatePropertySchema = z
       .max(100, 'Cannot exceed 100 amenities')
       .optional(),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' })
+  .strict()
   .refine(
     (data) => Object.keys(data).length > 0,
     { message: 'At least one editable property field must be provided for update' }
@@ -153,11 +153,11 @@ export type UpdatePropertyDto = z.infer<typeof updatePropertySchema>;
 export const propertyMediaParamSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID parameter is required' })
+      .string({ error: 'Property ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid property ID format: must be a 24-character hexadecimal ObjectId'),
     mediaId: z
-      .string({ required_error: 'Media ID parameter is required' })
+      .string({ error: 'Media ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid media ID format: must be a 24-character hexadecimal ObjectId'),
   })
@@ -168,22 +168,22 @@ export type PropertyMediaParamDto = z.infer<typeof propertyMediaParamSchema>;
 export const propertyUploadAuthSchema = z
   .object({
     category: z.enum(['image', 'document'], {
-      errorMap: () => ({ message: "category must be either 'image' or 'document'" }),
+      error: "category must be either 'image' or 'document'",
     }),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' });
+  .strict();
 
 export type PropertyUploadAuthDto = z.infer<typeof propertyUploadAuthSchema>;
 
 export const addPropertyMediaSchema = z
   .object({
     assetId: z
-      .string({ required_error: 'assetId is required' })
+      .string({ error: 'assetId is required' })
       .trim()
       .min(1, 'assetId cannot be empty')
       .max(255, 'assetId cannot exceed 255 characters'),
     category: z.enum(['image', 'document'], {
-      errorMap: () => ({ message: "category must be either 'image' or 'document'" }),
+      error: "category must be either 'image' or 'document'",
     }),
     caption: z
       .string()
@@ -192,7 +192,7 @@ export const addPropertyMediaSchema = z
       .optional(),
     isCover: z.boolean().optional(),
   })
-  .strict({ message: 'Request contains unrecognized or forbidden fields' });
+  .strict();
 
 export type AddPropertyMediaDto = z.infer<typeof addPropertyMediaSchema>;
 
@@ -217,7 +217,7 @@ export const propertyQuerySchema = z
       }),
     status: z
       .enum(['draft', 'active', 'inactive', 'archived'], {
-        errorMap: () => ({ message: "status must be 'draft', 'active', 'inactive', or 'archived'" }),
+        error: "status must be 'draft', 'active', 'inactive', or 'archived'",
       })
       .optional(),
     city: z

@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const invoiceIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Invoice ID is required.' })
+      .string({ error: 'Invoice ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Invoice ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,12 +15,12 @@ export type InvoiceIdParamDto = z.infer<typeof invoiceIdParamSchema>;
 export const lineItemSchema = z
   .object({
     description: z
-      .string({ required_error: 'Line item description is required.' })
+      .string({ error: 'Line item description is required.' })
       .trim()
       .min(1, 'Description cannot be empty.')
       .max(200, 'Description cannot exceed 200 characters.'),
     amountMinor: z
-      .number({ required_error: 'Line item amountMinor is required.' })
+      .number({ error: 'Line item amountMinor is required.' })
       .int('amountMinor must be an integer.')
       .min(0, 'amountMinor cannot be negative.'),
     category: z
@@ -33,10 +33,10 @@ export const lineItemSchema = z
 export const createInvoiceSchema = z
   .object({
     tenantId: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     allocationId: z
       .string()
@@ -47,13 +47,13 @@ export const createInvoiceSchema = z
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Agreement ID format.' })
       .optional(),
     periodStart: z
-      .string({ required_error: 'Period start date is required.' })
+      .string({ error: 'Period start date is required.' })
       .datetime({ message: 'Period start date must be a valid ISO datetime string.' }),
     periodEnd: z
-      .string({ required_error: 'Period end date is required.' })
+      .string({ error: 'Period end date is required.' })
       .datetime({ message: 'Period end date must be a valid ISO datetime string.' }),
     dueDate: z
-      .string({ required_error: 'Due date is required.' })
+      .string({ error: 'Due date is required.' })
       .datetime({ message: 'Due date must be a valid ISO datetime string.' }),
     lineItems: z
       .array(lineItemSchema)
@@ -90,7 +90,7 @@ export type UpdateInvoiceDto = z.infer<typeof updateInvoiceSchema>;
 export const voidInvoiceSchema = z
   .object({
     voidReason: z
-      .string({ required_error: 'Void reason is required.' })
+      .string({ error: 'Void reason is required.' })
       .trim()
       .min(3, 'Void reason must be at least 3 characters.')
       .max(500, 'Void reason cannot exceed 500 characters.'),

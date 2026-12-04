@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const tenantIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,7 +15,7 @@ export type TenantIdParamDto = z.infer<typeof tenantIdParamSchema>;
 export const createTenantSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     userId: z
       .string()
@@ -28,12 +28,12 @@ export const createTenantSchema = z
     profileSnapshot: z
       .object({
         fullName: z
-          .string({ required_error: 'Full name is required in profile snapshot.' })
+          .string({ error: 'Full name is required in profile snapshot.' })
           .trim()
           .min(1, 'Full name cannot be empty.')
           .max(150, 'Full name cannot exceed 150 characters.'),
         email: z
-          .string({ required_error: 'Email is required in profile snapshot.' })
+          .string({ error: 'Email is required in profile snapshot.' })
           .trim()
           .email('Invalid email address format.')
           .max(254),

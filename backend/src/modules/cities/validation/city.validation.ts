@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const cityIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'City ID parameter is required' })
+      .string({ error: 'City ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid city ID format: must be a 24-character hexadecimal ObjectId'),
   })
@@ -25,12 +25,12 @@ export const cityQuerySchema = z
 export const createCitySchema = z
   .object({
     name: z
-      .string({ required_error: 'City name is required' })
+      .string({ error: 'City name is required' })
       .trim()
       .min(2, 'City name must be at least 2 characters')
       .max(100, 'City name cannot exceed 100 characters'),
     state: z
-      .string({ required_error: 'State is required' })
+      .string({ error: 'State is required' })
       .trim()
       .min(2, 'State must be at least 2 characters')
       .max(100, 'State cannot exceed 100 characters'),
@@ -40,7 +40,7 @@ export const createCitySchema = z
       .max(10, 'State code cannot exceed 10 characters')
       .optional(),
     country: z
-      .string({ required_error: 'Country is required' })
+      .string({ error: 'Country is required' })
       .trim()
       .min(2, 'Country must be at least 2 characters')
       .max(100, 'Country cannot exceed 100 characters')
@@ -96,7 +96,7 @@ export const updateCitySchema = z
 export const updateCityStatusSchema = z
   .object({
     status: z.enum(['active', 'inactive'], {
-      required_error: 'Status is required and must be either active or inactive',
+      error: 'Status is required and must be either active or inactive',
     }),
   })
   .strict();

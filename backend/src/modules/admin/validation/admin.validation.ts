@@ -9,7 +9,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const objectIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'ID parameter is required' })
+      .string({ error: 'ID parameter is required' })
       .trim()
       .regex(OBJECT_ID_REGEX, 'Invalid ID format: must be a 24-character hexadecimal ObjectId'),
   })
@@ -46,14 +46,12 @@ export const adminUserQuerySchema = z
       .optional(),
     status: z
       .enum(['active', 'suspended', 'pending'], {
-        errorMap: () => ({ message: "status must be one of 'active', 'suspended', or 'pending'" }),
+        error: "status must be one of 'active', 'suspended', or 'pending'",
       })
       .optional(),
     role: z
       .enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]], {
-        errorMap: () => ({
-          message: `role must be one of: ${Object.values(ROLE_KEYS).join(', ')}`,
-        }),
+        error: `role must be one of: ${Object.values(ROLE_KEYS).join(', ')}`,
       })
       .optional(),
   })
@@ -67,11 +65,11 @@ export type AdminUserQueryDto = z.infer<typeof adminUserQuerySchema>;
 export const updateUserStatusSchema = z
   .object({
     status: z.enum(['active', 'suspended'], {
-      errorMap: () => ({ message: "status must be either 'active' or 'suspended'" }),
+      error: "status must be either 'active' or 'suspended'",
     }),
     reason: z.string().trim().max(500).optional(),
   })
-  .strict({ message: 'Request contains unrecognized fields' });
+  .strict();
 
 export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
 
@@ -80,8 +78,8 @@ export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
  */
 export const createAdminUserSchema = z
   .object({
-    email: z.string({ required_error: 'email is required' }).email('Invalid email address').trim(),
-    displayName: z.string({ required_error: 'displayName is required' }).min(2, 'Name must be at least 2 characters').trim(),
+    email: z.string({ error: 'email is required' }).email('Invalid email address').trim(),
+    displayName: z.string({ error: 'displayName is required' }).min(2, 'Name must be at least 2 characters').trim(),
     phone: z.string().trim().optional(),
     roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]]).default(ROLE_KEYS.STUDENT_TENANT),
     scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
@@ -112,7 +110,7 @@ export type UpdateAdminUserDto = z.infer<typeof updateAdminUserSchema>;
 export const assignUserRoleSchema = z
   .object({
     roleKey: z.enum(Object.values(ROLE_KEYS) as [RoleKey, ...RoleKey[]], {
-      required_error: 'roleKey is required',
+      error: 'roleKey is required',
     }),
     scopeType: z.enum(['platform_all', 'assigned_city', 'owned_property', 'assigned_property', 'own_record']).optional(),
     scopeIds: z.array(z.string().trim()).default([]),
@@ -145,7 +143,7 @@ export const platformManagerQuerySchema = z
       }),
     status: z
       .enum(['active', 'suspended', 'pending'], {
-        errorMap: () => ({ message: "status must be one of 'active', 'suspended', or 'pending'" }),
+        error: "status must be one of 'active', 'suspended', or 'pending'",
       })
       .optional(),
     city: z
@@ -164,12 +162,12 @@ export type PlatformManagerQueryDto = z.infer<typeof platformManagerQuerySchema>
 export const permissionGrantInputSchema = z
   .object({
     permissionKey: z
-      .string({ required_error: 'permissionKey is required' })
+      .string({ error: 'permissionKey is required' })
       .trim()
       .min(1, 'permissionKey cannot be empty'),
     effect: z
       .enum(['allow', 'deny'], {
-        errorMap: () => ({ message: "effect must be 'allow' or 'deny'" }),
+        error: "effect must be 'allow' or 'deny'",
       })
       .optional()
       .default('allow'),
@@ -189,12 +187,12 @@ export type PermissionGrantInputDto = z.infer<typeof permissionGrantInputSchema>
 export const createPlatformManagerSchema = z
   .object({
     email: z
-      .string({ required_error: 'email is required' })
+      .string({ error: 'email is required' })
       .trim()
       .toLowerCase()
       .email('Invalid email address format'),
     displayName: z
-      .string({ required_error: 'displayName is required' })
+      .string({ error: 'displayName is required' })
       .trim()
       .min(2, 'displayName must be at least 2 characters')
       .max(100, 'displayName cannot exceed 100 characters'),
@@ -227,7 +225,7 @@ export const createPlatformManagerSchema = z
       .optional()
       .default([]),
   })
-  .strict({ message: 'Request contains unrecognized fields' })
+  .strict()
   .refine(
     (data) => {
       const cities = data.assignedCities || [];
@@ -259,21 +257,21 @@ export const updatePlatformManagerSchema = z
       .optional(),
     status: z
       .enum(['active', 'suspended'], {
-        errorMap: () => ({ message: "status must be either 'active' or 'suspended'" }),
+        error: "status must be either 'active' or 'suspended'",
       })
       .optional(),
     isActive: z
-      .boolean({ invalid_type_error: 'isActive must be a boolean' })
+      .boolean({ error: 'isActive must be a boolean' })
       .optional(),
     permissions: z
       .array(permissionGrantInputSchema)
       .optional(),
     replacePermissions: z
-      .boolean({ invalid_type_error: 'replacePermissions must be a boolean' })
+      .boolean({ error: 'replacePermissions must be a boolean' })
       .optional()
       .default(false),
   })
-  .strict({ message: 'Request contains unrecognized fields' })
+  .strict()
   .refine(
     (data) => {
       return (

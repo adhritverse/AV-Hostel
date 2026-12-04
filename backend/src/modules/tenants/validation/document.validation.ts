@@ -27,9 +27,9 @@ export const attachTenantDocumentSchema = z
       'police_verification',
       'agreement',
       'other',
-    ], { required_error: 'documentType is required.' }),
+    ], { error: 'documentType is required.' }),
     cloudinaryPublicId: z
-      .string({ required_error: 'cloudinaryPublicId is required.' })
+      .string({ error: 'cloudinaryPublicId is required.' })
       .trim()
       .min(3, 'cloudinaryPublicId must be at least 3 characters.')
       .max(255, 'cloudinaryPublicId cannot exceed 255 characters.'),
@@ -46,7 +46,7 @@ export const attachTenantDocumentSchema = z
       .optional(),
     mimeType: z
       .enum(ALLOWED_TENANT_DOCUMENT_MIME_TYPES, {
-        errorMap: () => ({ message: 'Only PDF (application/pdf) and JPEG (image/jpeg) MIME types are supported.' }),
+        error: 'Only PDF (application/pdf) and JPEG (image/jpeg) MIME types are supported.',
       })
       .optional(),
   })
@@ -57,7 +57,7 @@ export type AttachTenantDocumentDto = z.infer<typeof attachTenantDocumentSchema>
 export const verifyTenantDocumentSchema = z
   .object({
     status: z.enum(['verified', 'rejected'], {
-      required_error: 'Verification status is required.',
+      error: 'Verification status is required.',
     }),
     rejectionReason: z.string().trim().max(1000).optional(),
   })
@@ -87,7 +87,7 @@ export type UploadSignatureRequestDto = z.infer<typeof uploadSignatureRequestSch
 export const assetAccessParamSchema = z
   .object({
     assetId: z
-      .string({ required_error: 'Asset ID is required.' })
+      .string({ error: 'Asset ID is required.' })
       .trim()
       .min(3, 'Asset ID must be at least 3 characters.')
       .max(500),

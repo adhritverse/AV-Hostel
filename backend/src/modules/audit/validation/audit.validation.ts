@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const auditLogIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Audit Log ID is required.' })
+      .string({ error: 'Audit Log ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Audit Log ID format.' }),
   })
   .strict();

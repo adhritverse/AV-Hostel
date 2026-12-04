@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const allocationIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Allocation ID is required.' })
+      .string({ error: 'Allocation ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Allocation ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,13 +15,13 @@ export type AllocationIdParamDto = z.infer<typeof allocationIdParamSchema>;
 export const createAllocationSchema = z
   .object({
     tenantId: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
     bedId: z
-      .string({ required_error: 'Bed ID is required.' })
+      .string({ error: 'Bed ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Bed ID format.' }),
     startDate: z
-      .string({ required_error: 'Start date is required.' })
+      .string({ error: 'Start date is required.' })
       .datetime({ message: 'Start date must be a valid ISO 8601 date string.' }),
     endDate: z
       .string()
@@ -52,7 +52,7 @@ export type CreateAllocationDto = z.infer<typeof createAllocationSchema>;
 export const transferAllocationSchema = z
   .object({
     newBedId: z
-      .string({ required_error: 'New Bed ID is required.' })
+      .string({ error: 'New Bed ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid New Bed ID format.' }),
     transferDate: z
       .string()

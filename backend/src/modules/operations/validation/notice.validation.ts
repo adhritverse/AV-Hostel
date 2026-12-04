@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const noticeIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Notice ID is required.' })
+      .string({ error: 'Notice ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Notice ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,15 +15,15 @@ export type NoticeIdParamDto = z.infer<typeof noticeIdParamSchema>;
 export const createNoticeSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     title: z
-      .string({ required_error: 'Notice title is required.' })
+      .string({ error: 'Notice title is required.' })
       .trim()
       .min(3, 'Notice title must be at least 3 characters.')
       .max(200, 'Notice title cannot exceed 200 characters.'),
     body: z
-      .string({ required_error: 'Notice body is required.' })
+      .string({ error: 'Notice body is required.' })
       .trim()
       .min(5, 'Notice body must be at least 5 characters.')
       .max(3000, 'Notice body cannot exceed 3000 characters.'),

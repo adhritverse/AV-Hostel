@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const notificationIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Notification ID is required.' })
+      .string({ error: 'Notification ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Notification ID format.' }),
   })
   .strict();

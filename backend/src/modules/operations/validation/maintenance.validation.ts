@@ -5,7 +5,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 export const taskIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Task ID is required.' })
+      .string({ error: 'Task ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Task ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -15,7 +15,7 @@ export type TaskIdParamDto = z.infer<typeof taskIdParamSchema>;
 export const createMaintenanceTaskSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     complaintId: z
       .string()
@@ -30,12 +30,12 @@ export const createMaintenanceTaskSchema = z
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Bed ID format.' })
       .optional(),
     title: z
-      .string({ required_error: 'Title is required.' })
+      .string({ error: 'Title is required.' })
       .trim()
       .min(3, 'Title must be at least 3 characters.')
       .max(200, 'Title cannot exceed 200 characters.'),
     description: z
-      .string({ required_error: 'Description is required.' })
+      .string({ error: 'Description is required.' })
       .trim()
       .min(5, 'Description must be at least 5 characters.')
       .max(2000, 'Description cannot exceed 2000 characters.'),

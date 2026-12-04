@@ -6,7 +6,7 @@ const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 export const attendanceIdParamSchema = z
   .object({
     id: z
-      .string({ required_error: 'Attendance ID is required.' })
+      .string({ error: 'Attendance ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Attendance ID format. Must be a 24-character hexadecimal ObjectId.' }),
   })
   .strict();
@@ -14,10 +14,10 @@ export const attendanceIdParamSchema = z
 export const markAttendanceSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     tenantId: z
-      .string({ required_error: 'Tenant ID is required.' })
+      .string({ error: 'Tenant ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
     date: z.string().regex(dateRegex, 'Date must be formatted as YYYY-MM-DD'),
     status: z.enum(['present', 'absent', 'on_leave']),
@@ -28,7 +28,7 @@ export const markAttendanceSchema = z
 export const bulkMarkAttendanceSchema = z
   .object({
     propertyId: z
-      .string({ required_error: 'Property ID is required.' })
+      .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     date: z.string().regex(dateRegex, 'Date must be formatted as YYYY-MM-DD'),
     records: z
