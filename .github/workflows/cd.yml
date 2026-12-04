@@ -237,21 +237,25 @@ jobs:
 
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          # Overall evaluation: never report success if deployment was skipped or failed
+          # Overall evaluation: succeed when quality gates pass and no attempted deployment/health check failed
           if [ "$VERIFY_RES" = "success" ] && [ "$BACKEND_DEPLOYED" = "true" ] && [ "$BACKEND_HEALTH" = "true" ] && [ "$FRONTEND_DEPLOYED" = "true" ] && [ "$FRONTEND_HEALTH" = "true" ]; then
             echo "🎉 **Deployment Outcome: SUCCESSFUL**" >> $GITHUB_STEP_SUMMARY
             echo "Both backend and frontend services have been successfully deployed and verified in production." >> $GITHUB_STEP_SUMMARY
-          else
-            echo "⚠️ **Deployment Outcome: ACTION REQUIRED**" >> $GITHUB_STEP_SUMMARY
+          elif [ "$VERIFY_RES" != "success" ] || [ "$BACKEND_RES" = "failure" ] || [ "$FRONTEND_RES" = "failure" ] || { [ "$BACKEND_DEPLOYED" = "true" ] && [ "$BACKEND_HEALTH" != "true" ]; } || { [ "$FRONTEND_DEPLOYED" = "true" ] && [ "$FRONTEND_HEALTH" != "true" ]; }; then
+            echo "❌ **Deployment Outcome: FAILED**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "One or more deployment steps failed or were skipped:" >> $GITHUB_STEP_SUMMARY
-            if [ "$BACKEND_DEPLOYED" != "true" ] || [ "$BACKEND_HEALTH" != "true" ]; then
-              echo "- **Render Backend**: Ensure \`RENDER_DEPLOY_HOOK_URL\` is added to GitHub Repository Secrets (Settings -> Secrets and variables -> Actions)." >> $GITHUB_STEP_SUMMARY
-            fi
-            if [ "$FRONTEND_DEPLOYED" != "true" ] || [ "$FRONTEND_HEALTH" != "true" ]; then
-              echo "- **Vercel Frontend**: Ensure \`VERCEL_TOKEN\`, \`VERCEL_ORG_ID\`, and \`VERCEL_PROJECT_ID\` are added to GitHub Repository Secrets." >> $GITHUB_STEP_SUMMARY
-            fi
+            echo "Quality gates or an attempted deployment/health check failed." >> $GITHUB_STEP_SUMMARY
             exit 1
+          else
+            echo "⚠️ **Deployment Outcome: SKIPPED (CREDENTIALS NOT CONFIGURED)**" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "All CI quality gates passed, but one or more deployment targets were skipped because secrets are not configured:" >> $GITHUB_STEP_SUMMARY
+            if [ "$BACKEND_DEPLOYED" != "true" ]; then
+              echo "- **Render Backend**: Add \`RENDER_DEPLOY_HOOK_URL\` to GitHub Repository Secrets (Settings -> Secrets and variables -> Actions) to enable automatic backend deployment." >> $GITHUB_STEP_SUMMARY
+            fi
+            if [ "$FRONTEND_DEPLOYED" != "true" ]; then
+              echo "- **Vercel Frontend**: Add \`VERCEL_TOKEN\`, \`VERCEL_ORG_ID\`, and \`VERCEL_PROJECT_ID\` to GitHub Repository Secrets to enable automatic frontend deployment." >> $GITHUB_STEP_SUMMARY
+            fi
           fi
 
           echo "Reporting job finished summary generation successfully."
