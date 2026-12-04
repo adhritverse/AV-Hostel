@@ -16,8 +16,10 @@ export const createVisitorSchema = z
       .string({ error: 'Property ID is required.' })
       .regex(OBJECT_ID_REGEX, { message: 'Invalid Property ID format.' }),
     tenantId: z
-      .string({ error: 'Tenant ID is required.' })
-      .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' }),
+      .string()
+      .regex(OBJECT_ID_REGEX, { message: 'Invalid Tenant ID format.' })
+      .optional()
+      .or(z.literal('')),
     visitorName: z.string().min(2).max(100).trim(),
     purpose: z.string().min(2).max(255).trim(),
     contactNumber: z.string().trim().optional(),
@@ -36,7 +38,7 @@ export const updateVisitorSchema = z
       .datetime({ offset: true })
       .or(z.date())
       .optional(),
-    status: z.enum(['expected', 'checked_in', 'checked_out', 'cancelled']).optional(),
+    status: z.enum(['expected', 'checked_in', 'checked_out', 'rejected', 'cancelled']).optional(),
     purpose: z.string().min(2).max(255).trim().optional(),
     notes: z.string().max(500).trim().optional(),
   })
@@ -46,7 +48,7 @@ export const queryVisitorsSchema = z
   .object({
     propertyId: z.string().regex(OBJECT_ID_REGEX).optional(),
     tenantId: z.string().regex(OBJECT_ID_REGEX).optional(),
-    status: z.enum(['expected', 'checked_in', 'checked_out', 'cancelled']).optional(),
+    status: z.enum(['expected', 'checked_in', 'checked_out', 'rejected', 'cancelled']).optional(),
     startDate: z.string().datetime({ offset: true }).optional(),
     endDate: z.string().datetime({ offset: true }).optional(),
     page: z.coerce.number().int().positive().default(1),

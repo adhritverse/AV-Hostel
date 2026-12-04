@@ -67,6 +67,21 @@ function VisitorsContent() {
     try {
       const token = await getToken();
       if (!token) return;
+      if (isTenant) {
+        const stay = await tenantApi.getMyStay(token);
+        if (stay?.property) {
+          const stayedProp = {
+            id: stay.property.id,
+            name: stay.property.name,
+            city: stay.property.city,
+          } as Property;
+          setProperties([stayedProp]);
+          if (!regPropertyId) {
+            setRegPropertyId(stayedProp.id);
+          }
+          return;
+        }
+      }
       const props = await propertyApi.listProperties(token, undefined, activeRoleKey || undefined);
       setProperties(props);
       if (props.length > 0 && !regPropertyId) {
@@ -75,7 +90,7 @@ function VisitorsContent() {
     } catch {
       // Non-fatal
     }
-  }, [getToken, activeRoleKey, regPropertyId]);
+  }, [getToken, activeRoleKey, regPropertyId, isTenant]);
 
   // Load tenants (for non-tenant users registering visitors on behalf of residents)
   const fetchTenants = useCallback(async () => {
@@ -146,7 +161,7 @@ function VisitorsContent() {
 
       const payload: CreateVisitorPayload = {
         propertyId: regPropertyId,
-        tenantId: isTenant ? '' : regTenantId, // Backend auto-resolves for tenant caller
+        ...(isTenant ? {} : { tenantId: regTenantId }),
         visitorName: regVisitorName.trim(),
         purpose: regPurpose.trim(),
       };
@@ -206,10 +221,50 @@ function VisitorsContent() {
       };
 
       await visitorApi.updateVisitor(token, visitorId, payload, activeRoleKey || undefined);
-      setSuccessMessage('Visitor marked as checked in.');
+      setSuccessMessage('Visitor approved and checked in.');
       await loadVisitors();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to check in visitor.';
+      setError(msg);
+    }
+  };
+
+  // Quick Action: Reject (Warden/Owner/Admin)
+  const handleReject = async (visitorId: string) => {
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Not authenticated');
+
+      await visitorApi.updateVisitor(
+        token,
+        visitorId,
+        { status: 'rejected' },
+        activeRoleKey || undefined
+      );
+      setSuccessMessage('Visitor pass request rejected.');
+      await loadVisitors();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to reject visitor request.';
+      setError(msg);
+    }
+  };
+
+  // Quick Action: Cancel Request (Student)
+  const handleCancelRequest = async (visitorId: string) => {
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Not authenticated');
+
+      await visitorApi.updateVisitor(
+        token,
+        visitorId,
+        { status: 'cancelled' },
+        activeRoleKey || undefined
+      );
+      setSuccessMessage('Visitor pass request cancelled.');
+      await loadVisitors();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to cancel visitor request.';
       setError(msg);
     }
   };
@@ -456,33 +511,56 @@ function VisitorsContent() {
                       {getVisitorStatusBadge(v.status)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-right space-x-1.5">
-                      {v.status === 'expected' && (
-                        <button
-                          onClick={() => handleCheckIn(v.id)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-[#1D4ED8] hover:opacity-90 transition-opacity"
-                        >
-                          Check In
-                        </button>
+                      {isTenant ? (
+                        v.status === 'expected' ? (
+                          <button
+                            onClick={() => handleCancelRequest(v.id)}
+                            className="text-xs font-semibold px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors"
+                          >
+                            Cancel Request
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-[#64748B]">—</span>
+                        )
+                      ) : (
+                        <>
+                          {v.status === 'expected' && (
+                            <>
+                              <button
+                                onClick={() => handleCheckIn(v.id)}
+                                className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors"
+                              >
+                                Approve &amp; Check In
+                              </button>
+                              <button
+                                onClick={() => handleReject(v.id)}
+                                className="text-xs font-semibold px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {v.status === 'checked_in' && (
+                            <button
+                              onClick={() => handleCheckOut(v.id)}
+                              className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-white hover:bg-[#102A43] transition-colors"
+                            >
+                              Check Out
+                            </button>
+                          )}
+                          <button
+                            onClick={() => {
+                              setSelectedVisitorForUpdate(v);
+                              setUpdateStatus(v.status);
+                              setUpdateNotes(v.notes || '');
+                              setShowUpdateModal(true);
+                            }}
+                            className="text-xs font-semibold px-2 py-1 rounded border border-[#E2E8F0] text-[#172B4D] hover:bg-[#F8FAFC]"
+                          >
+                            Edit
+                          </button>
+                        </>
                       )}
-                      {v.status === 'checked_in' && (
-                        <button
-                          onClick={() => handleCheckOut(v.id)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded bg-[#2563EB] text-white hover:bg-[#102A43] transition-colors"
-                        >
-                          Check Out
-                        </button>
-                      )}
-                      <button
-                        onClick={() => {
-                          setSelectedVisitorForUpdate(v);
-                          setUpdateStatus(v.status);
-                          setUpdateNotes(v.notes || '');
-                          setShowUpdateModal(true);
-                        }}
-                        className="text-xs font-semibold px-2 py-1 rounded border border-[#E2E8F0] text-[#172B4D] hover:bg-[#F8FAFC]"
-                      >
-                        Edit
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -679,6 +757,7 @@ function VisitorsContent() {
                   <option value="expected">Expected</option>
                   <option value="checked_in">Checked In</option>
                   <option value="checked_out">Checked Out</option>
+                  <option value="rejected">Rejected</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
               </div>

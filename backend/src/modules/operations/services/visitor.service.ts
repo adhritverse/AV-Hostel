@@ -108,12 +108,11 @@ export class VisitorService {
     userContext: UserAuthorizationContext,
     dto: CreateVisitorDto
   ): Promise<SanitizedVisitor> {
-    if (!Types.ObjectId.isValid(dto.propertyId) || !Types.ObjectId.isValid(dto.tenantId)) {
-      throw new Error('Invalid Property ID or Tenant ID format.');
+    if (!Types.ObjectId.isValid(dto.propertyId)) {
+      throw new Error('Invalid Property ID format.');
     }
 
     const propObjId = new Types.ObjectId(dto.propertyId);
-    const tenantObjId = new Types.ObjectId(dto.tenantId);
 
     // Verify property existence
     const property = await PropertyModel.findOne({
@@ -125,16 +124,38 @@ export class VisitorService {
       throw new VisitorNotFoundError('Property not found.');
     }
 
-    // Verify tenant belongs to property
-    const tenant = (await TenantModel.findOne({
-      _id: tenantObjId,
-      propertyId: propObjId,
-      isDeleted: { $ne: true },
-    }).lean()) as any;
+    let tenant: any = null;
+    if (dto.tenantId && dto.tenantId.trim()) {
+      if (!Types.ObjectId.isValid(dto.tenantId)) {
+        throw new Error('Invalid Tenant ID format.');
+      }
+      tenant = await TenantModel.findOne({
+        _id: new Types.ObjectId(dto.tenantId),
+        propertyId: propObjId,
+        isDeleted: { $ne: true },
+      }).lean();
+    } else if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      tenant = await TenantModel.findOne({
+        userId: new Types.ObjectId(userContext.internalUserId),
+        propertyId: propObjId,
+        status: { $in: ['active', 'pending'] },
+        isDeleted: { $ne: true },
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+      if (!tenant) {
+        throw new UnauthorizedVisitorActionError(
+          'Active residency at this property is required to request a visitor pass.'
+        );
+      }
+    } else {
+      throw new Error('Tenant ID is required.');
+    }
 
     if (!tenant) {
       throw new Error('Tenant does not belong to the specified property.');
     }
+    const tenantObjId = tenant._id as Types.ObjectId;
 
     // Role-based verification
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {

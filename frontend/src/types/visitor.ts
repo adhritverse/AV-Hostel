@@ -33,7 +33,7 @@ export interface SanitizedVisitor {
 
 export interface CreateVisitorPayload {
   propertyId: string;
-  tenantId: string;
+  tenantId?: string;
   visitorName: string;
   purpose: string;
   contactNumber?: string;
