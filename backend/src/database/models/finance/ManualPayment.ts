@@ -151,7 +151,13 @@ const ManualPaymentSchema = new Schema<IManualPaymentDocument>(
 ManualPaymentSchema.index({ invoiceId: 1, tenantId: 1, status: 1 });
 ManualPaymentSchema.index({ propertyId: 1, status: 1 });
 ManualPaymentSchema.index({ tenantId: 1, createdAt: -1 });
-ManualPaymentSchema.index({ idempotencyKey: 1, recordedBy: 1 }, { unique: true, sparse: true });
+ManualPaymentSchema.index(
+  { idempotencyKey: 1, recordedBy: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  }
+);
 
 export const ManualPaymentModel: Model<IManualPaymentDocument> =
   mongoose.models.ManualPayment || mongoose.model<IManualPaymentDocument>('ManualPayment', ManualPaymentSchema);

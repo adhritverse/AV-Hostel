@@ -222,7 +222,7 @@ export class PaymentService {
           status: initialStatus,
           paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
           notes: dto.notes,
-          idempotencyKey: dto.idempotencyKey,
+          ...(dto.idempotencyKey ? { idempotencyKey: dto.idempotencyKey } : {}),
           recordedBy: new Types.ObjectId(userContext.internalUserId),
         },
       ],

@@ -65,11 +65,25 @@ export default function PropertyVerificationsPage() {
         token,
         {
           status: statusFilter === 'all' ? undefined : statusFilter,
+          limit: 100,
         },
         activeRoleKey || undefined
       );
       const queueItems = Array.isArray(res) ? res : (res?.queue || []);
-      setQueue(queueItems);
+      const statusPriority: Record<string, number> = {
+        submitted: 0,
+        pending: 0,
+        under_review: 1,
+        changes_requested: 2,
+        rejected: 3,
+        verified: 4,
+      };
+      const sortedItems = [...queueItems].sort((a, b) => {
+        const pa = statusPriority[a.verificationStatus] ?? 5;
+        const pb = statusPriority[b.verificationStatus] ?? 5;
+        return pa - pb;
+      });
+      setQueue(sortedItems);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load property verification queue.');
     } finally {

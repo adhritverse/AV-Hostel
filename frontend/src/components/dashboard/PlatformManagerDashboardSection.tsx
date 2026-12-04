@@ -14,6 +14,7 @@ export function PlatformManagerDashboardSection() {
   const { activeWorkspace, activeRoleKey } = useWorkspace();
   const [data, setData] = useState<any | null>(null);
   const [queueCount, setQueueCount] = useState<number>(0);
+  const [pendingVerifications, setPendingVerifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
@@ -30,9 +31,10 @@ export function PlatformManagerDashboardSection() {
       const token = (await getToken()) || '';
       const effectiveRole = activeRoleKey || 'platform_manager';
 
-      const [metricsRes, verificationsRes] = await Promise.allSettled([
+      const [metricsRes, submittedRes, underReviewRes] = await Promise.allSettled([
         operationsApi.dashboard.getDashboard(token, undefined, effectiveRole),
-        operationsApi.verifications.getQueue(token, { status: 'submitted' }, effectiveRole),
+        operationsApi.verifications.getQueue(token, { status: 'submitted', limit: 20 }, effectiveRole),
+        operationsApi.verifications.getQueue(token, { status: 'under_review', limit: 20 }, effectiveRole),
       ]);
 
       if (metricsRes.status === 'fulfilled') {
@@ -46,11 +48,29 @@ export function PlatformManagerDashboardSection() {
         );
       }
 
-      if (verificationsRes.status === 'fulfilled') {
-        const queueData = verificationsRes.value;
-        setQueueCount(queueData?.pagination?.total ?? queueData?.queue?.length ?? 0);
+      if (submittedRes.status === 'fulfilled' || underReviewRes.status === 'fulfilled') {
+        const submittedItems =
+          submittedRes.status === 'fulfilled' && Array.isArray(submittedRes.value?.queue)
+            ? submittedRes.value.queue
+            : [];
+        const underReviewItems =
+          underReviewRes.status === 'fulfilled' && Array.isArray(underReviewRes.value?.queue)
+            ? underReviewRes.value.queue
+            : [];
+        const combined = [...submittedItems, ...underReviewItems];
+        const totalSubmitted =
+          submittedRes.status === 'fulfilled'
+            ? (submittedRes.value?.pagination?.total ?? submittedItems.length)
+            : 0;
+        const totalUnderReview =
+          underReviewRes.status === 'fulfilled'
+            ? (underReviewRes.value?.pagination?.total ?? underReviewItems.length)
+            : 0;
+        setPendingVerifications(combined);
+        setQueueCount(totalSubmitted + totalUnderReview);
       } else {
-        const qErr = verificationsRes.reason;
+        const qErr = submittedRes.status === 'rejected' ? submittedRes.reason : null;
+        setPendingVerifications([]);
         setQueueError(
           qErr instanceof Error
             ? qErr.message
@@ -231,6 +251,79 @@ export function PlatformManagerDashboardSection() {
             </Button>
           </div>
         </div>
+      </div>
+
+      {/* Hostels Awaiting Verification */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Hostels Awaiting Verification
+          </h3>
+          <Button href="/workspace/verifications" variant="secondary" size="sm" arrowIcon>
+            View All Verifications
+          </Button>
+        </div>
+
+        <Card variant="base" padding="none" rounded="card" className="overflow-hidden border-slate-200/80">
+          {queueError ? (
+            <div className="p-5 text-xs text-rose-700 bg-rose-50/50">
+              {queueError}
+            </div>
+          ) : pendingVerifications.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500">
+              No hostels are currently awaiting verification in your assigned city scope.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Hostel</th>
+                    <th className="py-3 px-4">City &amp; Locality</th>
+                    <th className="py-3 px-4">Owner</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Submitted</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {pendingVerifications.slice(0, 5).map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-3 px-4 font-semibold text-slate-900">
+                        {item.name}
+                        <span className="block text-[11px] font-normal text-slate-500 capitalize">
+                          {item.propertyType} • {item.genderCategory}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-700">
+                        {item.locality ? `${item.locality}, ` : ''}
+                        {item.city}
+                      </td>
+                      <td className="py-3 px-4 text-slate-700">
+                        {item.owner?.businessName || 'Unknown Business'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <Badge variant={item.verificationStatus === 'under_review' ? 'brand' : 'warning'} size="sm">
+                          {String(item.verificationStatus || 'submitted').replace('_', ' ')}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-4 text-slate-500">
+                        {item.submittedAt
+                          ? new Date(item.submittedAt).toLocaleDateString()
+                          : '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <Button href="/workspace/verifications" variant="secondary" size="sm" arrowIcon>
+                          Review
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       </div>
     </div>
   );
