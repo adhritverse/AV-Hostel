@@ -142,8 +142,6 @@ export class MaintenanceService {
       }
     } else if (userContext.activeRole === ROLE_KEYS.SUPER_ADMIN) {
       // Allowed
-    } else if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      // Student can request maintenance if granted or allowed
     } else {
       throw new UnauthorizedMaintenanceActionError('Insufficient role to create maintenance tasks.');
     }
@@ -200,10 +198,13 @@ export class MaintenanceService {
       isDeleted: false,
     });
 
-    // If task is associated with a bed, mark bed status as 'maintenance' to lock allocation
+    // If task is associated with a bed, validate ownership and mark bed status as 'maintenance' to lock allocation
     if (dto.bedId) {
       try {
-        await BedModel.findByIdAndUpdate(dto.bedId, { status: 'maintenance' });
+        await BedModel.findOneAndUpdate(
+          { _id: new Types.ObjectId(dto.bedId), propertyId: property._id },
+          { status: 'maintenance' }
+        );
       } catch {
         // Non-fatal
       }

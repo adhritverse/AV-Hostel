@@ -3,13 +3,18 @@ import mongoose, { Schema, Document, Types, Model } from 'mongoose';
 export type ComplaintCategory =
   | 'plumbing'
   | 'electrical'
-  | 'carpentry'
+  | 'water_supply'
   | 'cleaning'
+  | 'ac_repair'
+  | 'appliance_repair'
   | 'wifi_internet'
+  | 'carpentry'
+  | 'painting'
+  | 'pest_control'
   | 'food_mess'
   | 'security'
   | 'noise_disturbance'
-  | 'pest_control'
+  | 'general_maintenance'
   | 'other';
 
 export type ComplaintPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -39,6 +44,9 @@ export interface IComplaint {
   attachments: IComplaintAttachment[];
   resolutionNotes?: string;
   resolvedAt?: Date;
+  confirmedAt?: Date;
+  rating?: number;
+  feedback?: string;
   resolvedBy?: Types.ObjectId;
   closedAt?: Date;
   closedBy?: Types.ObjectId;
@@ -87,13 +95,18 @@ const ComplaintSchema = new Schema<IComplaintDocument>(
       enum: [
         'plumbing',
         'electrical',
-        'carpentry',
+        'water_supply',
         'cleaning',
+        'ac_repair',
+        'appliance_repair',
         'wifi_internet',
+        'carpentry',
+        'painting',
+        'pest_control',
         'food_mess',
         'security',
         'noise_disturbance',
-        'pest_control',
+        'general_maintenance',
         'other',
       ],
       default: 'other',

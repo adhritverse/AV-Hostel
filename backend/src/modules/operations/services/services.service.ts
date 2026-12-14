@@ -113,6 +113,10 @@ export class ServicesService {
     userContext: UserAuthorizationContext,
     query: QueryHousekeepingTasksDto
   ) {
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      throw new PropertyServicesError('Students cannot access staff housekeeping task management.', 403);
+    }
+
     const filter: any = { isDeleted: false };
     if (query.propertyId) {
       await this.assertPropertyAccess(userContext, query.propertyId);
@@ -160,6 +164,10 @@ export class ServicesService {
     taskId: string,
     dto: UpdateHousekeepingTaskDto
   ) {
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      throw new PropertyServicesError('Students cannot modify housekeeping tasks.', 403);
+    }
+
     const task = await HousekeepingTaskModel.findOne({ _id: taskId, isDeleted: false });
     if (!task) {
       throw new PropertyServicesError('Housekeeping task not found.', 404);
@@ -275,24 +283,46 @@ export class ServicesService {
     query: QueryLaundryRequestsDto
   ) {
     const filter: any = { isDeleted: false };
-    if (query.propertyId) {
-      await this.assertPropertyAccess(userContext, query.propertyId);
-      filter.propertyId = new Types.ObjectId(query.propertyId);
+    if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      const myTenants = await TenantModel.find({ userId: userContext.internalUserId, isDeleted: false }).select('_id').lean();
+      const myTenantIds = myTenants.map((t) => t._id);
+      if (myTenantIds.length === 0) {
+        return {
+          requests: [],
+          pagination: { total: 0, page: query.page || 1, limit: query.limit || 20, totalPages: 1 },
+        };
+      }
+      if (query.propertyId) {
+        await this.assertPropertyAccess(userContext, query.propertyId);
+        filter.propertyId = new Types.ObjectId(query.propertyId);
+      }
+      if (query.tenantId) {
+        const reqTenantId = new Types.ObjectId(query.tenantId);
+        if (!myTenantIds.some((id) => id.equals(reqTenantId))) {
+          return {
+            requests: [],
+            pagination: { total: 0, page: query.page || 1, limit: query.limit || 20, totalPages: 1 },
+          };
+        }
+        filter.tenantId = reqTenantId;
+      } else {
+        filter.tenantId = { $in: myTenantIds };
+      }
     } else {
-      if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
+      if (query.propertyId) {
+        await this.assertPropertyAccess(userContext, query.propertyId);
+        filter.propertyId = new Types.ObjectId(query.propertyId);
+      } else if (userContext.activeRole === ROLE_KEYS.HOSTEL_OWNER) {
         const owned = await PropertyModel.find({ ownerId: userContext.internalUserId, isDeleted: false }).select('_id');
         filter.propertyId = { $in: owned.map((p) => p._id) };
       } else if (userContext.activeRole === ROLE_KEYS.PROPERTY_MANAGER_WARDEN) {
         const assignedIds = userContext.activeRoleAssignment.scopeIds || [];
         filter.propertyId = { $in: assignedIds.map((id) => new Types.ObjectId(id)) };
-      } else if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-        const myTenants = await TenantModel.find({ userId: userContext.internalUserId, isDeleted: false }).select('_id');
-        filter.tenantId = { $in: myTenants.map((t) => t._id) };
       }
-    }
 
-    if (query.tenantId) {
-      filter.tenantId = new Types.ObjectId(query.tenantId);
+      if (query.tenantId) {
+        filter.tenantId = new Types.ObjectId(query.tenantId);
+      }
     }
     if (query.status) {
       filter.status = query.status;
@@ -330,6 +360,16 @@ export class ServicesService {
     await this.assertPropertyAccess(userContext, reqDoc.propertyId.toString());
 
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
+      const ownedTenant = await TenantModel.findOne({
+        _id: reqDoc.tenantId,
+        userId: userContext.internalUserId,
+        isDeleted: false,
+      })
+        .select('_id')
+        .lean();
+      if (!ownedTenant) {
+        throw new PropertyServicesError('You are not authorized to modify another resident laundry request.', 403);
+      }
       if (dto.status !== 'cancelled' || reqDoc.status !== 'received') {
         throw new PropertyServicesError('Residents can only cancel pending unreceived laundry requests.', 403);
       }

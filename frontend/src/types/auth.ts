@@ -27,7 +27,7 @@ export interface SanitizedUser {
   id: string;
   clerkUserId: string;
   email: string;
-  phone?: string;
+  phone?: string | null;
   displayName: string;
   avatarAssetId?: string;
   status: 'active' | 'suspended' | 'pending';
@@ -91,7 +91,7 @@ export interface SetActiveWorkspaceResponse {
 
 export interface UpdateProfilePayload {
   displayName?: string;
-  phone?: string;
+  phone?: string | null;
   avatarAssetId?: string;
 }
 

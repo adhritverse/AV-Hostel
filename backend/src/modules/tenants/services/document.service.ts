@@ -465,11 +465,28 @@ export class DocumentService {
     const folder = dto.folder.trim();
 
     if (userContext.activeRole === ROLE_KEYS.STUDENT_TENANT) {
-      // Students can only upload to their student folder or tenant folder
+      if (folder.includes('..')) {
+        throw new UnauthorizedDocumentAccessError('Invalid folder path.');
+      }
       const allowedStudentPrefix = `students/${userContext.internalUserId}`;
-      const isStudentFolder = folder.startsWith(allowedStudentPrefix);
-      const isTenantFolder = folder.includes('/tenants/');
-      if (!isStudentFolder && !isTenantFolder) {
+      const isStudentFolder = folder === allowedStudentPrefix || folder.startsWith(`${allowedStudentPrefix}/`);
+      let isOwnTenantFolder = false;
+
+      if (!isStudentFolder) {
+        const ownTenants = await TenantModel.find({
+          userId: new Types.ObjectId(userContext.internalUserId),
+          isDeleted: { $ne: true },
+        })
+          .select('_id propertyId')
+          .lean();
+
+        isOwnTenantFolder = ownTenants.some((t) => {
+          const tenantPrefix = `properties/${t.propertyId.toString()}/tenants/${t._id.toString()}`;
+          return folder === tenantPrefix || folder.startsWith(`${tenantPrefix}/`);
+        });
+      }
+
+      if (!isStudentFolder && !isOwnTenantFolder) {
         throw new UnauthorizedDocumentAccessError('Students can only upload into authorized student/tenant folders.');
       }
     }

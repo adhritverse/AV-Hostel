@@ -113,7 +113,7 @@ export default function NativeProfilePage() {
       const combinedName = `${firstName.trim()} ${lastName.trim()}`.trim() || displayName.trim();
       await updateProfile({
         displayName: combinedName,
-        phone: phone.trim() || undefined,
+        phone: phone.trim() ? phone.trim() : null,
       });
 
       setSuccessMessage('Your profile and contact details have been updated.');

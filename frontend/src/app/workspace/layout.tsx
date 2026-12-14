@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AppShell } from '../../components/shell/AppShell';
+import { StudentBottomNav } from '../../components/navigation/StudentBottomNav';
 
 /**
  * WorkspaceLayout:
@@ -15,6 +16,11 @@ export default function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      <div className="pb-20 md:pb-0">{children}</div>
+      <StudentBottomNav />
+    </AppShell>
+  );
 }
 

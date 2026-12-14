@@ -60,6 +60,26 @@ export default function BookingsWorkspacePage() {
   // Detail & Action Modals
   const [selectedBookingForDetail, setSelectedBookingForDetail] =
     useState<SanitizedBooking | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const handleOpenBookingDetail = useCallback(
+    async (b: SanitizedBooking) => {
+      setSelectedBookingForDetail(b);
+      if ('events' in b && Array.isArray((b as { events?: unknown[] }).events) && ((b as { events?: unknown[] }).events?.length ?? 0) > 0) return;
+      setDetailLoading(true);
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const full = await bookingApi.getBooking(b.id, token, activeRoleKey || undefined);
+        setSelectedBookingForDetail(full);
+      } catch {
+        // Keep summary booking data if detail fetch fails
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [getToken, activeRoleKey]
+  );
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -1088,7 +1108,7 @@ export default function BookingsWorkspacePage() {
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => setSelectedBookingForDetail(b)}
+                        onClick={() => handleOpenBookingDetail(b)}
                         className="text-xs font-semibold text-[#2563EB] hover:underline"
                       >
                         View Full Details →
@@ -1350,6 +1370,11 @@ export default function BookingsWorkspacePage() {
                 </div>
               )}
 
+            {detailLoading && (
+              <div className="py-3 text-center text-xs text-gray-500">
+                Loading booking timeline...
+              </div>
+            )}
             <div className="flex justify-end pt-3 border-t border-[#E2E8F0]">
               <button
                 type="button"

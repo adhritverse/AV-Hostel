@@ -297,7 +297,14 @@ export class AgreementService {
 
     // 2. Query filters
     if (query.tenantId) {
-      mongoFilter.tenantId = new Types.ObjectId(query.tenantId);
+      const requestedTenantId = new Types.ObjectId(query.tenantId);
+      if (mongoFilter.tenantId && typeof mongoFilter.tenantId === 'object' && '$in' in mongoFilter.tenantId) {
+        const allowedTenantIds = (mongoFilter.tenantId as { $in: Types.ObjectId[] }).$in;
+        if (!allowedTenantIds.some((id) => id.equals(requestedTenantId))) {
+          return { agreements: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+        }
+      }
+      mongoFilter.tenantId = requestedTenantId;
     }
 
     if (query.propertyId) {

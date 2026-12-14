@@ -5,6 +5,7 @@ import { useAuth } from '@clerk/nextjs';
 import { useWorkspace } from '../../../../context/WorkspaceContext';
 import { servicesApi } from '../../../../lib/services-api';
 import { propertyApi } from '../../../../lib/property-api';
+import { allocationApi } from '../../../../lib/allocation-api';
 import {
   SanitizedHousekeepingTask,
   PropertyFoodConfig,
@@ -69,15 +70,33 @@ function ServicesContent() {
     try {
       const token = await getToken();
       if (!token) return;
-      const props = await propertyApi.listProperties(token, undefined, activeRoleKey || undefined);
-      setProperties(props || []);
+      let props: Property[] = [];
+      if (isStaffOrOwner) {
+        props = (await propertyApi.listProperties(token, undefined, activeRoleKey || undefined)) || [];
+      } else {
+        const allocRes = await allocationApi.listAllocations(
+          token,
+          { status: 'active', limit: 1 },
+          activeRoleKey || undefined
+        );
+        const activeAlloc = allocRes.allocations?.[0];
+        if (activeAlloc?.propertyId) {
+          props = [
+            {
+              id: activeAlloc.propertyId,
+              name: activeAlloc.property?.name || 'My Active Hostel',
+            } as Property,
+          ];
+        }
+      }
+      setProperties(props);
       const activePropId = selectedPropertyId || props?.[0]?.id || '';
       if (!selectedPropertyId && activePropId) {
         setSelectedPropertyId(activePropId);
       }
 
       if (activePropId) {
-        if (activeTab === 'housekeeping') {
+        if (activeTab === 'housekeeping' && isStaffOrOwner) {
           const hkRes = await servicesApi.listHousekeepingTasks({ propertyId: activePropId }, token, activeRoleKey);
           setHousekeepingTasks(hkRes.tasks || []);
         } else if (activeTab === 'food') {
@@ -86,7 +105,7 @@ function ServicesContent() {
           setFoodServiceEnabled(fc.isFoodServiceEnabled);
           setFoodServiceType(fc.serviceType);
           setFoodNotes(fc.notes || '');
-        } else if (activeTab === 'laundry') {
+        } else {
           const lRes = await servicesApi.listLaundryRequests({ propertyId: activePropId }, token, activeRoleKey);
           setLaundryRequests(lRes.requests || []);
         }
@@ -96,7 +115,7 @@ function ServicesContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, activeRoleKey, selectedPropertyId, activeTab]);
+  }, [getToken, activeRoleKey, selectedPropertyId, activeTab, isStaffOrOwner]);
 
   useEffect(() => {
     loadData();

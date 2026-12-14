@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../../middleware/auth';
+import { loadUserContextMiddleware } from '../../../authorization/middleware';
 import { authSensitiveRateLimiter } from '../../../middleware/rateLimiter';
 import { validate } from '../../../middleware/validate';
 import { MeController } from '../controllers/me.controller';
@@ -12,6 +13,7 @@ meRouter.use(authSensitiveRateLimiter);
 
 // All /me endpoints require verified Clerk authentication
 meRouter.use(requireAuth);
+meRouter.use(loadUserContextMiddleware);
 
 
 /**

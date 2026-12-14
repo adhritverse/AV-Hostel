@@ -33,7 +33,7 @@ export class SupportService {
   /**
    * Format a support ticket document into a sanitized DTO.
    */
-  public static sanitizeSupportTicket(ticket: any): SanitizedSupportTicket {
+  public static sanitizeSupportTicket(ticket: any, includeInternalNotes = false): SanitizedSupportTicket {
     return {
       id: ticket._id.toString(),
       ticketNumber: ticket.ticketNumber,
@@ -50,7 +50,7 @@ export class SupportService {
         : undefined,
       scope: ticket.scope,
       resolutionNotes: ticket.resolutionNotes,
-      internalNotes: ticket.internalNotes,
+      ...(includeInternalNotes ? { internalNotes: ticket.internalNotes } : {}),
       resolvedAt: ticket.resolvedAt,
       resolvedBy: ticket.resolvedBy ? ticket.resolvedBy.toString() : undefined,
       creator: ticket.createdBy && ticket.createdBy.displayName
@@ -192,7 +192,9 @@ export class SupportService {
     ]);
 
     return {
-      tickets: tickets.map(this.sanitizeSupportTicket),
+      tickets: tickets.map((t) =>
+        this.sanitizeSupportTicket(t, userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT)
+      ),
       pagination: {
         total,
         page,
@@ -265,7 +267,7 @@ export class SupportService {
       }
     }
 
-    return this.sanitizeSupportTicket(ticket);
+    return this.sanitizeSupportTicket(ticket, userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT);
   }
 
   /**
@@ -355,6 +357,6 @@ export class SupportService {
 
     await ticket.save();
 
-    return this.sanitizeSupportTicket(ticket);
+    return this.sanitizeSupportTicket(ticket, userContext.activeRole !== ROLE_KEYS.STUDENT_TENANT);
   }
 }
