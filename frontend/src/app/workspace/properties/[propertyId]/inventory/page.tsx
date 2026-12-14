@@ -879,7 +879,19 @@ export default function InventoryBuilderPage() {
                           </label>
                           <select
                             value={newRoomSharing}
-                            onChange={(e) => setNewRoomSharing(e.target.value)}
+                            onChange={(e) => {
+                              const sharing = e.target.value;
+                              setNewRoomSharing(sharing);
+                              const capacityMap: Record<string, number> = {
+                                'Single Room': 1,
+                                'Double Sharing': 2,
+                                'Triple Sharing': 3,
+                                'Four Sharing': 4,
+                              };
+                              if (capacityMap[sharing]) {
+                                setNewRoomCapacity(capacityMap[sharing]);
+                              }
+                            }}
                             className="w-full text-xs px-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#102A43]"
                           >
                             <option value="Single Room">Single</option>
