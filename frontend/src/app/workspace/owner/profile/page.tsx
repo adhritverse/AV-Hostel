@@ -119,6 +119,22 @@ export default function OwnerProfilePage() {
       setError('Business name must be at least 2 characters long.');
       return;
     }
+    if (
+      !phone.trim() ||
+      !alternatePhone.trim() ||
+      !email.trim() ||
+      !pincode.trim() ||
+      !address.trim() ||
+      !city.trim() ||
+      !stateName.trim()
+    ) {
+      setError('Please fill in all required business details.');
+      return;
+    }
+    if (profile && (!profile.documentRefs || profile.documentRefs.length === 0)) {
+      setError('Please attach at least one KYC & Compliance document.');
+      return;
+    }
 
     setIsSaving(true);
     setError(null);
@@ -576,10 +592,11 @@ export default function OwnerProfilePage() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      Business Phone Number
+                      Business Phone Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
+                      required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+919876543210"
@@ -589,10 +606,11 @@ export default function OwnerProfilePage() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      Alternate / Manager Contact
+                      Alternate / Manager Contact <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
+                      required
                       value={alternatePhone}
                       onChange={(e) => setAlternatePhone(e.target.value)}
                       placeholder="+919876543211"
@@ -602,10 +620,11 @@ export default function OwnerProfilePage() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      Business Email Address
+                      Business Email Address <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="email"
+                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="contact@balajihostel.in"
@@ -615,10 +634,11 @@ export default function OwnerProfilePage() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      Postal Code / PIN
+                      Postal Code / PIN <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
+                      required
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="560001"
@@ -628,10 +648,11 @@ export default function OwnerProfilePage() {
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      Registered Business Address
+                      Registered Business Address <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
+                      required
                       maxLength={300}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
@@ -643,6 +664,7 @@ export default function OwnerProfilePage() {
                   <div>
                     <CitySelect
                       label="City"
+                      required
                       value={city}
                       placeholder="Select city..."
                       onChange={(selected) => {
@@ -656,10 +678,11 @@ export default function OwnerProfilePage() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#102A43] mb-1.5">
-                      State
+                      State <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
+                      required
                       maxLength={100}
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
@@ -682,7 +705,7 @@ export default function OwnerProfilePage() {
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
                   <h2 className="text-base font-bold text-[#102A43]">
-                    KYC & Compliance Documents
+                    KYC & Compliance Documents <span className="text-rose-500">*</span>
                   </h2>
                   <p className="text-xs text-[#64748B] mt-0.5">
                     Official business ownership certificates and identification documents.
