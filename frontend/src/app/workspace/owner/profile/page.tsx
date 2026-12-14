@@ -46,7 +46,7 @@ export default function OwnerProfilePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadStatus, setUploadStatus] = useState('');
   const [newAssetId, setNewAssetId] = useState('');
-  const [newDocType, setNewDocType] = useState('Business Registration');
+  const [newDocType, setNewDocType] = useState('business_registration');
   const [newFilename, setNewFilename] = useState('');
 
   const loadProfile = useCallback(async () => {
@@ -765,12 +765,12 @@ export default function OwnerProfilePage() {
                         onChange={(e) => setNewDocType(e.target.value)}
                         className="w-full text-xs px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102A43]"
                       >
-                        <option value="Business Registration">Business Registration Certificate</option>
-                        <option value="Property Deed / Lease">Property Ownership Deed / Lease Contract</option>
-                        <option value="Aadhaar / Government ID">Authorized Representative Government ID</option>
-                        <option value="Electricity / Utility Bill">Municipal Utility / Electricity Bill</option>
-                        <option value="Trade License / NOC">Fire NOC / Trade License</option>
-                        <option value="Tax Certificate / PAN">Tax Assessment / GSTIN / PAN</option>
+                        <option value="business_registration">Business Registration Certificate</option>
+                        <option value="property_deed">Property Ownership Deed / Lease Contract</option>
+                        <option value="government_id">Authorized Representative Government ID</option>
+                        <option value="address_proof">Municipal Utility / Electricity Bill</option>
+                        <option value="trade_license">Fire NOC / Trade License</option>
+                        <option value="gst_certificate">Tax Assessment / GSTIN / PAN</option>
                       </select>
                     </div>
 
