@@ -256,7 +256,7 @@ export async function validateOwnerDocumentRefs(
       });
     }
 
-    if (assetId && (seenIncomingAssetIds.has(assetId) || existingAssetIds.has(assetId))) {
+    if (assetId && seenIncomingAssetIds.has(assetId)) {
       issues.push({
         field: `documentRefs[${i}].assetId`,
         code: 'DUPLICATE_DOCUMENT_REF',
