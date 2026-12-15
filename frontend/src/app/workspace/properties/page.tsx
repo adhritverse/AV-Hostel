@@ -83,7 +83,7 @@ export default function PropertiesListPage() {
       const token = await getToken();
       if (!token) throw new Error('Authentication session required.');
 
-      await propertyApi.publishProperty(token, propertyId);
+      await propertyApi.publishProperty(token, propertyId, activeRole || undefined);
       setSuccessMessage('Property published to marketplace successfully.');
       await loadProperties();
     } catch (err) {
